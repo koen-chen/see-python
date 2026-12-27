@@ -11,12 +11,13 @@ import {
   Receipt,
   RotateCcw,
 } from 'lucide-react';
-import type { VisualScenario } from '../types';
+import type { VisualScenario, VisualStep } from '../types';
 import { PineappleBunSvg } from './RobotIllustration';
 
 interface MemoryPointerStageProps {
   scenarios: VisualScenario[];
   onLoadCodeToSandbox: (code: string) => void;
+  onStepChange?: (step: VisualStep) => void;
 }
 
 interface ArrowLine {
@@ -38,6 +39,7 @@ const TYPE_LABEL: Record<string, string> = {
 export const MemoryPointerStage: React.FC<MemoryPointerStageProps> = ({
   scenarios,
   onLoadCodeToSandbox,
+  onStepChange,
 }) => {
   const [scenarioIdx, setScenarioIdx] = useState(0);
   const [stepIdx, setStepIdx] = useState(0);
@@ -57,6 +59,10 @@ export const MemoryPointerStage: React.FC<MemoryPointerStageProps> = ({
     setStepIdx(0);
     setIsPlaying(false);
   }, [scenarios]);
+
+  useEffect(() => {
+    onStepChange?.(step);
+  }, [step, onStepChange]);
 
   useEffect(() => {
     if (!isPlaying) return;

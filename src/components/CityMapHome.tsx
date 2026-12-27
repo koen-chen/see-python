@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { ArrowRight, CheckCircle2, Play } from 'lucide-react';
 import type { Chapter, CurriculumData, Episode, UserProgress } from '../types';
-import { IsometricCityMap } from './IsometricCityMap';
+import { CityWorld3D } from './CityWorld3D';
 
 interface CityMapHomeProps {
   data: CurriculumData;
@@ -66,7 +66,7 @@ export const CityMapHome: React.FC<CityMapHomeProps> = ({
         <div className="monument-hero__header">
           <h1 className="monument-title">和机器人一起建一座城</h1>
           <p className="monument-lead">
-            点选沙盘里的任意建筑，在浏览器里边看内存动画、边写 Python 3。
+            拖拽旋转 3D 城市世界、点击任意建筑飞近，用真实 Python 3 代码直接驱动 3D 场景运行。
           </p>
           <div className="monument-cta-row">
             <button
@@ -146,7 +146,7 @@ export const CityMapHome: React.FC<CityMapHomeProps> = ({
           </div>
 
           <div className="diorama-workspace">
-            <IsometricCityMap
+            <CityWorld3D
               chapters={data.chapters}
               completedEpisodes={completedSet}
               selectedChapterId={selectedChapter.id}

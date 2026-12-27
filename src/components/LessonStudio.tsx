@@ -14,8 +14,10 @@ import {
   ShieldAlert,
   Target,
 } from 'lucide-react';
-import type { Chapter, ContentBlock, Episode } from '../types';
+import type { Chapter, ContentBlock, Episode, VisualStep } from '../types';
+import type { PyRunResult } from '../lib/pyodideRunner';
 import { CH01_VISUALS } from '../data/ch01Visuals';
+import { LessonWorld3D } from './LessonWorld3D';
 import { MemoryPointerStage } from './MemoryPointerStage';
 import { CounterexampleLab } from './CounterexampleLab';
 import { GenericStepperStage } from './GenericStepperStage';
@@ -77,10 +79,16 @@ export const LessonStudio: React.FC<LessonStudioProps> = ({
   const [focusMode, setFocusMode] = useState(false);
   const [activeTab, setActiveTab] = useState<TutorialTab>('learn');
   const [checkedSteps, setCheckedSteps] = useState<number[]>([]);
+  const [currentStep, setCurrentStep] = useState<VisualStep | undefined>(
+    visualConfig?.scenarios?.[0]?.steps?.[0]
+  );
+  const [qaSold, setQaSold] = useState(0);
+  const [liveRun, setLiveRun] = useState<PyRunResult | null>(null);
 
   useEffect(() => {
+    const cfg = CH01_VISUALS[episode.id];
     const nextCode =
-      CH01_VISUALS[episode.id]?.scenarios?.[0]?.code ??
+      cfg?.scenarios?.[0]?.code ??
       episode.codeBlocks[0]?.code ??
       chapter.workCode ??
       '# 在这里输入 Python 代码';
@@ -88,6 +96,9 @@ export const LessonStudio: React.FC<LessonStudioProps> = ({
     setSelectedOption(null);
     setActiveTab('learn');
     setCheckedSteps([]);
+    setCurrentStep(cfg?.scenarios?.[0]?.steps?.[0]);
+    setQaSold(0);
+    setLiveRun(null);
   }, [episode.id, episode.codeBlocks, chapter.workCode]);
 
   const handleChooseQuiz = (optId: string, isCorrect: boolean) => {
@@ -523,25 +534,19 @@ export const LessonStudio: React.FC<LessonStudioProps> = ({
         )}
 
         <div className="studio-interactive">
-          {visualConfig?.mode === 'memory-pointer' && visualConfig.scenarios ? (
-            <MemoryPointerStage
-              scenarios={visualConfig.scenarios}
-              onLoadCodeToSandbox={setSandboxCode}
-            />
-          ) : visualConfig?.mode === 'counterexample-lab' ? (
-            <CounterexampleLab
-              onPassCapstone={() => {
-                if (!isCompleted) onToggleComplete(episode.id);
-              }}
-              onSyncCode={setSandboxCode}
-            />
-          ) : (
-            <GenericStepperStage
-              chapter={chapter}
-              episode={episode}
-              onSelectSnippet={setSandboxCode}
-            />
-          )}
+          <LessonWorld3D
+            mode={
+              visualConfig?.mode === 'memory-pointer'
+                ? 'bakery-step'
+                : visualConfig?.mode === 'counterexample-lab'
+                ? 'bakery-qa'
+                : 'district-live'
+            }
+            step={currentStep}
+            qaSold={qaSold}
+            liveRun={liveRun}
+            chapter={chapter}
+          />
 
           <PythonSandbox
             code={sandboxCode}
@@ -550,7 +555,44 @@ export const LessonStudio: React.FC<LessonStudioProps> = ({
             capstoneCode={episode.isCapstone ? chapter.workCode : undefined}
             expectedNote={episode.review.output}
             onChangeCode={setSandboxCode}
+            onRunResult={(res) => {
+              setLiveRun(res);
+              if (res.ok && episode.id === 5) {
+                const soldVar = res.vars.find((v) => v.name === 'sold');
+                if (typeof soldVar?.numericValue === 'number') {
+                  setQaSold(Math.max(0, Math.min(6, Math.round(soldVar.numericValue))));
+                }
+              }
+            }}
           />
+
+          {visualConfig?.mode === 'memory-pointer' && visualConfig.scenarios ? (
+            <MemoryPointerStage
+              scenarios={visualConfig.scenarios}
+              onLoadCodeToSandbox={(c) => {
+                setLiveRun(null);
+                setSandboxCode(c);
+              }}
+              onStepChange={(s) => {
+                setLiveRun(null);
+                setCurrentStep(s);
+              }}
+            />
+          ) : visualConfig?.mode === 'counterexample-lab' ? (
+            <CounterexampleLab
+              onPassCapstone={() => {
+                if (!isCompleted) onToggleComplete(episode.id);
+              }}
+              onSyncCode={setSandboxCode}
+              onSoldChange={setQaSold}
+            />
+          ) : (
+            <GenericStepperStage
+              chapter={chapter}
+              episode={episode}
+              onSelectSnippet={setSandboxCode}
+            />
+          )}
         </div>
       </div>
     </div>

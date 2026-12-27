@@ -5,11 +5,13 @@ import { PineappleBunSvg } from './RobotIllustration';
 interface CounterexampleLabProps {
   onPassCapstone: () => void;
   onSyncCode: (code: string) => void;
+  onSoldChange?: (sold: number) => void;
 }
 
 export const CounterexampleLab: React.FC<CounterexampleLabProps> = ({
   onPassCapstone,
   onSyncCode,
+  onSoldChange,
 }) => {
   const [sold, setSold] = useState<number>(0);
   const [caughtBug, setCaughtBug] = useState<boolean>(false);
@@ -27,6 +29,7 @@ export const CounterexampleLab: React.FC<CounterexampleLabProps> = ({
 
   const handleSelectSold = (n: number) => {
     setSold(n);
+    onSoldChange?.(n);
     const syncedCode = `price = 10
 stock = 6
 sold = ${n}

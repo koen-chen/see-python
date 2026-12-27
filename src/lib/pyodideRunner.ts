@@ -1,8 +1,16 @@
+export interface PyVarSnapshot {
+  name: string;
+  value: string;
+  pyType: string;
+  numericValue?: number;
+}
+
 export interface PyRunResult {
   stdout: string;
   stderr: string;
   durationMs: number;
   ok: boolean;
+  vars: PyVarSnapshot[];
 }
 
 type PyodideStatus = 'idle' | 'loading' | 'ready' | 'error';
@@ -108,8 +116,8 @@ def _mock_input(prompt=""):
 _old_out, _old_err, _old_in = sys.stdout, sys.stderr, builtins.input
 sys.stdout, sys.stderr, builtins.input = _out, _err, _mock_input
 _ok = True
+_ns = {"__name__": "__main__"}
 try:
-    _ns = {"__name__": "__main__"}
     exec(compile(__user_code__, "<see-python>", "exec"), _ns)
 except Exception:
     _ok = False
@@ -117,14 +125,38 @@ except Exception:
 finally:
     sys.stdout, sys.stderr, builtins.input = _old_out, _old_err, _old_in
 
-json.dumps({"stdout": _out.getvalue(), "stderr": _err.getvalue(), "ok": _ok}, ensure_ascii=False)
+_vars = []
+for _k, _v in _ns.items():
+    if _k.startswith("_") or callable(_v) or type(_v).__name__ == "module":
+        continue
+    _entry = {
+        "name": _k,
+        "value": repr(_v)[:60],
+        "pyType": type(_v).__name__,
+    }
+    if isinstance(_v, (int, float)) and not isinstance(_v, bool):
+        _entry["numericValue"] = float(_v)
+    _vars.append(_entry)
+
+json.dumps({
+    "stdout": _out.getvalue(),
+    "stderr": _err.getvalue(),
+    "ok": _ok,
+    "vars": _vars[:12],
+}, ensure_ascii=False)
 `)) as string;
 
-    const parsed = JSON.parse(raw) as { stdout: string; stderr: string; ok: boolean };
+    const parsed = JSON.parse(raw) as {
+      stdout: string;
+      stderr: string;
+      ok: boolean;
+      vars: PyVarSnapshot[];
+    };
     return {
       stdout: parsed.stdout,
       stderr: parsed.stderr,
       ok: parsed.ok,
+      vars: parsed.vars ?? [],
       durationMs: Math.round(performance.now() - start),
     };
   } catch (err) {
@@ -132,6 +164,7 @@ json.dumps({"stdout": _out.getvalue(), "stderr": _err.getvalue(), "ok": _ok}, en
       stdout: '',
       stderr: err instanceof Error ? err.message : String(err),
       ok: false,
+      vars: [],
       durationMs: Math.round(performance.now() - start),
     };
   }

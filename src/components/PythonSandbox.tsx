@@ -22,7 +22,7 @@ interface PythonSandboxProps {
   capstoneCode?: string;
   expectedNote?: string;
   onChangeCode: (next: string) => void;
-  onRunSuccess?: () => void;
+  onRunResult?: (res: PyRunResult) => void;
 }
 
 export const PythonSandbox: React.FC<PythonSandboxProps> = ({
@@ -32,7 +32,7 @@ export const PythonSandbox: React.FC<PythonSandboxProps> = ({
   capstoneCode,
   expectedNote,
   onChangeCode,
-  onRunSuccess,
+  onRunResult,
 }) => {
   const [pyStatus, setPyStatus] = useState(getPyodideStatus());
   const [running, setRunning] = useState(false);
@@ -54,9 +54,7 @@ export const PythonSandbox: React.FC<PythonSandboxProps> = ({
     const res = await runPythonInBrowser(code, stdinText);
     setResult(res);
     setRunning(false);
-    if (res.ok && onRunSuccess) {
-      onRunSuccess();
-    }
+    onRunResult?.(res);
   };
 
   const handleCopy = async () => {
@@ -145,7 +143,7 @@ export const PythonSandbox: React.FC<PythonSandboxProps> = ({
             ) : (
               <>
                 <Play size={14} aria-hidden="true" />
-                运行代码 (⌘↵)
+                运行驱动 3D (⌘↵)
               </>
             )}
           </button>
