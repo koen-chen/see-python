@@ -218,7 +218,7 @@ function loadBlenderCityTemplate(): Promise<THREE.Group | null> {
       draco.setDecoderPath('./draco/');
       loader.setDRACOLoader(draco);
       loader.load(
-        './models/city_diorama.glb',
+        `./models/city_diorama.glb?v=${__ASSET_VER__}`,
         (gltf) => {
           draco.dispose();
           resolve(gltf.scene);
@@ -239,7 +239,7 @@ function loadAutonomousPodTemplate(): Promise<THREE.Group | null> {
     cachedPodGltfPromise = new Promise((resolve) => {
       const loader = new GLTFLoader();
       loader.load(
-        './models/autonomous_pod.glb',
+        `./models/autonomous_pod.glb?v=${__ASSET_VER__}`,
         (gltf) => resolve(gltf.scene),
         undefined,
         () => resolve(null)

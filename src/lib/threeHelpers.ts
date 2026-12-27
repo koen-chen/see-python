@@ -179,7 +179,7 @@ function loadBlenderRobotTemplate(): Promise<THREE.Group | null> {
   if (!cachedRobotGltfPromise) {
     cachedRobotGltfPromise = new Promise((resolve) => {
       const loader = new GLTFLoader();
-      const url = './models/ceramic_robot.glb';
+      const url = `./models/ceramic_robot.glb?v=${__ASSET_VER__}`;
       loader.load(
         url,
         (gltf) => {
