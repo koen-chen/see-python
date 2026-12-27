@@ -114,7 +114,7 @@ print(type(False))`,
       },
     ],
     quiz: {
-      prompt: '停 3 秒：电子秤显示 80.5 克，且盘里还剩 6 个（未售罄），这两条记录在 Python 里分别是什么类型？',
+      prompt: '动手前先猜一猜：电子秤显示 80.5 克，且盘里还剩 6 个（未售罄），这两条记录在 Python 里分别是什么类型？',
       options: [
         {
           id: 'a',
@@ -262,7 +262,7 @@ print(price * stock)`,
       },
     ],
     quiz: {
-      prompt: '停 3 秒：只把第一行改成 price = 8，下面两行 print(10 * 6) 和 print(price * stock) 分别输出多少？',
+      prompt: '动手前先猜一猜：只把第一行改成 price = 8，下面两行 print(10 * 6) 和 print(price * stock) 分别输出多少？',
       options: [
         {
           id: 'a',
@@ -392,7 +392,7 @@ print(stock)`,
       },
     ],
     quiz: {
-      prompt: '停 3 秒：执行完 stock = 6 和 stock = stock - 2 之后，下一行 stock = stock - 1 是从 6 还是从 4 开始减？',
+      prompt: '动手前先猜一猜：执行完 stock = 6 和 stock = stock - 2 之后，下一行 stock = stock - 1 是从 6 还是从 4 开始减？',
       options: [
         {
           id: 'a',
@@ -589,7 +589,7 @@ print(new_quote)`,
       },
     ],
     quiz: {
-      prompt: '停 3 秒：如果同事把今天的新报价也重新赋给同一个名字 total，以后再读 total 还能找到昨天 60 元的实收吗？',
+      prompt: '动手前先猜一猜：如果同事把今天的新报价也重新赋给同一个名字 total，以后再读 total 还能找到昨天 60 元的实收吗？',
       options: [
         {
           id: 'a',
@@ -611,7 +611,7 @@ print(new_quote)`,
     episodeId: 5,
     mode: 'counterexample-lab',
     quiz: {
-      prompt: '停 3 秒：重置柜台（6 个菠萝包、每个 10 元），如果一次性把 6 个全部卖完，两份程序（甲写反初值 vs 乙正确）分别输出多少？',
+      prompt: '动手前先猜一猜：重置柜台（6 个菠萝包、每个 10 元），如果一次性把 6 个全部卖完，两份程序（甲写反初值 vs 乙正确）分别输出多少？',
       options: [
         {
           id: 'a',

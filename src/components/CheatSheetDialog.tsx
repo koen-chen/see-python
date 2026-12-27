@@ -58,12 +58,9 @@ export const CheatSheetDialog: React.FC<CheatSheetDialogProps> = ({
       }}
     >
       <div className="dialog-head">
-        <div>
-          <p className="eyebrow">PYTHON 3 随身速查</p>
-          <h1 id="cheatsheet-title" className="dialog-title">
-            9 大常见报错图鉴与核心对照表
-          </h1>
-        </div>
+        <h1 id="cheatsheet-title" className="dialog-title">
+          9 大常见报错图鉴与核心对照表
+        </h1>
         <button
           type="button"
           className="icon-close-btn"
@@ -77,7 +74,7 @@ export const CheatSheetDialog: React.FC<CheatSheetDialogProps> = ({
 
       <div className="dialog-body">
         <section className="cheat-sec">
-          <h2>1. 9 大常见报错一眼看懂</h2>
+          <h2>常见报错一眼定位</h2>
           <div className="error-grid">
             {COMMON_ERRORS.map((err) => (
               <div key={err.name} className="error-card">
@@ -86,11 +83,11 @@ export const CheatSheetDialog: React.FC<CheatSheetDialogProps> = ({
                   <span>{err.zh}</span>
                 </div>
                 <p>
-                  <strong>常见触发：</strong>
+                  <strong>触发原因：</strong>
                   {err.trigger}
                 </p>
                 <p>
-                  <strong>排查动作：</strong>
+                  <strong>排查方法：</strong>
                   {err.fix}
                 </p>
                 <button
@@ -110,7 +107,7 @@ export const CheatSheetDialog: React.FC<CheatSheetDialogProps> = ({
         </section>
 
         <section className="cheat-sec">
-          <h2>2. 四大内置容器怎么选？</h2>
+          <h2>四大内置容器选型</h2>
           <div className="table-scroll">
             <table className="lesson-table">
               <thead>
@@ -151,7 +148,7 @@ export const CheatSheetDialog: React.FC<CheatSheetDialogProps> = ({
         </section>
 
         <section className="cheat-sec">
-          <h2>3. 运算符优先级速查（从高到低）</h2>
+          <h2>运算符优先级（从高到低）</h2>
           <div className="table-scroll">
             <table className="lesson-table">
               <thead>

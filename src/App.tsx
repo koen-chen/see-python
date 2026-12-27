@@ -25,13 +25,21 @@ export const App: React.FC = () => {
   const [progress, setProgress] = useState<UserProgress>(() => loadProgress());
   const [cheatSheetOpen, setCheatSheetOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
 
   useEffect(() => {
     const onHashChange = () => {
       setActiveEpisodeId(parseHashEpisodeId());
     };
+    const onScroll = () => {
+      setScrolled(window.scrollY > 12);
+    };
     window.addEventListener('hashchange', onHashChange);
-    return () => window.removeEventListener('hashchange', onHashChange);
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      window.removeEventListener('hashchange', onHashChange);
+      window.removeEventListener('scroll', onScroll);
+    };
   }, []);
 
   useEffect(() => {
@@ -114,12 +122,21 @@ export const App: React.FC = () => {
         跳至主内容
       </a>
 
-      <header className="site-header">
+      <header className={`site-header ${scrolled ? 'is-scrolled' : ''}`}>
         <div className="site-header__inner">
           <button type="button" className="brand-btn" onClick={navigateHome}>
-            <span className="brand-dot" aria-hidden="true" />
+            <svg
+              width="24"
+              height="24"
+              viewBox="0 0 24 24"
+              fill="none"
+              aria-hidden="true"
+            >
+              <polygon points="12,2 22,7.5 12,13 2,7.5" fill="#FFA866" />
+              <polygon points="2,7.5 12,13 12,22 2,16.5" fill="#E85D2A" />
+              <polygon points="22,7.5 22,16.5 12,22 12,13" fill="#0C8C6C" />
+            </svg>
             <span className="brand-name">看见 Python</span>
-            <span className="brand-sub">See Python</span>
           </button>
 
           <nav className="site-nav" aria-label="主导航">
@@ -129,7 +146,7 @@ export const App: React.FC = () => {
               onClick={navigateHome}
             >
               <MapIcon size={15} aria-hidden="true" />
-              城市地图
+              城市沙盘
             </button>
             <button
               type="button"
@@ -149,11 +166,14 @@ export const App: React.FC = () => {
             </button>
           </nav>
 
-          <div className="progress-pill" title={`已掌握 ${progress.completedEpisodes.length} / 95 集`}>
-            <span className="progress-pill__bar">
+          <div
+            className="progress-meter"
+            title={`已点亮 ${progress.completedEpisodes.length} / 95 集`}
+          >
+            <span className="progress-meter__track">
               <span style={{ inlineSize: `${pct}%` }} />
             </span>
-            <span className="progress-pill__text">
+            <span className="progress-meter__text">
               {progress.completedEpisodes.length}/95
             </span>
           </div>
@@ -188,7 +208,7 @@ export const App: React.FC = () => {
       <footer className="site-footer">
         <div className="site-footer__inner">
           <span>看见 Python · 和机器人一起建一座城（19 章 · 95 集）</span>
-          <span>浏览器内 Pyodide 真跑 Python 3 · 进度自动保存于本地</span>
+          <span>Pyodide 浏览器直跑 Python 3 · 学习进度本地保存</span>
         </div>
       </footer>
 

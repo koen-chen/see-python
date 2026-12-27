@@ -69,6 +69,15 @@ function cleanInline(text) {
   return text.replace(/<br\s*\/?>/gi, '').trim();
 }
 
+// Strip video storyboard / director cues so web readers see pure, clear tutorial prose
+function cleanQuoteLine(raw) {
+  const q = cleanInline(raw.replace(/^>\s*/, ''));
+  // Drop pure video-editing director instructions
+  if (/^停\s*3\s*秒/.test(q)) return null;
+  if (/供上屏选用|不逐字朗读|剪辑时|画面只|镜头/.test(q)) return null;
+  return q;
+}
+
 function parseMarkdownBlocks(body) {
   const codeBlocks = [];
   const lines = body.split('\n');
@@ -78,7 +87,6 @@ function parseMarkdownBlocks(body) {
   let codeBuf = [];
   let paraBuf = [];
   let tableBuf = [];
-  let pausePrompt = null;
 
   const flushPara = () => {
     if (paraBuf.length) {
@@ -140,11 +148,10 @@ function parseMarkdownBlocks(body) {
 
     if (line.startsWith('>')) {
       flushPara();
-      const q = cleanInline(line.replace(/^>\s*/, ''));
-      if (q.includes('停 3 秒')) {
-        pausePrompt = pausePrompt ? `${pausePrompt}\n${q}` : q;
+      const cleaned = cleanQuoteLine(line);
+      if (cleaned) {
+        blocks.push({ type: 'quote', text: cleaned, isPause: false });
       }
-      blocks.push({ type: 'quote', text: q, isPause: q.includes('停 3 秒') });
       continue;
     }
 
@@ -158,7 +165,62 @@ function parseMarkdownBlocks(body) {
   flushPara();
   flushTable();
 
-  return { blocks, codeBlocks, pausePrompt };
+  return { blocks, codeBlocks };
+}
+
+function extractKeyTakeaway(summaryBlocks) {
+  for (const b of summaryBlocks) {
+    if (b.type === 'paragraph') {
+      const m = b.text.match(/\*\*([^*]{8,})\*\*/);
+      if (m) return m[1].trim();
+    }
+  }
+  return '';
+}
+
+function buildPracticeSteps(episodeTitle, practiceSection, codeBlocks, isCapstone, workFile) {
+  const steps = [];
+  const mainCode = codeBlocks[0];
+  const practiceCode = practiceSection?.blocks.find(
+    (b) => b.type === 'code' && b.lang !== 'text'
+  );
+
+  if (mainCode) {
+    steps.push({
+      title: '观察并运行核心示例',
+      desc: `先在右侧步进观察代码执行过程，再点击「运行代码」确认实际输出是否符合预期。`,
+      code: mainCode.code,
+      actionLabel: '载入核心示例',
+    });
+  }
+
+  if (practiceCode && practiceCode.type === 'code') {
+    steps.push({
+      title: `动手做变式实验：${practiceSection.heading}`,
+      desc: '先在脑中预测结果，再载入下方变式代码到实验室运行，对比你的预测和 Python 真实输出。',
+      code: practiceCode.code,
+      actionLabel: '载入变式实验',
+    });
+  } else {
+    steps.push({
+      title: `修改参数自己验证：${episodeTitle}`,
+      desc: '试着改动实验室里的数字、字符串或条件边界，再点运行，确认你理解了背后的规则。',
+    });
+  }
+
+  if (isCapstone && workFile) {
+    steps.push({
+      title: `验收本章完整作品 ${workFile}`,
+      desc: `在代码实验室点击「载入 ${workFile}」运行完整脚本，并对照下方预期输出逐项核对边界情况。`,
+    });
+  } else {
+    steps.push({
+      title: '核对边界与避坑点',
+      desc: '展开文末「避坑与边界」对照表，确认自己避开了本节最容易踩的坑，然后点击「标记完成」点亮进度。',
+    });
+  }
+
+  return steps;
 }
 
 function parseEpisode(filePath, chapter) {
@@ -185,7 +247,7 @@ function parseEpisode(filePath, chapter) {
   const sectionRegex = /^##\s+(\d{2})[\s　]+([0-9:–-]+)[\s　]+(.+)$/gm;
   const matches = [...mainPart.matchAll(sectionRegex)];
 
-  const sections = [];
+  const rawSections = [];
   const allCodeBlocks = [];
 
   for (let i = 0; i < matches.length; i++) {
@@ -205,30 +267,46 @@ function parseEpisode(filePath, chapter) {
       });
     }
 
-    sections.push({
+    rawSections.push({
       num: sectionNum,
-      timeRange: m[2].trim(),
       heading: m[3].trim(),
       blocks: parsed.blocks,
-      pausePrompt: parsed.pausePrompt,
     });
   }
 
+  // Keep ONLY learner-useful notes (output verification & Python boundary/pitfalls);
+  // strip video production cues ("独立观看", "画面", "剪辑时...")!
   const review = {};
   for (const rline of reviewPart.split('\n')) {
     const rm = rline.match(/^-\s+\*\*(.+?)\*\*[\s　]+(.+)$/);
     if (rm) {
       const k = rm[1].trim();
       const v = rm[2].trim();
-      if (k.includes('独立')) review.standalone = v;
-      else if (k.includes('输出')) review.output = v;
+      if (k.includes('输出')) review.output = v;
       else if (k.includes('边界')) review.boundary = v;
     }
   }
 
-  const introSection = sections.find((s) => s.num === 1);
+  const introSec = rawSections.find((s) => s.num === 1);
+  const lessonSections = rawSections.filter((s) => s.num >= 2 && s.num <= 4);
+  const practiceSection = rawSections.find((s) => s.num === 5) ?? null;
+  const summarySection = rawSections.find((s) => s.num === 6) ?? null;
+
   const introText =
-    introSection?.blocks.find((b) => b.type === 'paragraph')?.text || '';
+    introSec?.blocks
+      .filter((b) => b.type === 'paragraph')
+      .map((b) => b.text)
+      .join(' ') || '';
+
+  const keyTakeaway = summarySection ? extractKeyTakeaway(summarySection.blocks) : '';
+  const isCapstone = id % 5 === 0;
+  const practiceSteps = buildPracticeSteps(
+    title,
+    practiceSection,
+    allCodeBlocks,
+    isCapstone,
+    chapter.workFile
+  );
 
   return {
     id,
@@ -236,13 +314,17 @@ function parseEpisode(filePath, chapter) {
     chapterId: chapter.id,
     chapterSlug: chapter.slug,
     stageId: chapter.stageId,
-    isCapstone: id % 5 === 0,
+    isCapstone,
     title,
     conceptsRaw,
     concepts,
     task,
     introText,
-    sections,
+    keyTakeaway,
+    lessonSections,
+    practiceSection,
+    summarySection,
+    practiceSteps,
     codeBlocks: allCodeBlocks,
     review,
   };
@@ -303,7 +385,7 @@ function main() {
 
   fs.writeFileSync(outPath, JSON.stringify(payload, null, 2), 'utf-8');
   console.log(
-    `Synced ${chapters.length} chapters & ${episodes.length} episodes -> ${path.relative(PROJECT_ROOT, outPath)}`
+    `Synced ${chapters.length} chapters & ${episodes.length} tutorial episodes -> ${path.relative(PROJECT_ROOT, outPath)}`
   );
 }
 

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
   AlertTriangle,
   Calculator,
@@ -19,11 +19,20 @@ interface MemoryPointerStageProps {
   onLoadCodeToSandbox: (code: string) => void;
 }
 
-const TYPE_STYLE: Record<string, { label: string; color: string }> = {
-  str: { label: 'str 字符串', color: '#0b6e5c' },
-  int: { label: 'int 整数', color: '#c35216' },
-  float: { label: 'float 浮点数', color: '#9c4221' },
-  bool: { label: 'bool 布尔值', color: '#5c4b99' },
+interface ArrowLine {
+  id: string;
+  d: string;
+  endX: number;
+  endY: number;
+  stale: boolean;
+  active: boolean;
+}
+
+const TYPE_LABEL: Record<string, string> = {
+  str: 'str',
+  int: 'int',
+  float: 'float',
+  bool: 'bool',
 };
 
 export const MemoryPointerStage: React.FC<MemoryPointerStageProps> = ({
@@ -33,6 +42,11 @@ export const MemoryPointerStage: React.FC<MemoryPointerStageProps> = ({
   const [scenarioIdx, setScenarioIdx] = useState(0);
   const [stepIdx, setStepIdx] = useState(0);
   const [isPlaying, setIsPlaying] = useState(false);
+  const [arrows, setArrows] = useState<ArrowLine[]>([]);
+
+  const boardRef = useRef<HTMLDivElement>(null);
+  const varRefs = useRef<Record<string, HTMLDivElement | null>>({});
+  const valRefs = useRef<Record<string, HTMLDivElement | null>>({});
 
   const scenario = scenarios[scenarioIdx] ?? scenarios[0];
   const step = scenario.steps[stepIdx] ?? scenario.steps[0];
@@ -54,9 +68,51 @@ export const MemoryPointerStage: React.FC<MemoryPointerStageProps> = ({
         }
         return prev + 1;
       });
-    }, 1800);
+    }, 1850);
     return () => window.clearInterval(timer);
   }, [isPlaying, totalSteps]);
+
+  // Compute exact SVG cubic Bezier paths from each variable block to its value block
+  useLayoutEffect(() => {
+    const computeArrows = () => {
+      const board = boardRef.current;
+      if (!board) return;
+      const bRect = board.getBoundingClientRect();
+      const next: ArrowLine[] = [];
+
+      for (const v of step.vars) {
+        const fromEl = varRefs.current[v.name];
+        const toEl = valRefs.current[v.targetId];
+        if (!fromEl || !toEl) continue;
+
+        const fRect = fromEl.getBoundingClientRect();
+        const tRect = toEl.getBoundingClientRect();
+
+        // Only draw horizontal Bezier arrows when side-by-side
+        if (tRect.left < fRect.right - 8) continue;
+
+        const x1 = fRect.right - bRect.left;
+        const y1 = fRect.top + fRect.height / 2 - bRect.top;
+        const x2 = tRect.left - bRect.left - 4;
+        const y2 = tRect.top + tRect.height / 2 - bRect.top;
+        const dx = Math.max(24, (x2 - x1) * 0.55);
+
+        next.push({
+          id: `${v.name}-${v.targetId}`,
+          d: `M ${x1} ${y1} C ${x1 + dx} ${y1}, ${x2 - dx} ${y2}, ${x2} ${y2}`,
+          endX: x2,
+          endY: y2,
+          stale: v.highlight === 'stale',
+          active: v.highlight === 'new' || v.highlight === 'updated' || v.highlight === 'read',
+        });
+      }
+      setArrows(next);
+    };
+
+    computeArrows();
+    window.addEventListener('resize', computeArrows);
+    return () => window.removeEventListener('resize', computeArrows);
+  }, [step]);
 
   const handleSelectScenario = (idx: number) => {
     setScenarioIdx(idx);
@@ -66,20 +122,19 @@ export const MemoryPointerStage: React.FC<MemoryPointerStageProps> = ({
   };
 
   const codeLines = scenario.code.split('\n');
-  const totalBuns = 6;
 
   return (
     <section className="visual-stage" aria-label="交互式内存与指向可视化舞台">
       <div className="visual-stage__toolbar">
-        <div className="scenario-tabs" role="tablist" aria-label="切换实验场景">
+        <div className="segmented-control" role="tablist" aria-label="切换实验场景">
           {scenarios.map((sc, idx) => (
             <button
               key={sc.id}
               type="button"
               role="tab"
               aria-selected={idx === scenarioIdx}
-              className={`scenario-tab ${idx === scenarioIdx ? 'is-active' : ''} ${
-                sc.tag === 'bug' ? 'scenario-tab--bug' : ''
+              className={`${idx === scenarioIdx ? 'is-active' : ''} ${
+                sc.tag === 'bug' ? 'is-bug-tab' : ''
               }`}
               onClick={() => handleSelectScenario(idx)}
             >
@@ -94,9 +149,7 @@ export const MemoryPointerStage: React.FC<MemoryPointerStageProps> = ({
         </div>
       </div>
 
-      {/* Main animated stage canvas */}
       <div className={`memory-stage ${step.isBugStep ? 'memory-stage--bug' : ''}`}>
-        {/* Top Bakery Counter Visual */}
         {typeof step.bunsOnTray === 'number' && (
           <div className="bakery-tray-bar">
             <div className="tray-label">
@@ -107,11 +160,11 @@ export const MemoryPointerStage: React.FC<MemoryPointerStageProps> = ({
               )}
               <span>
                 柜台实物盘：<strong>{step.bunsOnTray}</strong> 个菠萝包
-                {step.showPhoto === false ? '（照片已收起，靠数据记忆）' : ''}
+                {step.showPhoto === false ? '（照片收起，靠数据记忆）' : ''}
               </span>
             </div>
             <div className="tray-buns" aria-hidden="true">
-              {Array.from({ length: totalBuns }).map((_, idx) => (
+              {Array.from({ length: 6 }).map((_, idx) => (
                 <PineappleBunSvg
                   key={idx}
                   faded={idx >= (step.bunsOnTray ?? 0) || step.showPhoto === false}
@@ -122,10 +175,9 @@ export const MemoryPointerStage: React.FC<MemoryPointerStageProps> = ({
           </div>
         )}
 
-        {/* Code + Memory Pointer Split */}
         <div className="stage-split">
           <div className="stage-code-panel">
-            <div className="mini-panel-title">当前执行代码</div>
+            <div className="mini-panel-title">当前执行行</div>
             <ol className="trace-code-list">
               {codeLines.map((line, i) => {
                 const lineNum = i + 1;
@@ -153,28 +205,45 @@ export const MemoryPointerStage: React.FC<MemoryPointerStageProps> = ({
           </div>
 
           <div className="stage-memory-panel">
-            <div className="mini-panel-title">
-              <span>绿色变量名 → 橙色当前值</span>
-            </div>
+            <div className="mini-panel-title">变量便签与内存值指向</div>
 
             {step.values.length === 0 ? (
               <div className="memory-empty">
-                注释行不创建任何数据，点「下一步」看 Python 记录第一个值 →
+                注释行不创建任何数据，点「下一步」看 Python 建起第一个值
               </div>
             ) : (
-              <div className="pointer-board">
+              <div className="pointer-board" ref={boardRef}>
+                {/* Dynamic SVG Bezier Pointer Overlay */}
+                <svg className="pointer-svg-layer" aria-hidden="true">
+                  {arrows.map((a) => (
+                    <g key={a.id}>
+                      <path
+                        d={a.d}
+                        fill="none"
+                        stroke={a.stale ? '#E85D2A' : '#0C8C6C'}
+                        strokeWidth={a.active ? 2.8 : 2}
+                        strokeDasharray={a.stale ? '5 4' : undefined}
+                      />
+                      <polygon
+                        points={`${a.endX + 4},${a.endY} ${a.endX - 5},${a.endY - 4.5} ${a.endX - 5},${a.endY + 4.5}`}
+                        fill={a.stale ? '#E85D2A' : '#0C8C6C'}
+                      />
+                    </g>
+                  ))}
+                </svg>
+
                 {step.vars.length > 0 && (
                   <div className="vars-col">
                     {step.vars.map((v) => (
                       <div
                         key={v.name}
+                        ref={(el) => {
+                          varRefs.current[v.name] = el;
+                        }}
                         className={`var-sticky var-sticky--${v.highlight ?? 'idle'}`}
                       >
                         <div className="var-sticky__name">{v.name}</div>
                         {v.badge && <div className="var-sticky__badge">{v.badge}</div>}
-                        <span className="pointer-arrow" aria-hidden="true">
-                          ──▶
-                        </span>
                       </div>
                     ))}
                   </div>
@@ -182,33 +251,36 @@ export const MemoryPointerStage: React.FC<MemoryPointerStageProps> = ({
 
                 <div className="values-col">
                   {step.values.map((val) => {
-                    const typeInfo = TYPE_STYLE[val.pyType];
                     const pointedBy = step.vars
                       .filter((v) => v.targetId === val.id)
                       .map((v) => v.name);
                     return (
                       <div
                         key={val.id}
+                        ref={(el) => {
+                          valRefs.current[val.id] = el;
+                        }}
                         className={`value-card value-card--${val.highlight ?? 'idle'}`}
                       >
                         <div className="value-card__top">
-                          <span
-                            className="type-chip"
-                            style={{ backgroundColor: typeInfo.color }}
-                          >
-                            {typeInfo.label}
+                          <span className="value-card__type">
+                            {TYPE_LABEL[val.pyType]}
                           </span>
                           {pointedBy.length > 0 && (
-                            <span className="pointed-chip">
+                            <span className="pointed-text">
                               ← {pointedBy.join(', ')}
                             </span>
                           )}
                         </div>
                         <div className="value-card__val">
                           {val.value}
-                          {val.unit && <span className="value-card__unit">{val.unit}</span>}
+                          {val.unit && (
+                            <span className="value-card__unit">{val.unit}</span>
+                          )}
                         </div>
-                        {val.label && <div className="value-card__label">{val.label}</div>}
+                        {val.label && (
+                          <div className="value-card__label">{val.label}</div>
+                        )}
                       </div>
                     );
                   })}
@@ -243,14 +315,12 @@ export const MemoryPointerStage: React.FC<MemoryPointerStageProps> = ({
           </div>
         </div>
 
-        {/* Live caption banner */}
         <div className="stage-caption" aria-live="polite">
           <div className="stage-caption__headline">{step.caption}</div>
           <p className="stage-caption__detail">{step.detail}</p>
         </div>
       </div>
 
-      {/* Stepper transport controls */}
       <div className="stage-controls">
         <button
           type="button"

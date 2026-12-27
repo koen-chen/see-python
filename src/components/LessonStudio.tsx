@@ -2,13 +2,17 @@ import React, { useEffect, useState } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
+  BookOpen,
   CheckCircle2,
   Circle,
+  FlaskConical,
   HelpCircle,
+  Lightbulb,
   Maximize2,
   Minimize2,
-  ShieldCheck,
-  Sparkles,
+  Play,
+  ShieldAlert,
+  Target,
 } from 'lucide-react';
 import type { Chapter, ContentBlock, Episode } from '../types';
 import { CH01_VISUALS } from '../data/ch01Visuals';
@@ -29,6 +33,8 @@ interface LessonStudioProps {
   onToggleComplete: (episodeId: number) => void;
   onSolveQuiz: (episodeId: number) => void;
 }
+
+type TutorialTab = 'learn' | 'practice' | 'summary';
 
 function renderRichText(text: string): React.ReactNode {
   const parts = text.split(/(\*\*[^*]+\*\*|`[^`]+`)/g);
@@ -69,6 +75,8 @@ export const LessonStudio: React.FC<LessonStudioProps> = ({
   const [sandboxCode, setSandboxCode] = useState(initialCode);
   const [selectedOption, setSelectedOption] = useState<string | null>(null);
   const [focusMode, setFocusMode] = useState(false);
+  const [activeTab, setActiveTab] = useState<TutorialTab>('learn');
+  const [checkedSteps, setCheckedSteps] = useState<number[]>([]);
 
   useEffect(() => {
     const nextCode =
@@ -78,6 +86,8 @@ export const LessonStudio: React.FC<LessonStudioProps> = ({
       '# 在这里输入 Python 代码';
     setSandboxCode(nextCode);
     setSelectedOption(null);
+    setActiveTab('learn');
+    setCheckedSteps([]);
   }, [episode.id, episode.codeBlocks, chapter.workCode]);
 
   const handleChooseQuiz = (optId: string, isCorrect: boolean) => {
@@ -87,16 +97,19 @@ export const LessonStudio: React.FC<LessonStudioProps> = ({
     }
   };
 
+  const toggleStepCheck = (idx: number) => {
+    setCheckedSteps((prev) =>
+      prev.includes(idx) ? prev.filter((i) => i !== idx) : [...prev, idx]
+    );
+  };
+
   const renderBlock = (block: ContentBlock, idx: number) => {
     if (block.type === 'paragraph') {
       return <p key={idx}>{renderRichText(block.text)}</p>;
     }
     if (block.type === 'quote') {
       return (
-        <blockquote
-          key={idx}
-          className={`lesson-quote ${block.isPause ? 'lesson-quote--pause' : ''}`}
-        >
+        <blockquote key={idx} className="lesson-quote">
           {renderRichText(block.text)}
         </blockquote>
       );
@@ -131,14 +144,15 @@ export const LessonStudio: React.FC<LessonStudioProps> = ({
       return (
         <div key={idx} className="inline-code-card">
           <div className="inline-code-card__head">
-            <span>{block.lang || 'python'}</span>
+            <span>{block.lang === 'text' ? '运行输出示例' : 'Python 示例'}</span>
             {block.lang !== 'text' && (
               <button
                 type="button"
                 className="btn-link"
                 onClick={() => setSandboxCode(block.code)}
               >
-                载入右侧运行 →
+                <Play size={12} aria-hidden="true" />
+                载入右侧运行
               </button>
             )}
           </div>
@@ -153,24 +167,23 @@ export const LessonStudio: React.FC<LessonStudioProps> = ({
 
   return (
     <div className={`lesson-studio ${focusMode ? 'lesson-studio--focus' : ''}`}>
-      {/* Top chapter breadcrumb + episode switcher */}
       <div className="studio-topbar">
         <div className="studio-topbar__left">
           <button type="button" className="btn-ghost btn-sm" onClick={onNavigateHome}>
             <ArrowLeft size={15} aria-hidden="true" />
-            返回城市地图
+            返回沙盘
           </button>
           <span className="studio-crumb">
-            第 {String(chapter.id).padStart(2, '0')} 章 · {chapter.name}（{chapter.zone}）
+            第 {String(chapter.id).padStart(2, '0')} 号建筑 · {chapter.name}
           </span>
         </div>
 
-        <nav className="chapter-ep-strip" aria-label="本章剧集切换">
+        <nav className="segmented-control" aria-label="本章剧集切换">
           {chapterEpisodes.map((ep) => (
             <button
               key={ep.id}
               type="button"
-              className={`strip-pill ${ep.id === episode.id ? 'is-current' : ''}`}
+              className={ep.id === episode.id ? 'is-active' : ''}
               aria-current={ep.id === episode.id ? 'page' : undefined}
               onClick={() => onSelectEpisode(ep.id)}
               title={`${ep.code} ${ep.title}`}
@@ -186,17 +199,17 @@ export const LessonStudio: React.FC<LessonStudioProps> = ({
             className={`btn-ghost btn-sm ${focusMode ? 'is-pressed' : ''}`}
             aria-pressed={focusMode}
             onClick={() => setFocusMode((f) => !f)}
-            title="隐藏文字讲稿，放大可视化舞台与代码区，适合演示或录屏"
+            title="隐藏文字教程，放大可视化舞台与代码区"
           >
             {focusMode ? (
               <>
                 <Minimize2 size={14} aria-hidden="true" />
-                退出录屏模式
+                显示教程
               </>
             ) : (
               <>
                 <Maximize2 size={14} aria-hidden="true" />
-                录屏演示模式
+                专注演练
               </>
             )}
           </button>
@@ -221,122 +234,269 @@ export const LessonStudio: React.FC<LessonStudioProps> = ({
         </div>
       </div>
 
-      {/* Main 2-column studio */}
       <div className="studio-grid">
         {!focusMode && (
           <article className="studio-narrative">
-            <header className="episode-header">
-              <div className="episode-header__badges">
-                <span className="mono-badge">EP {episode.code}</span>
-                {episode.isCapstone && (
-                  <span className="mvp-pill">
-                    <Sparkles size={12} aria-hidden="true" />
-                    章末作品验收
-                  </span>
-                )}
+            {/* 1. Crystal-Clear Learning Overview (What You'll Learn) */}
+            <header className="tutorial-overview">
+              <h1 className="episode-title">
+                <span className="episode-num">{episode.code}</span>
+                {episode.title}
+              </h1>
+
+              <div className="learning-brief">
+                <div className="learning-brief__row">
+                  <Target size={16} className="brief-icon" aria-hidden="true" />
+                  <div>
+                    <div className="learning-brief__label">学完本节你将完成</div>
+                    <p className="learning-brief__val">{episode.task}</p>
+                  </div>
+                </div>
+
+                <div className="learning-brief__row">
+                  <BookOpen size={16} className="brief-icon" aria-hidden="true" />
+                  <div>
+                    <div className="learning-brief__label">核心知识点</div>
+                    <p className="learning-brief__val">
+                      {renderRichText(episode.conceptsRaw)}
+                    </p>
+                  </div>
+                </div>
               </div>
-              <h1 className="episode-title">{episode.title}</h1>
-              <p className="episode-task">
-                <strong>本集任务：</strong>
-                {episode.task}
-              </p>
-              <div className="concept-chips">
-                {episode.concepts.map((c) => (
-                  <span key={c} className="concept-chip">
-                    {renderRichText(c)}
-                  </span>
-                ))}
+
+              {episode.introText && (
+                <p className="tutorial-lead">{renderRichText(episode.introText)}</p>
+              )}
+
+              {/* Clear 3-tab Tutorial Switcher: Learn / Practice / Summary */}
+              <div
+                className="segmented-control tutorial-tabs"
+                role="tablist"
+                aria-label="切换教程阅读与实践板块"
+              >
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={activeTab === 'learn'}
+                  className={activeTab === 'learn' ? 'is-active' : ''}
+                  onClick={() => setActiveTab('learn')}
+                >
+                  <BookOpen size={14} aria-hidden="true" />
+                  核心讲解
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={activeTab === 'practice'}
+                  className={activeTab === 'practice' ? 'is-active' : ''}
+                  onClick={() => setActiveTab('practice')}
+                >
+                  <FlaskConical size={14} aria-hidden="true" />
+                  动手实践（{episode.practiceSteps.length} 步）
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={activeTab === 'summary'}
+                  className={activeTab === 'summary' ? 'is-active' : ''}
+                  onClick={() => setActiveTab('summary')}
+                >
+                  <Lightbulb size={14} aria-hidden="true" />
+                  总结与避坑
+                </button>
               </div>
             </header>
 
-            <div className="episode-sections">
-              {episode.sections.map((sec) => (
-                <section
-                  key={sec.num}
-                  className={`ep-section ${sec.num === 5 ? 'ep-section--pause' : ''} ${
-                    sec.num === 6 ? 'ep-section--summary' : ''
-                  }`}
-                >
-                  <div className="ep-section__meta">
-                    <span className="ep-section__num">0{sec.num}</span>
-                    <span className="ep-section__time">{sec.timeRange}</span>
-                  </div>
-                  <h2 className="ep-section__heading">{sec.heading}</h2>
-                  <div className="ep-section__body">
-                    {sec.blocks.map((b, bi) => renderBlock(b, bi))}
-                  </div>
-
-                  {/* Interactive 「停 3 秒」 Predict-then-Run Quiz Card */}
-                  {sec.num === 5 && visualConfig?.quiz && (
-                    <div className="pause-quiz-card">
-                      <div className="pause-quiz-card__head">
-                        <HelpCircle size={16} aria-hidden="true" />
-                        <span>互动「停 3 秒」先猜后跑</span>
-                        {isQuizSolved && <span className="quiz-solved-tag">已答对</span>}
-                      </div>
-                      <p className="pause-quiz-card__prompt">{visualConfig.quiz.prompt}</p>
-                      <div className="pause-quiz-options">
-                        {visualConfig.quiz.options.map((opt) => {
-                          const picked = selectedOption === opt.id;
-                          return (
-                            <button
-                              key={opt.id}
-                              type="button"
-                              className={`quiz-opt-btn ${
-                                picked
-                                  ? opt.isCorrect
-                                    ? 'is-correct'
-                                    : 'is-wrong'
-                                  : ''
-                              }`}
-                              onClick={() => handleChooseQuiz(opt.id, opt.isCorrect)}
-                            >
-                              {opt.label}
-                            </button>
-                          );
-                        })}
-                      </div>
-                      {selectedOption && (
-                        <div className="pause-quiz-feedback" aria-live="polite">
-                          {
-                            visualConfig.quiz.options.find((o) => o.id === selectedOption)
-                              ?.feedback
-                          }
-                        </div>
-                      )}
+            {/* Tab 1: Clean Web Tutorial Article (zero video timestamps or camera cues) */}
+            {activeTab === 'learn' && (
+              <div className="tutorial-body">
+                {episode.lessonSections.map((sec) => (
+                  <section key={sec.num} className="tutorial-section">
+                    <h2 className="tutorial-section__heading">{sec.heading}</h2>
+                    <div className="tutorial-section__prose">
+                      {sec.blocks.map((b, bi) => renderBlock(b, bi))}
                     </div>
-                  )}
-                </section>
-              ))}
-            </div>
+                  </section>
+                ))}
 
-            {(episode.review.boundary || episode.review.output) && (
-              <details className="boundary-box">
-                <summary>
-                  <ShieldCheck size={16} aria-hidden="true" />
-                  <span>查看本集避坑边界与验收核对</span>
-                </summary>
-                <div className="boundary-box__content">
-                  {episode.review.output && (
-                    <p>
-                      <strong>输出核对：</strong>
-                      {renderRichText(episode.review.output)}
-                    </p>
-                  )}
-                  {episode.review.boundary && (
-                    <p>
-                      <strong>关键边界：</strong>
-                      {renderRichText(episode.review.boundary)}
-                    </p>
-                  )}
-                  {episode.review.standalone && (
-                    <p>
-                      <strong>独立观看：</strong>
-                      {renderRichText(episode.review.standalone)}
-                    </p>
-                  )}
+                <div className="next-tab-banner">
+                  <div>
+                    <strong>读懂原理了吗？现在去右侧亲手试一遍</strong>
+                    <p>进入「动手实践」按步骤修改代码、做变式实验，真正把概念内化。</p>
+                  </div>
+                  <button
+                    type="button"
+                    className="btn-primary btn-sm"
+                    onClick={() => setActiveTab('practice')}
+                  >
+                    开始动手实践
+                    <ArrowRight size={14} aria-hidden="true" />
+                  </button>
                 </div>
-              </details>
+              </div>
+            )}
+
+            {/* Tab 2: Actionable Practice Checklist + Variant Experiment + Quiz */}
+            {activeTab === 'practice' && (
+              <div className="tutorial-body">
+                <section className="practice-checklist">
+                  <h2 className="tutorial-section__heading">三步动手练习</h2>
+                  <ol className="practice-steps-list">
+                    {episode.practiceSteps.map((step, idx) => {
+                      const done = checkedSteps.includes(idx);
+                      return (
+                        <li
+                          key={idx}
+                          className={`practice-step-item ${done ? 'is-checked' : ''}`}
+                        >
+                          <button
+                            type="button"
+                            className="practice-check-btn"
+                            aria-pressed={done}
+                            aria-label={`标记第 ${idx + 1} 步已完成`}
+                            onClick={() => toggleStepCheck(idx)}
+                          >
+                            {done ? (
+                              <CheckCircle2 size={18} className="icon-done" />
+                            ) : (
+                              <span className="step-num-dot">{idx + 1}</span>
+                            )}
+                          </button>
+                          <div className="practice-step-body">
+                            <div className="practice-step-title">{step.title}</div>
+                            <p className="practice-step-desc">{step.desc}</p>
+                            {step.code && (
+                              <button
+                                type="button"
+                                className="btn-link"
+                                onClick={() => setSandboxCode(step.code!)}
+                              >
+                                <Play size={13} aria-hidden="true" />
+                                {step.actionLabel || '载入代码到右侧运行'}
+                              </button>
+                            )}
+                          </div>
+                        </li>
+                      );
+                    })}
+                  </ol>
+                </section>
+
+                {/* Interactive Self-Check Quiz (Ch01) */}
+                {visualConfig?.quiz && (
+                  <section className="pause-quiz-card">
+                    <div className="pause-quiz-card__head">
+                      <HelpCircle size={16} aria-hidden="true" />
+                      <span>动手自测题</span>
+                      {isQuizSolved && <span className="quiz-solved-text">已答对</span>}
+                    </div>
+                    <p className="pause-quiz-card__prompt">{visualConfig.quiz.prompt}</p>
+                    <div className="pause-quiz-options">
+                      {visualConfig.quiz.options.map((opt) => {
+                        const picked = selectedOption === opt.id;
+                        return (
+                          <button
+                            key={opt.id}
+                            type="button"
+                            className={`quiz-opt-btn ${
+                              picked
+                                ? opt.isCorrect
+                                  ? 'is-correct'
+                                  : 'is-wrong'
+                                : ''
+                            }`}
+                            onClick={() => handleChooseQuiz(opt.id, opt.isCorrect)}
+                          >
+                            {opt.label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                    {selectedOption && (
+                      <div className="pause-quiz-feedback" aria-live="polite">
+                        {
+                          visualConfig.quiz.options.find((o) => o.id === selectedOption)
+                            ?.feedback
+                        }
+                      </div>
+                    )}
+                  </section>
+                )}
+
+                {/* Variant Experiment Content (from Section 5, director cues stripped) */}
+                {episode.practiceSection && (
+                  <section className="tutorial-section">
+                    <h2 className="tutorial-section__heading">
+                      变式实验：{episode.practiceSection.heading}
+                    </h2>
+                    <div className="tutorial-section__prose">
+                      {episode.practiceSection.blocks.map((b, bi) => renderBlock(b, bi))}
+                    </div>
+                  </section>
+                )}
+
+                <div className="next-tab-banner">
+                  <div>
+                    <strong>练完了？最后看一眼核心规律与避坑点</strong>
+                    <p>用 30 秒复盘本节最关键的结论和边界条件。</p>
+                  </div>
+                  <button
+                    type="button"
+                    className="btn-secondary btn-sm"
+                    onClick={() => setActiveTab('summary')}
+                  >
+                    查看总结与避坑
+                    <ArrowRight size={14} aria-hidden="true" />
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {/* Tab 3: Core Takeaway + Pitfalls & Boundaries (zero video editing notes) */}
+            {activeTab === 'summary' && (
+              <div className="tutorial-body">
+                {episode.keyTakeaway && (
+                  <div className="takeaway-callout">
+                    <div className="takeaway-callout__label">
+                      <Lightbulb size={16} aria-hidden="true" />
+                      本节核心规律
+                    </div>
+                    <p className="takeaway-callout__text">{episode.keyTakeaway}</p>
+                  </div>
+                )}
+
+                {episode.summarySection && (
+                  <section className="tutorial-section">
+                    <h2 className="tutorial-section__heading">
+                      {episode.summarySection.heading}
+                    </h2>
+                    <div className="tutorial-section__prose">
+                      {episode.summarySection.blocks.map((b, bi) => renderBlock(b, bi))}
+                    </div>
+                  </section>
+                )}
+
+                {(episode.review.boundary || episode.review.output) && (
+                  <section className="pitfalls-card">
+                    <div className="pitfalls-card__head">
+                      <ShieldAlert size={16} aria-hidden="true" />
+                      <h2>避坑与验收核对</h2>
+                    </div>
+                    {episode.review.boundary && (
+                      <p>
+                        <strong>关键边界：</strong>
+                        {renderRichText(episode.review.boundary)}
+                      </p>
+                    )}
+                    {episode.review.output && (
+                      <p>
+                        <strong>预期输出参考：</strong>
+                        {renderRichText(episode.review.output)}
+                      </p>
+                    )}
+                  </section>
+                )}
+              </div>
             )}
 
             <div className="episode-pager">
@@ -347,7 +507,7 @@ export const LessonStudio: React.FC<LessonStudioProps> = ({
                 onClick={() => onSelectEpisode(episode.id - 1)}
               >
                 <ArrowLeft size={15} aria-hidden="true" />
-                上一集 {episode.id > 1 ? String(episode.id - 1).padStart(3, '0') : ''}
+                上一节 {episode.id > 1 ? String(episode.id - 1).padStart(3, '0') : ''}
               </button>
               <button
                 type="button"
@@ -355,7 +515,7 @@ export const LessonStudio: React.FC<LessonStudioProps> = ({
                 disabled={episode.id >= totalEpisodes}
                 onClick={() => onSelectEpisode(episode.id + 1)}
               >
-                下一集 {episode.id < totalEpisodes ? String(episode.id + 1).padStart(3, '0') : ''}
+                下一节 {episode.id < totalEpisodes ? String(episode.id + 1).padStart(3, '0') : ''}
                 <ArrowRight size={15} aria-hidden="true" />
               </button>
             </div>

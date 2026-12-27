@@ -39,12 +39,17 @@ export type ContentBlock =
   | { type: 'code'; lang: string; code: string; codeIndex: number }
   | { type: 'table'; headers: string[]; rows: string[][] };
 
-export interface EpisodeSection {
+export interface TutorialSection {
   num: number;
-  timeRange: string;
   heading: string;
   blocks: ContentBlock[];
-  pausePrompt: string | null;
+}
+
+export interface PracticeStep {
+  title: string;
+  desc: string;
+  code?: string;
+  actionLabel?: string;
 }
 
 export interface EpisodeCodeBlock {
@@ -55,7 +60,6 @@ export interface EpisodeCodeBlock {
 }
 
 export interface EpisodeReview {
-  standalone?: string;
   output?: string;
   boundary?: string;
 }
@@ -72,7 +76,11 @@ export interface Episode {
   concepts: string[];
   task: string;
   introText: string;
-  sections: EpisodeSection[];
+  keyTakeaway: string;
+  lessonSections: TutorialSection[];
+  practiceSection: TutorialSection | null;
+  summarySection: TutorialSection | null;
+  practiceSteps: PracticeStep[];
   codeBlocks: EpisodeCodeBlock[];
   review: EpisodeReview;
 }
@@ -103,7 +111,7 @@ export interface ValueCardItem {
 }
 
 export interface VisualStep {
-  line: number; // 1-based active line in scenario code
+  line: number;
   caption: string;
   detail: string;
   bunsOnTray?: number;
