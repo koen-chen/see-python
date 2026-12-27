@@ -526,8 +526,29 @@ export function findCityPath(
     cur = cameFrom[cur];
   }
   rawPath.reverse();
-  rawPath.unshift({ x: safeStart.x, z: safeStart.z });
-  if (reachedGoal) {
+  if (
+    rawPath.length > 0 &&
+    isSegmentClear(
+      safeStart.x,
+      safeStart.z,
+      rawPath[0].x,
+      rawPath[0].z,
+      ROBOT_COLLISION_RADIUS + 0.01
+    )
+  ) {
+    rawPath.unshift({ x: safeStart.x, z: safeStart.z });
+  }
+  if (
+    reachedGoal &&
+    rawPath.length > 0 &&
+    isSegmentClear(
+      rawPath[rawPath.length - 1].x,
+      rawPath[rawPath.length - 1].z,
+      safeGoal.x,
+      safeGoal.z,
+      ROBOT_COLLISION_RADIUS + 0.01
+    )
+  ) {
     rawPath.push({ x: safeGoal.x, z: safeGoal.z });
   }
 

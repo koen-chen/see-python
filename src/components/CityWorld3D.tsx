@@ -247,6 +247,146 @@ function createBuildingSignTexture(
   return { texture, aspect: width / height };
 }
 
+function riverCenterXThree(zThree: number): number {
+  const yBlender = -zThree;
+  return -3.1 + 1.08 * Math.sin(0.5 * yBlender - 0.25);
+}
+
+function createRiverBoatMesh(): { group: THREE.Group; wake: THREE.Mesh } {
+  const boat = new THREE.Group();
+  const hullMat = new THREE.MeshPhysicalMaterial({
+    color: 0xfaf5ec,
+    roughness: 0.25,
+    clearcoat: 0.5,
+  });
+  const trimMat = new THREE.MeshStandardMaterial({ color: 0xdd6845, roughness: 0.35 });
+  const deckMat = new THREE.MeshStandardMaterial({ color: 0xdbab70, roughness: 0.55 });
+  const glassMat = new THREE.MeshPhysicalMaterial({
+    color: 0x72c2e0,
+    roughness: 0.1,
+    metalness: 0.15,
+    transparent: true,
+    opacity: 0.82,
+  });
+  const glowMat = new THREE.MeshStandardMaterial({
+    color: 0xffe3a3,
+    emissive: 0xffd27a,
+    emissiveIntensity: 1.1,
+  });
+
+  // Tapered futuristic hull oriented facing +Z
+  const hull = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.085, 0.58), hullMat);
+  hull.position.set(0, 0.035, 0);
+  hull.castShadow = true;
+  boat.add(hull);
+
+  const bow = new THREE.Mesh(new THREE.ConeGeometry(0.115, 0.20, 4), hullMat);
+  bow.rotation.x = Math.PI / 2;
+  bow.rotation.y = Math.PI / 4;
+  bow.scale.set(1.0, 1.0, 0.48);
+  bow.position.set(0, 0.04, 0.36);
+  bow.castShadow = true;
+  boat.add(bow);
+
+  const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.232, 0.022, 0.60), trimMat);
+  stripe.position.set(0, 0.068, 0.01);
+  boat.add(stripe);
+
+  const deck = new THREE.Mesh(new THREE.BoxGeometry(0.19, 0.016, 0.52), deckMat);
+  deck.position.set(0, 0.082, 0);
+  boat.add(deck);
+
+  // Warm-lit panoramic passenger cabin
+  const innerCabin = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.085, 0.28), glowMat);
+  innerCabin.position.set(0, 0.13, -0.02);
+  boat.add(innerCabin);
+
+  const canopy = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.105, 0.34), glassMat);
+  canopy.position.set(0, 0.135, -0.02);
+  canopy.castShadow = true;
+  boat.add(canopy);
+
+  const roof = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.018, 0.30), hullMat);
+  roof.position.set(0, 0.194, -0.02);
+  boat.add(roof);
+
+  // Trailing water wake ripple behind stern (-Z)
+  const wake = new THREE.Mesh(
+    new THREE.RingGeometry(0.06, 0.15, 18),
+    new THREE.MeshBasicMaterial({
+      color: 0xe6fbff,
+      transparent: true,
+      opacity: 0.45,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+    })
+  );
+  wake.rotation.x = -Math.PI / 2;
+  wake.position.set(0, 0.006, -0.34);
+  boat.add(wake);
+
+  return { group: boat, wake };
+}
+
+function createDeliveryDroneMesh(accentHex: number): {
+  group: THREE.Group;
+  rotors: THREE.Mesh[];
+} {
+  const drone = new THREE.Group();
+  const bodyMat = new THREE.MeshStandardMaterial({ color: 0xfaf5ec, roughness: 0.28 });
+  const armMat = new THREE.MeshStandardMaterial({ color: 0x3f586e, roughness: 0.45, metalness: 0.5 });
+  const ledMat = new THREE.MeshStandardMaterial({
+    color: accentHex,
+    emissive: accentHex,
+    emissiveIntensity: 1.8,
+  });
+  const rotorMat = new THREE.MeshBasicMaterial({
+    color: 0xdcf4ff,
+    transparent: true,
+    opacity: 0.52,
+    side: THREE.DoubleSide,
+    depthWrite: false,
+  });
+
+  const body = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.048, 0.14), bodyMat);
+  body.castShadow = true;
+  drone.add(body);
+
+  const beacon = new THREE.Mesh(new THREE.SphereGeometry(0.022, 10, 10), ledMat);
+  beacon.position.y = 0.032;
+  drone.add(beacon);
+
+  // Tiny hanging oak parcel beneath the delivery drone
+  const parcel = new THREE.Mesh(
+    new THREE.BoxGeometry(0.082, 0.065, 0.082),
+    new THREE.MeshStandardMaterial({ color: 0xdbab70, roughness: 0.65 })
+  );
+  parcel.position.y = -0.06;
+  parcel.castShadow = true;
+  drone.add(parcel);
+
+  const rotors: THREE.Mesh[] = [];
+  for (const [sx, sz] of [
+    [-1, -1],
+    [1, -1],
+    [-1, 1],
+    [1, 1],
+  ]) {
+    const arm = new THREE.Mesh(new THREE.BoxGeometry(0.016, 0.012, 0.13), armMat);
+    arm.position.set(sx * 0.06, 0.01, sz * 0.06);
+    arm.rotation.y = sx * sz > 0 ? Math.PI / 4 : -Math.PI / 4;
+    drone.add(arm);
+
+    const rotor = new THREE.Mesh(new THREE.RingGeometry(0.012, 0.052, 14), rotorMat);
+    rotor.rotation.x = -Math.PI / 2;
+    rotor.position.set(sx * 0.095, 0.024, sz * 0.095);
+    drone.add(rotor);
+    rotors.push(rotor);
+  }
+
+  return { group: drone, rotors };
+}
+
 let cachedCityGltfPromise: Promise<THREE.Group | null> | null = null;
 let cachedPodGltfPromise: Promise<THREE.Group | null> | null = null;
 
@@ -569,6 +709,37 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
     }[] = [];
     const trafficGroup = new THREE.Group();
     scene.add(trafficGroup);
+
+    // 1. Autonomous River Sightseeing Boat cruising calmly along the winding S-curve river
+    const riverBoat = createRiverBoatMesh();
+    scene.add(riverBoat.group);
+
+    // 2. Two Low-Altitude Mini Delivery Drones patrolling above Delivery Hub (04) & West Market (01-02)
+    const drones = [
+      {
+        ...createDeliveryDroneMesh(0x2be8d8),
+        cx: -9.85,
+        cz: 2.1,
+        rx: 1.65,
+        rz: 2.75,
+        baseY: 2.15,
+        speed: 0.34,
+        phase: 0.0,
+      },
+      {
+        ...createDeliveryDroneMesh(0xff9e44),
+        cx: -4.8,
+        cz: -1.1,
+        rx: 2.0,
+        rz: 1.55,
+        baseY: 2.35,
+        speed: 0.26,
+        phase: 2.2,
+      },
+    ];
+    for (const d of drones) {
+      scene.add(d.group);
+    }
 
     void loadAutonomousPodTemplate().then((podTemplate) => {
       if (disposed || !podTemplate) return;
@@ -1187,6 +1358,36 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
         trafficCurve.getPointAt((u + 0.004) % 1, podAhead);
         tp.root.position.copy(podPos);
         tp.root.lookAt(podAhead);
+      }
+
+      // Cruise river sightseeing boat smoothly north-south along the winding turquoise river
+      const boatPhase = t * 0.13;
+      const boatZ = -0.65 + 5.8 * Math.sin(boatPhase);
+      const boatX = riverCenterXThree(boatZ);
+      const nextBoatZ = -0.65 + 5.8 * Math.sin(boatPhase + 0.04);
+      const nextBoatX = riverCenterXThree(nextBoatZ);
+      riverBoat.group.position.set(
+        boatX,
+        -0.095 + Math.sin(t * 2.4) * 0.008,
+        boatZ
+      );
+      riverBoat.group.lookAt(nextBoatX, -0.095, nextBoatZ);
+      const wakeScale = 0.85 + ((t * 0.9) % 1) * 0.6;
+      riverBoat.wake.scale.set(wakeScale, wakeScale, 1);
+
+      // Gently hover & patrol 2 low-altitude mini delivery drones above Delivery Hub & Market
+      for (const d of drones) {
+        const a = t * d.speed + d.phase;
+        const dx = d.cx + Math.cos(a) * d.rx;
+        const dz = d.cz + Math.sin(a) * d.rz;
+        const dy = d.baseY + Math.sin(t * 1.6 + d.phase) * 0.11;
+        const nx = d.cx + Math.cos(a + 0.05) * d.rx;
+        const nz = d.cz + Math.sin(a + 0.05) * d.rz;
+        d.group.position.set(dx, dy, dz);
+        d.group.lookAt(nx, dy - 0.04, nz);
+        for (const r of d.rotors) {
+          r.rotation.z = t * 24;
+        }
       }
 
       // Drift 3D clouds gently

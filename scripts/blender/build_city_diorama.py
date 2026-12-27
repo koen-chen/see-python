@@ -41,12 +41,15 @@ BRICK, WOOD = "ab5039", "804329"
 WHITE, OAK, CEDAR, METAL = "f2f6fc", "dbab70", "ae693e", "d5e0ee"
 SAGE, FROST, INK, HONEY = "53988c", "cce5e3", "2a3b52", "ffe2a2"
 IRON, SLATE, COPPER, GOLD = "263848", "3f586e", "308878", "efa936"
-GLASS, SKY, LIT, LED = "142b44", "529ebc", "ff9e44", "2be8d8"
+GLASS, SKY, LIT, LED = "5aa4ca", "72c2e0", "ff9e44", "2be8d8"
 GRASS, LEAF, DARK, LIME = "84bc82", "53954b", "246449", "bad855"
 WATER, ROAD, RED = "0ba8b9", "27364b", "d7382d"
 
 
 MINT = "4ef5bc"
+WARM_WHITE, WARM_WIN = "faf5ec", "ffe3a3"
+TERRACOTTA, CORAL, TEAL_SIGN = "db6845", "f2845c", "17b8a6"
+PAVE_WARM, PAVE_LIGHT, PAVE_CURB, GRASS_SUN = "ece1ce", "dfe6ee", "c6baa4", "95ca88"
 
 
 # Botanical palettes run from the shaded underside to the sun-facing tips.
@@ -73,26 +76,38 @@ def material(code):
     p = shader.inputs
     m.diffuse_color = p["Base Color"].default_value = linear(code)
     glossy = code in (GLASS, SKY, WATER, GOLD, LED)
-    p["Roughness"].default_value = .19 if glossy else .66
-    if code in (GOLD, IRON, COPPER, GLASS, SKY):
-        p["Metallic"].default_value = .42
-    if code in (WHITE,METAL,GLASS,SKY):
-        p["Coat Weight"].default_value = 1 if code==GLASS else .48
-        p["Coat Roughness"].default_value = .12
-        p["Roughness"].default_value = .13 if code==GLASS else .27
+    p["Roughness"].default_value = .16 if glossy else .62
+    if code in (GOLD, IRON, COPPER):
+        p["Metallic"].default_value = .45
+    if code in (GLASS, SKY):
+        p["Metallic"].default_value = .14
+        p["Coat Weight"].default_value = 1.0
+        p["Coat Roughness"].default_value = .06
+        p["Roughness"].default_value = .08
+    if code in (WHITE, WARM_WHITE, METAL):
+        p["Coat Weight"].default_value = .42
+        p["Coat Roughness"].default_value = .14
+        p["Roughness"].default_value = .28
     if code==METAL:
-        p["Metallic"].default_value = .72
-    if code in (LIT, LED, HONEY, MINT):
+        p["Metallic"].default_value = .68
+    if code in (LIT, LED, HONEY, MINT, WARM_WIN):
         p["Emission Color"].default_value = linear(code)
-        p["Emission Strength"].default_value = 1.45 if code==HONEY else (2.45 if code==LIT else 2.85)
-    if code in (WATER, SKY):
-        p["Transmission Weight"].default_value = .42 if code == WATER else .19
-        p["IOR"].default_value = 1.333 if code == WATER else 1.46
-    if code in BOTANICAL:
+        if code == WARM_WIN:
+            p["Emission Strength"].default_value = .78
+        elif code == HONEY:
+            p["Emission Strength"].default_value = 1.45
+        elif code == LIT:
+            p["Emission Strength"].default_value = 2.35
+        else:
+            p["Emission Strength"].default_value = 2.65
+    if code in (WATER, SKY, GLASS):
+        p["Transmission Weight"].default_value = .42 if code == WATER else .24
+        p["IOR"].default_value = 1.333 if code == WATER else 1.48
+    if code in BOTANICAL or code == GRASS_SUN:
         p["Roughness"].default_value = .86
         p["Coat Weight"].default_value = 0
         p["Specular IOR Level"].default_value = .25
-    if code in (WATER, ROAD, GRASS, STONE, CREAM):
+    if code in (WATER, ROAD, GRASS, GRASS_SUN, STONE, CREAM, PAVE_WARM, PAVE_LIGHT):
         noise = graph.nodes.new("ShaderNodeTexNoise")
         coord = graph.nodes.new("ShaderNodeTexCoord")
         graph.links.new(coord.outputs["Object"],noise.inputs["Vector"])
@@ -799,6 +814,10 @@ def landscape(lamp_sites):
     for x,y,a in [(-9.69,-6.19,-.22),(-10.31,1.39,-.35),(-6.25,3.95,0),
                   (2.76,4.06,.6),(9.54,3.61,-.27),(3.82,-4.01,.22)]:
         scatter(flowers,x,y,a)
+    # Outdoor café umbrella tables on the West Market & Civic plazas
+    for x,y,a in [(-8.52,-5.82,.15),(-8.02,-5.68,-.18),(-7.42,-4.05,.25),
+                  (-4.65,1.35,.2),(2.35,2.45,-.25)]:
+        scatter(cafe_set,x,y,a)
     clusters = [(-12.65,-6),(-12.87,-1),(-12.8,3.44),(-11.54,6.66),
                 (-9.69,7.93),(-6.56,7.96),(-4.8,7.36),(-10.17,3.65),(-9.91,2.68),(-8.9,7.96),(-11.25,7.77),(-11.99,5.94),
                 (-8.98,5.24),(-9.24,1.79),(-5.48,-.54),(-4.39,4.11),
@@ -857,6 +876,84 @@ def landscape(lamp_sites):
                     box(x,y,.007 if cx!=-8.55 else .009,.205,.141,.015,
                         rng.choice([WALK,"cfbc9f","e4d4b9","ddcbb1"]))
     geo.finish("Market setts and plaza paths",bevel=.002)
+    forecourts()
+
+
+def forecourts():
+    """Dedicated paved architectural building plots, connecting walkways, and continuous riverside timber decks."""
+    # All 19 buildings get tailored district-coded stone/terrazzo forecourts & front entrance walkways!
+    plot_specs = [
+        # Stage 1: West Sunlit Market (warm sandstone terrazzo)
+        (1, 1.95, 1.65, PAVE_WARM, PAVE_CURB, .78),
+        (2, 1.85, 1.55, PAVE_WARM, PAVE_CURB, .72),
+        (3, 1.45, 1.25, PAVE_WARM, PAVE_CURB, .55),
+        (4, 1.72, 1.38, PAVE_LIGHT, PAVE_CURB, .68),
+        # Stage 2: Riverfront Civic & Transit Core (warm coastal travertine)
+        (5, 1.35, 1.35, PAVE_WARM, PAVE_CURB, .55),
+        (6, 2.05, 2.35, PAVE_LIGHT, PAVE_CURB, .75),
+        (7, 1.60, 1.20, PAVE_LIGHT, PAVE_CURB, .60),
+        (8, 2.05, 1.70, PAVE_WARM, PAVE_CURB, .70),
+        (9, 1.95, 1.95, PAVE_WARM, PAVE_CURB, .65),
+        # Stage 3: SE Maker, Municipal & Mobility (clean architectural light terrazzo)
+        (10, 1.85, 1.65, PAVE_WARM, PAVE_CURB, .65),
+        (11, 1.85, 1.50, PAVE_LIGHT, PAVE_CURB, .65),
+        (12, 1.65, 1.65, PAVE_LIGHT, PAVE_CURB, .65),
+        (13, 1.80, 1.50, PAVE_WARM, PAVE_CURB, .65),
+        (14, 1.95, 1.45, PAVE_LIGHT, PAVE_CURB, .68),
+        # Stage 4: NE Solarpunk Vertical-Garden Tech District (crisp silver-white stone plazas)
+        (15, 1.75, 1.65, PAVE_LIGHT, PAVE_CURB, .62),
+        (16, 1.65, 1.65, PAVE_LIGHT, PAVE_CURB, .62),
+        (17, 1.95, 1.75, PAVE_LIGHT, PAVE_CURB, .65),
+        (18, 1.75, 1.75, PAVE_LIGHT, PAVE_CURB, .60),
+        (19, 2.35, 2.35, PAVE_LIGHT, PAVE_CURB, .75),
+    ]
+    for key, pw, pd, tile_c, border_c, walk_len in plot_specs:
+        cx, cy, deg, sc = SITES[key]
+        ang = math.radians(deg)
+        ca, sa = cos(ang), sin(ang)
+        def to_world(lx, ly):
+            return (cx + (lx * ca - ly * sa) * sc, cy + (lx * sa + ly * ca) * sc)
+
+        nx = max(4, int(round(pw / .25)))
+        ny = max(4, int(round(pd / .25)))
+        tw, td = pw / nx, pd / ny
+        alt_c = WALK if tile_c == PAVE_WARM else WHITE
+        for j in range(ny):
+            for i in range(nx):
+                lx = -pw / 2 + (i + .5) * tw
+                ly = -pd / 2 + (j + .5) * td - .06
+                wx, wy = to_world(lx, ly)
+                if all(box_gap((wx, wy, wx, wy), p) > .14 for p in asphalt + banks):
+                    is_edge = (i in (0, nx - 1) or j in (0, ny - 1))
+                    c = border_c if is_edge else (tile_c if (i + j) % 2 == 0 else alt_c)
+                    box(wx, wy, .011, (tw - .011) * sc, (td - .011) * sc, .022, c, ang)
+
+        # Front entrance connecting walkway extending from door toward nearest street sidewalk
+        steps_n = max(3, int(round(walk_len / .18)))
+        for k in range(steps_n):
+            ly = -pd / 2 - .10 - (k + .5) * (walk_len / steps_n)
+            for lx in (-.17, .17):
+                wx, wy = to_world(lx, ly)
+                if all(box_gap((wx, wy, wx, wy), p) > .08 for p in asphalt + banks):
+                    box(wx, wy, .012, .30 * sc, .15 * sc, .022, tile_c, ang)
+
+    # Continuous warm oak riverside promenade deck along West bank near Fountain Park
+    for k in range(19):
+        yy = -0.6 + k * .20
+        xx = river(yy) - 1.18
+        if all(box_gap((xx, yy, xx, yy), p) > .10 for p in roads + banks):
+            slope = math.atan2(1.08 * .5 * cos(.5 * yy - .25), 1.0)
+            box(xx, yy, .018, .60, .195, .032, OAK if k % 2 == 0 else CEDAR, -slope)
+
+    # Matching East bank riverside viewing deck beside Building 05 (Lamp Control Tower)
+    for k in range(12):
+        yy = -3.4 + k * .20
+        xx = river(yy) + 1.18
+        if all(box_gap((xx, yy, xx, yy), p) > .10 for p in roads + banks):
+            slope = math.atan2(1.08 * .5 * cos(.5 * yy - .25), 1.0)
+            box(xx, yy, .018, .54, .195, .032, OAK if k % 2 == 0 else CEDAR, -slope)
+
+    geo.finish("Building forecourts and walkways", bevel=.002)
 
 
 def audit():
@@ -893,12 +990,21 @@ def audit():
     print(f"PASS: {len(measured)} footprints; zero collisions",flush=True)
 
 
-def tier(w,d,z,h,light=LED,r=.6,x=0,y=0):
-    """Sapphire ribbon glazing between ceramic floor plates."""
-    shell(x,y,z+.068,w,d,.135,WHITE,r)
+def tier(w,d,z,h,light=LED,r=.6,x=0,y=0,wall_c=WHITE,warm_core=True,mullion_c=None):
+    """Bright architectural ribbon glazing with optional sunlit warm interior core & vertical mullions."""
+    shell(x,y,z+.065,w,d,.13,wall_c,r)
+    if warm_core:
+        shell(x,y,z+h*.49,w*.86,d*.86,h-.16,WARM_WIN,r)
     shell(x,y,z+h*.49,w*.927,d*.927,h-.121,GLASS,r)
-    shell(x,y,z+h-.151,w*.953,d*.953,.038,light,r)
-    shell(x,y,z+h-.066,w,d,.126,WHITE,r)
+    if mullion_c:
+        for sx in (-.34,0,.34):
+            box(x+sx*w,y-d*.465,z+h*.49,.028,.024,h-.13,mullion_c)
+            box(x+sx*w,y+d*.465,z+h*.49,.028,.024,h-.13,mullion_c)
+        for sy in (-.28,.28):
+            box(x-w*.465,y+sy*d,z+h*.49,.024,.028,h-.13,mullion_c)
+            box(x+w*.465,y+sy*d,z+h*.49,.024,.028,h-.13,mullion_c)
+    shell(x,y,z+h-.148,w*.953,d*.953,.036,light,r)
+    shell(x,y,z+h-.065,w,d,.125,wall_c,r)
 
 
 def wing(w,d,z,c,rise=.24,offset=0):
@@ -917,100 +1023,232 @@ def wing(w,d,z,c,rise=.24,offset=0):
     loft(rows,c,True)
 
 
+def doorway(x,y,z0=0.0,w=.42,h=.64,frame_c=OAK,awning_c=TERRACOTTA,stripe_c=CREAM,with_awning=True):
+    """True human-scale (0.52m robot) recessed glass entrance doorway with warm lit interior & awning."""
+    # Welcome threshold step
+    box(x,y-.07,z0+.016,w+.12,.14,.032,WALK)
+    # Recessed warm sunlit interior glow visible through the glass door
+    box(x,y+.055,z0+h*.5+.02,w-.05,.04,h-.05,WARM_WIN)
+    # Twin clear glass sliding door leaves with slender center gap & brushed handles
+    for side in (-1,1):
+        box(x+side*(w*.23),y+.012,z0+h*.5+.02,w*.43,.018,h-.06,SKY)
+        rod((x+side*.035,y-.004,z0+h*.42),(x+side*.035,y-.004,z0+h*.58),.008,METAL,6)
+    # Door jambs & transom header
+    for side in (-1,1):
+        box(x+side*(w*.5),y,z0+h*.5+.02,.038,.075,h,frame_c)
+    box(x,y,z0+h+.02,w+.076,.085,.045,frame_c)
+    if with_awning:
+        striped_awning(x,y-.09,z0+h+.065,w+.16,.20,awning_c,stripe_c,5)
+
+
+def striped_awning(x,y,z,w,d,c1,c2,stripes=7):
+    """Cheerful sloped architectural café/shop awning with alternating fabric stripes."""
+    sw = w / stripes
+    for j in range(stripes):
+        sx = x - w/2 + (j + .5) * sw
+        c = c1 if j % 2 == 0 else c2
+        # Sloped roof wedge
+        pts = [
+            (sx - sw/2, y + d/2, z + .055),
+            (sx + sw/2, y + d/2, z + .055),
+            (sx + sw/2, y - d/2, z - .025),
+            (sx - sw/2, y - d/2, z - .025),
+        ]
+        bot = [(px, py, pz - .022) for px, py, pz in pts]
+        loft([bot, pts], c)
+        # Front valance lip
+        box(sx, y - d/2, z - .052, sw - .002, .016, .048, c)
+    # Subtle warm under-awning light strip
+    box(x, y + .02, z - .015, w * .84, .018, .014, HONEY)
+
+
+def cafe_set(x,y,umbrella_c=TERRACOTTA):
+    """True 1:3.2 human-scale outdoor bistro table, 2 chairs, and sun umbrella (below 0.52m robot head!)."""
+    # Pedestal & tabletop (z = 0.22m, waist height for 0.52m robot)
+    cyl(x,y,.015,.08,.025,METAL,n=14)
+    cyl(x,y,.115,.016,.19,METAL,n=10)
+    cyl(x,y,.22,.13,.02,WARM_WHITE,n=18)
+    # 2 miniature chairs (seat z = 0.135m)
+    for side in (-1,1):
+        cx = x + side * .175
+        cyl(cx,y,.068,.012,.125,METAL,n=8)
+        cyl(cx,y,.135,.052,.016,OAK,n=12)
+        box(cx + side*.042,y,.195,.014,.082,.095,OAK)
+    # Sun umbrella pole & faceted canopy (z = 0.54m, clear above 0.52m robot!)
+    cyl(x,y,.39,.011,.34,METAL,n=8)
+    loft([ring(x,y,.51,.22,8), ring(x,y,.58,.02,8)], umbrella_c)
+    hoop(x,y,.512,.215,.009,CREAM)
+
+
 def shops(i):
     if i==1:
-        shell(0,0,.126,1.666,1.317,.231,WHITE)
-        shell(0,0,.231,1.682,1.33,.039,LED)
-        shell(0,0,.724,1.618,1.257,.963,GLASS,.73)
-        shell(0,0,1.231,1.764,1.41,.213,WHITE,.759,.922)
-        loft([contour(0,0,1.319+.418*sin(t),1.514*cos(t),1.208*cos(t),.886)
+        # 01 Sunlit Artisan Wood-and-Ceramic Pineapple-Bun Bakery
+        shell(0,0,.095,1.62,1.24,.19,WARM_WHITE,.42)
+        shell(0,0,.64,1.56,1.18,.92,WARM_WHITE,.38)
+        # Warm glowing interior bakery hall visible behind bright glazed front/side windows
+        box(0,-.545,.63,1.26,.09,.78,WARM_WIN)
+        box(0,-.59,.63,1.28,.025,.80,GLASS)
+        # Side display windows with oak frames
+        for sx in (-1,1):
+            box(sx*.782,0,.63,.03,.76,.62,WARM_WIN)
+            box(sx*.792,0,.63,.018,.78,.64,GLASS)
+            for dy in (-.26,0,.26):
+                box(sx*.796,dy,.63,.026,.028,.66,OAK)
+        # Warm oak vertical timber corner louvers & storefront mullions
+        for dx in (-.73,-.65,.65,.73):
+            box(dx,-.605,.64,.032,.045,.88,OAK)
+        for dx in (-.08,.18,.44):
+            box(dx,-.604,.64,.024,.03,.82,OAK)
+        # Roof cornice with terracotta trim + glass skylight dome + wooden pergola slats
+        shell(0,0,1.16,1.72,1.34,.15,WARM_WHITE,.45,.95)
+        shell(0,0,1.08,1.68,1.30,.042,TERRACOTTA,.45)
+        loft([contour(0,0,1.23+.36*sin(t),1.36*cos(t),1.06*cos(t),.82)
               for t in [j*1.55/14 for j in range(15)]],SKY,True)
-        shell(0,0,1.323,1.564,1.24,.036,LED,.824)
-        for dx in (-.512,.512):
-            box(dx,-.609,.717,.051,.141,.892,WHITE)
-        # Human-scale futuristic bakery display counter (top ~0.29m, well below 0.32m car height!)
-        shell(0,-.695,.085,.92,.24,.17,WHITE,.55,.97)
-        shell(0,-.695,.176,.93,.246,.016,LED,.55)
-        shell(0,-.695,.195,.91,.235,.022,OAK,.48)
-        for row_idx,(ty,tz) in enumerate(((-.745,.214),(-.662,.254))):
-            shell(0,ty,tz,.84,.082,.014,OAK,.45)
-            for j in range(7):
-                x=(j-3)*.112
-                ball(x,ty,tz+.022,.027,"e69729",.021)
-                for a in (-.01,.01):
-                    rod((x+a,ty-.023,tz+.031),(x+a,ty-.002,tz+.043),.0035,CREAM,6)
-                rod((x-.018,ty-.015,tz+.036),(x+.018,ty-.015,tz+.036),.0035,CREAM,6)
-        # Sleek low vitrine canopy bar & warm bakery spotlight strip
-        shell(0,-.695,.302,.88,.21,.012,SKY,.45)
-        box(0,-.655,.292,.82,.018,.012,HONEY)
-        for dx in (-.42,.42):
-            rod((dx,-.785,.202),(dx,-.785,.298),.008,METAL,8)
-        hoop(-.461,-.774,1.427,.168,.023,LIT,vertical=True)
-        ball(-.461,-.774,1.422,.096,"ffa138",.072)
-        for dx in (-.036,0,.036):
-            rod((-.461+dx,-.865,1.396),(-.461+dx,-.845,1.458),.008,HONEY)
+        for dx in (-.48,-.24,0,.24,.48):
+            rod((dx,-.56,1.24),(dx,.56,1.24),.014,OAK,6)
+        # Left recessed glass entrance door (human-scale for 0.52m robot!)
+        doorway(-.38,-.605,z0=0.0,w=.40,h=.64,frame_c=OAK,awning_c=TERRACOTTA,stripe_c=CREAM,with_awning=True)
+        # Right bakery window striped awning & low oak pineapple-bun showcase (top 0.29m < car height!)
+        striped_awning(.26,-.695,.70,.72,.20,TERRACOTTA,CREAM,7)
+        shell(.26,-.685,.085,.66,.21,.17,WARM_WHITE,.48,.97)
+        shell(.26,-.685,.176,.67,.216,.015,HONEY,.48)
+        shell(.26,-.685,.194,.65,.206,.02,OAK,.44)
+        for ty,tz in ((-.728,.212),(-.655,.25)):
+            shell(.26,ty,tz,.58,.072,.013,OAK,.42)
+            for j in range(5):
+                x=.26+(j-2)*.106
+                ball(x,ty,tz+.021,.026,"e69729",.02)
+                for a in (-.009,.009):
+                    rod((x+a,ty-.022,tz+.03),(x+a,ty-.002,tz+.041),.0035,CREAM,6)
+                rod((x-.016,ty-.014,tz+.035),(x+.016,ty-.014,tz+.035),.0035,CREAM,6)
+        shell(.26,-.685,.296,.62,.18,.011,SKY,.42)
+        box(.26,-.65,.286,.56,.016,.012,HONEY)
+        for dx in (-.29,.29):
+            rod((.26+dx,-.765,.20),( .26+dx,-.765,.292),.008,METAL,8)
+        # Charming rooftop golden pineapple-bun beacon emblem
+        hoop(-.46,-.74,1.38,.16,.022,LIT,vertical=True)
+        ball(-.46,-.74,1.375,.092,"ffa138",.07)
+        for dx in (-.034,0,.034):
+            rod((-.46+dx,-.825,1.35),(-.46+dx,-.805,1.41),.008,HONEY)
+        # Mini rooftop herb planter box
+        box(.46,.42,1.26,.36,.16,.07,OAK)
+        for j in range(4):
+            foliage(.34+j*.08,.42,1.32,.055,.045,BEECH[1+j%3],1)
     elif i==2:
-        # Chamfered plan with a recessed scan gate.
-        for z,w,d,h,c in [(.093,1.459,1.126,.186,WHITE),(.634,1.403,1.088,.905,GLASS),
-                          (1.11,1.574,1.261,.071,MINT),(1.243,1.593,1.288,.207,WHITE)]:
+        # 02 Bright Modern 24h Smart Convenience Store (mint + coral fascia, automatic glass door, warm interior)
+        for z,w,d,h,c in [(.09,1.46,1.12,.18,WHITE),(.58,1.42,1.08,.82,WHITE),
+                          (1.03,1.56,1.24,.085,TEAL_SIGN),(1.115,1.58,1.26,.065,CORAL),
+                          (1.22,1.60,1.28,.16,WHITE)]:
             loft([[(x*u,y*v,t) for x,y in ((-.72,-1),(.72,-1),(1,-.64),(1,.64),
                   (.72,1),(-.72,1),(-1,.64),(-1,-.64))]
-                  for u,v,t in [(w/2,d/2,z-h/2),(w*.477,d*.477,z+h/2)]],c)
-        shell(0,0,1.351,1.106,.777,.042,GLASS)
-        for j in range(-3,4):
-            box(j*.102,0,1.382,.036,.403 if j%2 else .296,.017,MINT)
-        for x in (-.43,.43):
-            box(x,-.551,.659,.027,.031,.846,MINT)
-        # Human-scale low market fruit stalls (counter ~0.205m, fruit peak ~0.26m < 0.32m car!)
-        for j,x in enumerate((-.37,0,.37)):
-            shell(x,-.705,.094,.325,.235,.186,WHITE,.78,.93)
-            shell(x,-.705,.194,.312,.224,.02,MINT,.78)
-            box(x,-.824,.112,.132,.018,.038,GLASS)
+                  for u,v,t in [(w/2,d/2,z-h/2),(w*.485,d*.485,z+h/2)]],c)
+        # Bright warm-lit panoramic storefront glass showing cozy convenience store aisles inside
+        box(0,-.525,.56,1.16,.06,.72,WARM_WIN)
+        box(0,-.555,.56,1.18,.02,.74,GLASS)
+        for sx in (-1,1):
+            box(sx*.702,0,.56,.025,.66,.58,WARM_WIN)
+            box(sx*.712,0,.56,.016,.68,.60,GLASS)
+            for dy in (-.22,.22):
+                box(sx*.716,dy,.56,.022,.024,.62,OAK)
+        # Warm oak corner vertical accent slats
+        for dx in (-.64,.64):
+            box(dx,-.552,.56,.055,.055,.78,OAK)
+        # Real automatic sliding glass entrance door on left-center with mint sensor beam
+        doorway(-.26,-.56,z0=0.0,w=.44,h=.64,frame_c=METAL,awning_c=TEAL_SIGN,stripe_c=WHITE,with_awning=True)
+        box(-.26,-.565,.67,.40,.028,.025,MINT)
+        # Rooftop solar PV array + glowing convenience roof sign
+        shell(0,0,1.31,1.10,.76,.035,METAL,.4)
+        for k in range(-2,3):
+            box(k*.19,0,1.355,.15,.52,.02,GLASS)
+        box(0,-.54,1.34,.66,.04,.09,CORAL)
+        box(0,-.565,1.34,.52,.018,.045,HONEY)
+        # Two sleek low market fruit stands neatly positioned to the right of the open entrance door!
+        for j,x in enumerate((.16,.50)):
+            shell(x,-.695,.094,.30,.22,.186,WHITE,.78,.93)
+            shell(x,-.695,.194,.288,.21,.02,MINT if j==0 else CORAL,.78)
+            box(x,-.808,.112,.12,.018,.036,GLASS)
             for r_idx in range(3):
                 for c_idx in range(4):
-                    fx = x + (c_idx - 1.5) * .054
-                    fy = -.762 + r_idx * .054
-                    ball(fx,fy,.219,.021,(RED,GOLD,LIME)[j],n=10)
+                    fx = x + (c_idx - 1.5) * .05
+                    fy = -.748 + r_idx * .05
+                    ball(fx,fy,.219,.020,(RED,GOLD,LIME)[(j+c_idx)%3],n=10)
             for c_idx in range(2):
-                fx = x + (c_idx - .5) * .058
-                ball(fx,-.708,.244,.021,(RED,GOLD,LIME)[j],n=10)
+                fx = x + (c_idx - .5) * .054
+                ball(fx,-.698,.243,.020,(RED,GOLD)[j],n=10)
     elif i==3:
-        shell(0,0,.074,1.132,.925,.146,METAL)
-        for x in (-.43,.43):
-            rod((x*.62,.227,.109),(x,.112,1.25),.046,WHITE)
-        wing(1.211,1.049,1.05,WHITE,.155)
-        # Human-scale service desk counter (top ~0.30m) + eye-level holographic screen
-        shell(0,-.173,.188,.82,.38,.276,WHITE,.729,.84)
-        shell(0,-.173,.332,.74,.31,.03,LED)
-        shell(0,-.167,.585,.46,.05,.38,SKY)
+        # 03 Open-Air Sunlit Wooden & White Market Info Pavilion
+        shell(0,0,.045,1.16,.94,.09,PAVE_WARM,.42)
+        box(0,-.48,.022,.62,.10,.044,WALK)
+        for x in (-.44,.44):
+            rod((x*.64,.22,.08),(x,.10,1.06),.042,OAK,10)
+            rod((x*.64,-.26,.08),(x,-.24,1.00),.032,OAK,10)
+        wing(1.24,1.06,1.02,WARM_WHITE,.145)
+        # Warm oak underside timber ribs & coral front accent trim
+        for dx in (-.42,-.21,0,.21,.42):
+            rod((dx,-.42,1.02),(dx,.42,1.08),.015,OAK,6)
+        box(0,-.48,1.04,.92,.025,.03,CORAL)
+        # Curved white-and-oak service desk (top 0.30m) + eye-level holographic directory
+        shell(0,-.15,.165,.78,.34,.25,WARM_WHITE,.75,.88)
+        shell(0,-.15,.295,.76,.33,.024,OAK,.75)
+        shell(0,-.15,.315,.68,.28,.018,LED,.75)
+        shell(0,-.14,.56,.46,.042,.36,SKY,.4)
         for j in range(4):
-            box(-.035,-.198,.485+j*.056,.31-j*.043,.02,.018,LED)
-        hoop(0,-.177,.395,.118,.012,MINT)
+            box(-.03,-.168,.465+j*.054,.30-j*.04,.018,.018,HONEY if j==0 else LED)
+        # Two miniature potted plants flanking the pavilion podium
+        for sx in (-.46,.46):
+            cyl(sx,-.34,.095,.075,.09,TERRACOTTA,n=12)
+            foliage(sx,-.34,.18,.085,.075,BEECH[2],1)
     elif i==4:
-        shell(0,0,.655,1.772,1.114,1.281,METAL,.49,.804)
-        shell(0,0,1.304,1.639,1.151,.153,WHITE)
-        box(-.21,-.546,.566,.962,.112,.967,INK)
-        for j in range(7):
-            box(-.21,-.608,.186+j*.129,.836,.032,.09,SLATE if j!=5 else LED)
-        shell(-.168,-.643,1.087,1.283,.46,.093,WHITE)
-        cyl(0,0,1.413,.509,.072,GLASS,n=40)
-        hoop(0,0,1.458,.417,.029,LED)
-        for x in (-.136,.136):
-            box(x,0,1.467,.069,.461,.024,LED)
-        box(0,0,1.468,.264,.078,.022,LED)
-        # Realistic human-scale delivery parcels (0.16m boxes, stack height ~0.28m * 0.792 = 0.22m)
-        for x,z in ((.36,.078),(.55,.078),(.45,.218)):
-            shell(x,-.715,z,.165,.148,.142,WHITE,.36)
-            box(x,-.792,z,.096,.014,.022,LIT)
+        # 04 Vibrant Modern Drone & Smart Parcel Logistics Hub
+        shell(0,0,.62,1.74,1.10,1.22,WHITE,.44,.88)
+        shell(0,0,1.26,1.66,1.14,.14,WHITE,.42)
+        shell(0,0,1.18,1.69,1.16,.048,TERRACOTTA,.42)
+        # Left automated parcel dispatch bay (open warm-lit sorting interior!)
+        box(-.28,-.54,.44,.82,.09,.78,TERRACOTTA)
+        box(-.28,-.52,.36,.72,.08,.60,WARM_WIN)
+        # Half-raised roller shutter slats at top of dispatch bay
+        for j in range(3):
+            box(-.28,-.575,.56+j*.078,.72,.025,.058,METAL if j%2 else SLATE)
+        shell(-.28,-.61,.88,.94,.26,.065,WHITE,.4)
+        box(-.28,-.74,.88,.84,.02,.024,LIT)
+        # Right real pedestrian glass entrance door + warm-lit dispatch office window above
+        doorway(.46,-.555,z0=0.0,w=.38,h=.60,frame_c=METAL,awning_c=TERRACOTTA,stripe_c=WHITE,with_awning=True)
+        box(.46,-.545,.90,.42,.04,.24,WARM_WIN)
+        box(.46,-.56,.90,.44,.016,.26,GLASS)
+        # Side bright office windows
+        for sx in (-1,1):
+            box(sx*.855,0,.64,.025,.66,.46,WARM_WIN)
+            box(sx*.865,0,.64,.016,.68,.48,GLASS)
+        # Rooftop glowing Drone Landing Pad (H) + corner beacons
+        cyl(-.12,0,1.35,.46,.055,SLATE,n=40)
+        hoop(-.12,0,1.385,.38,.024,LED)
+        for x in (-.12-.11,-.12+.11):
+            box(x,0,1.392,.058,.40,.02,LED)
+        box(-.12,0,1.392,.22,.064,.02,LED)
+        # Small rooftop solar panel on right
+        for k in range(2):
+            box(.52,-.14+k*.28,1.36,.28,.22,.02,GLASS)
+        # Realistic human-scale stacked delivery parcels outside the dispatch bay
+        for x,z in ((-.50,.074),(-.31,.074),(-.40,.212)):
+            shell(x,-.705,z,.155,.142,.138,OAK,.32)
+            box(x,-.778,z,.086,.014,.022,WHITE)
+        # Sleek smart parcel locker kiosk beside entrance
+        shell(.08,-.645,.26,.22,.16,.50,METAL,.32)
+        for k in range(4):
+            box(.08,-.728,.12+k*.095,.16,.014,.068,WHITE if k!=2 else LED)
     else:
-        for z,r,h,c,top in [(.14,.437,.28,METAL,.424),(1.328,.395,2.23,WHITE,.191),
-                            (2.481,.323,.19,GLASS,.356),(2.61,.394,.08,LED,.366)]:
+        # 05 Riverfront Streetlight Control Tower (real base door, warm observation deck, gold beacon trim)
+        for z,r,h,c,top in [(.14,.44,.28,WARM_WHITE,.425),(1.328,.395,2.23,WHITE,.195),
+                            (2.47,.27,.16,WARM_WIN,.29),(2.481,.325,.19,GLASS,.356),
+                            (2.61,.394,.08,GOLD,.366)]:
             cyl(0,0,z,r,h,c,top,48)
         for j in range(8):
             a=j*pi/4
-            rod((.391*cos(a),.391*sin(a),.269),(.199*cos(a),.199*sin(a),2.423),.024,LED)
+            rod((.391*cos(a),.391*sin(a),.269),(.199*cos(a),.199*sin(a),2.423),.022,TEAL_SIGN if j%2 else LED)
+        # Real arched control-room entrance door at the tower base
+        doorway(0,-.415,z0=0.0,w=.34,h=.54,frame_c=METAL,awning_c=TEAL_SIGN,stripe_c=WHITE,with_awning=True)
         rod((0,-.355,1.817),(0,-.316,1.817),.271,GLASS,40)
-        hoop(0,-.366,1.817,.263,.022,LED,vertical=True)
+        hoop(0,-.366,1.817,.263,.022,GOLD,vertical=True)
         for dx,dz in ((-.148,.071),(.043,.183)):
             rod((0,-.392,1.817),(dx,-.392,1.817+dz),.017,HONEY)
         crystal(0,0,3.089,.215,.785,LIT)
@@ -1019,9 +1257,17 @@ def shops(i):
 
 def transit(i):
     if i==6:
-        shell(0,0,.413,1.566,1.762,.816,GLASS,.361)
-        for x in (-.55,-.19,.19,.55):
-            box(x,-.892,.437,.036,.031,.616,HONEY)
+        # 06 Open Bright Arched Glass Bus Terminal (warm glowing concourse, benches, coral departure board)
+        shell(0,0,.04,1.62,1.90,.08,PAVE_LIGHT,.32)
+        # Warm glowing interior departure hall core + open front glass concourse portal
+        box(0,.28,.40,1.26,.88,.72,WARM_WIN)
+        shell(0,.28,.41,1.38,.96,.78,GLASS,.34)
+        # Real wide front glass entrance doors opening onto the terminal forecourt
+        doorway(0,-.22,z0=.04,w=.54,h=.64,frame_c=METAL,awning_c=CORAL,stripe_c=WHITE,with_awning=False)
+        # Interior waiting benches & warm ceiling light strip under the open front arch
+        for sx in (-.52,.52):
+            shell(sx,-.62,.16,.18,.48,.045,OAK,.6)
+            box(sx,-.89,.43,.042,.042,.66,WHITE)
         def arch(t,y):
             return (.873*cos(t),y,.72+(.924-.127*y)*sin(t))
         for j in range(24):
@@ -1031,41 +1277,57 @@ def transit(i):
                   for t in (b,a)],SKY)
             for k in range(9):
                 y=-1.194+k*.264
-                rod(arch(a,y),arch(b,y),.057,LED if k in (0,4,8) else WHITE)
-        shell(0,-1.001,.723,1.669,.623,.094,WHITE)
-        box(0,-1.307,.691,1.403,.033,.032,LED)
+                rod(arch(a,y),arch(b,y),.052,CORAL if k==0 else (LED if k in (4,8) else WHITE))
+        shell(0,-1.001,.723,1.669,.623,.094,WARM_WHITE)
+        box(0,-1.307,.691,1.36,.034,.045,CORAL)
+        box(0,-1.32,.691,.96,.016,.024,HONEY)
     elif i==7:
-        wing(1.344,.846,.92,WHITE,.088)
-        shell(0,.189,.495,1.123,.106,.965,SKY)
-        # Human-scale bus-stop bench (seat top ~0.155m, cleanly below 0.32m car!)
-        shell(-.136,-.018,.138,.64,.195,.046,METAL,.75)
+        # 07 Sunlit Timber-and-White Smart Bus Stop Shelter
+        shell(0,0,.03,1.32,.78,.06,PAVE_LIGHT,.36)
+        wing(1.344,.846,.92,WARM_WHITE,.088)
+        for dx in (-.44,-.22,0,.22,.44):
+            rod((dx,-.32,.93),(dx,.32,.97),.014,OAK,6)
+        box(0,-.38,.94,1.12,.024,.026,CORAL)
+        shell(0,.189,.495,1.123,.08,.90,SKY)
+        # Human-scale timber-and-metal waiting bench (seat top 0.155m)
+        shell(-.136,-.018,.138,.64,.195,.044,OAK,.75)
         for x in (-.355,.085):
-            cyl(x,-.018,.062,.024,.124,INK)
-        box(.47,-.244,.462,.235,.058,.78,GLASS)
-        for k in range(5):
-            box(.47,-.286,.442+.072*k,.155,.018,.028,LED if k%2 else HONEY)
+            cyl(x,-.018,.062,.024,.124,METAL)
+        # Sleek transit route totem + 2 terracotta planters
+        box(.47,-.22,.462,.23,.055,.76,WHITE)
+        box(.47,-.255,.462,.18,.018,.58,GLASS)
+        for k in range(4):
+            box(.47,-.268,.36+.085*k,.14,.014,.026,LED if k%2 else CORAL)
+        for sx in (-.56,.56):
+            cyl(sx,.12,.085,.07,.085,TERRACOTTA,n=12)
+            foliage(sx,.12,.16,.078,.068,BEECH[2],1)
         rod((-.491,.12,.64),(.278,.12,.765),.014,LED)
         for k in range(5):
             ball(-.491+k*.19,.111,.64+k*.031,.03,MINT)
     else:
-        # Human-scale shared smart e-bike station: 3 true-to-scale bicycles (~0.47m L x 0.30m H, wheel Ø 0.20m)
+        # 14 Shared Smart E-Bike Station: 3 true-to-scale bicycles + warm timber canopy ribs + rental kiosk
         wing(1.66,1.08,.84,SKY,.145)
+        for dx in (-.54,-.27,0,.27,.54):
+            rod((dx,-.42,.87),(dx,.42,.92),.013,OAK,6)
         for x in (-.66,.66):
             rod((x*.82,.29,.042),(x,.19,.955),.036,WHITE)
-        shell(0,0,.032,1.56,.96,.064,INK,.45)
-        box(0,-.465,.064,1.24,.036,.024,MINT)
+        shell(0,0,.032,1.56,.96,.064,PAVE_CURB,.45)
+        box(0,-.465,.064,1.24,.036,.024,TEAL_SIGN)
         for j in range(-5,6):
             t=j/6
             rod((.83*t,.10*t*t-.50*(1-.24*t*t),.915+.145*t*t),
                 (.83*t,.10*t*t+.50*(1-.24*t*t),1.015+.145*t*t),.01,METAL)
-        for x,y in ((-.50,-.12),(0,.04),(.50,-.12)):
-            hoop(x,y,.07,.165,.012,MINT)
-            # True-to-scale bicycle resting on 0.064m charging pad:
-            # Wheel radius 0.088m (tire 0.011m -> Ø 0.198m), wheelbase 0.27m -> total L 0.468m, handlebar H 0.295m above pad
+        # Compact bike-rental tap kiosk on left edge + miniature planter on right
+        shell(-.66,-.28,.24,.14,.12,.42,WHITE,.4)
+        box(-.66,-.345,.28,.09,.014,.16,TEAL_SIGN)
+        cyl(.66,-.28,.09,.072,.085,TERRACOTTA,n=12)
+        foliage(.66,-.28,.165,.08,.07,BEECH[2],1)
+        for x,y in ((-.40,-.10),(0,.04),(.40,-.10)):
+            hoop(x,y,.07,.155,.012,MINT)
             wy = .163
             for dx in (-.135,.135):
                 hoop(x+dx,y,wy,.088,.011,IRON,vertical=True)
-            box(x,y,wy+.038,.095,.034,.032,MINT)
+            box(x,y,wy+.038,.095,.034,.032,TEAL_SIGN if x==0 else CORAL)
             for a,b in [((-.135,wy),(-.028,wy+.124)),((-.135,wy),(0,wy-.008)),
                         ((0,wy-.008),(.098,wy+.124)),((0,wy-.008),(-.046,wy+.175)),
                         ((-.028,wy+.124),(.098,wy+.124)),((.135,wy),(.074,wy+.202))]:
@@ -1075,8 +1337,19 @@ def transit(i):
 
 
 def observatory():
-    cyl(0,0,.343,.693,.682,WHITE,.622,40)
-    ball(0,0,1.221,.744,GLASS,n=36)
+    # 09 Sunlit Geodesic Map Observatory with real doorway & glowing holographic globe inside!
+    cyl(0,0,.343,.695,.682,WARM_WHITE,.63,40)
+    # Warm arched windows around the circular stone base
+    for j in range(1,7):
+        a = -pi/2 + j*TAU/7
+        box(.66*cos(a),.66*sin(a),.38,.18,.04,.30,WARM_WIN,a+pi/2)
+        box(.675*cos(a),.675*sin(a),.38,.20,.018,.32,GLASS,a+pi/2)
+    # Real front portico doorway
+    doorway(0,-.67,z0=0.0,w=.42,h=.60,frame_c=OAK,awning_c=CORAL,stripe_c=CREAM,with_awning=True)
+    # Glowing interior holographic city globe visible inside the airy sky-glass dome!
+    ball(0,0,1.20,.34,MINT,n=24)
+    hoop(0,0,1.20,.46,.022,HONEY,.45)
+    ball(0,0,1.221,.744,SKY,n=36)
     for j in range(12):
         a=j*pi/6
         def point(k,t):
@@ -1085,75 +1358,118 @@ def observatory():
             t=k*.384
             for da,dt in ((pi/6,0),(pi/12,.384),(-pi/12,.384)):
                 b=a+(k%2)*pi/12
-                rod(point(b,t),point(b+da,t+dt),.012,METAL)
-    hoop(0,0,1.221,.754,.039,LED)
-    cyl(0,0,1.936,.256,.066,INK,n=32)
+                rod(point(b,t),point(b+da,t+dt),.012,WHITE)
+    hoop(0,0,1.221,.754,.036,GOLD)
+    cyl(0,0,1.936,.256,.066,WHITE,n=32)
     for j in range(6):
         a=j*pi/3
-        box(.121*cos(a),.121*sin(a),1.981,.193,.029,.019,MINT,a)
+        box(.121*cos(a),.121*sin(a),1.981,.193,.029,.019,TEAL_SIGN,a)
 
 
 def civic(i):
     if i==8:
-        tier(1.446,1.167,.016,1.032,LED,.76)
-        shell(0,-.555,.557,.745,.203,.846,SKY)
-        for x in (-.315,.315):
-            box(x,-.653,.537,.046,.039,.784,LED)
-        tier(1.925,1.546,1.041,.803,LED,.834,y=-.12)
-        for j in range(-6,7):
-            shell(j*.114,-.096,1.914,.084,1.203-.021*j*j,.095+.043*cos(j*.53),METAL)
+        # 08 Sunlit Civic Center (warm white + oak louvers + real double glass entrance + rooftop garden)
+        tier(1.446,1.167,.016,1.032,GOLD,.72,wall_c=WARM_WHITE,warm_core=True,mullion_c=OAK)
+        doorway(0,-.585,z0=0.0,w=.50,h=.66,frame_c=OAK,awning_c=TEAL_SIGN,stripe_c=CREAM,with_awning=True)
+        tier(1.925,1.546,1.041,.803,TEAL_SIGN,.78,y=-.12,wall_c=WARM_WHITE,warm_core=True,mullion_c=OAK)
+        # Warm rooftop pergola louvers + lush green rooftop terrace planters
+        for j in range(-5,6):
+            shell(j*.12,-.10,1.90,.055,1.14-.018*j*j,.075,OAK,.4)
+        for sx in (-.68,.68):
+            box(sx,-.42,1.88,.24,.56,.08,TERRACOTTA)
+            for k in range(3):
+                foliage(sx,-.58+k*.16,1.96,.09,.07,BEECH[1+k%3],1)
     elif i==9:
         observatory()
     elif i==10:
+        # 10 City Service Hall (3 terraced warm-white & glass floors + real lobby doorway + balcony greenery)
         for k in range(3):
-            tier(1.68-.177*k,1.37-.139*k,.018+.667*k,.667,MINT,.864,y=.063*k)
-        wing(1.362,.581,.713,SKY,.119,-.692)
-        hoop(0,.117,2.04,.361,.023,MINT)
+            tier(1.68-.18*k,1.37-.14*k,.018+.667*k,.667,TEAL_SIGN if k%2==0 else GOLD,.80,
+                 y=.063*k,wall_c=WARM_WHITE,warm_core=True,mullion_c=OAK)
+            if k > 0:
+                for j in range(-3,4):
+                    foliage(j*.16,-.56+k*.14,.06+k*.667,.075,.06,BEECH[1+(j+k)%3],1)
+        doorway(0,-.675,z0=0.0,w=.48,h=.64,frame_c=METAL,awning_c=TEAL_SIGN,stripe_c=WHITE,with_awning=False)
+        wing(1.36,.56,.71,SKY,.11,-.69)
+        hoop(0,.117,2.04,.361,.023,GOLD)
     elif i==13:
-        tier(1.73,1.337,0,1.861,MINT,.69)
+        # 13 City Archive (warm-white + vertical oak/gold sun-louvers + grand double glass doorway)
+        tier(1.73,1.337,0,1.861,GOLD,.62,wall_c=WARM_WHITE,warm_core=True)
         for k in range(-5,6):
-            x=k*.114
-            y=-.625+.104*(abs(k)/5)**4
-            h=.537+.418*(1+sin(k*2.3))
-            box(x,y,.956,.054,.051,1.442,INK)
-            box(x,y-.031,.338+h/2,.029,.025,h,LED if k%2 else MINT)
-        shell(0,0,1.921,1.421,.891,.133,METAL,.915)
+            if abs(k) <= 1:
+                continue  # Keep center open for the grand entrance doorway!
+            x=k*.12
+            y=-.635+.08*(abs(k)/5)**3
+            box(x,y,.94,.044,.06,1.52,OAK)
+            box(x,y-.032,.94,.018,.018,1.34,GOLD if k%2 else TEAL_SIGN)
+        doorway(0,-.655,z0=0.0,w=.48,h=.66,frame_c=OAK,awning_c=TERRACOTTA,stripe_c=CREAM,with_awning=True)
+        # Upper warm glowing archive reading window above doorway
+        box(0,-.64,1.26,.46,.04,.46,WARM_WIN)
+        box(0,-.658,1.26,.48,.018,.48,GLASS)
+        shell(0,0,1.921,1.421,.891,.133,WARM_WHITE,.85)
         for k in range(-3,4):
-            box(0,k*.084,1.992,.973,.037,.017,GLASS)
+            box(0,k*.084,1.992,.973,.037,.02,SKY)
     else:
-        for z,r,h in ((0,1.01,1.283),(1.28,.891,.94),(2.216,.714,.842)):
-            tier(2*r,2*r,z,h,LED if z else MINT,.997)
+        # 19 Flagship Smart City AI Headquarters (grand lobby doorway, sky-gardens, gold & cyan orbital rings)
+        for z,r,h,c_ring in ((0,1.01,1.283,TEAL_SIGN),(1.28,.891,.94,GOLD),(2.216,.714,.842,LED)):
+            tier(2*r,2*r,z,h,c_ring,.995,wall_c=WHITE,warm_core=True)
         for j in range(18):
             a=j*TAU/18
-            rod((.949*cos(a),.949*sin(a),.104),(.759*cos(a+.23),.759*sin(a+.23),2.123),.032,WHITE)
-        cyl(0,0,3.229,.586,.356,GLASS,.197,48)
-        hoop(0,0,2.827,1.103,.044,LED,.52)
-        hoop(0,0,2.828,1.083,.041,LIT,-.49)
+            if abs(sin(a)+1) < 0.08:
+                continue  # Keep front ceremonial entrance clear
+            rod((.949*cos(a),.949*sin(a),.104),(.759*cos(a+.23),.759*sin(a+.23),2.123),.028,WARM_WHITE)
+        # Ceremonial flagship front lobby doorway
+        doorway(0,-.975,z0=0.0,w=.52,h=.68,frame_c=GOLD,awning_c=TEAL_SIGN,stripe_c=WHITE,with_awning=True)
+        # Lush sky-garden greenery wrapping tier 2 & tier 3 terraces
+        for k in range(12):
+            a = k*TAU/12
+            foliage(.93*cos(a),.93*sin(a),1.33,.085,.07,BEECH[1+k%3],1)
+            if k % 2 == 0:
+                foliage(.78*cos(a),.78*sin(a),2.26,.075,.065,BLOSSOM[2+k%2] if k%4==0 else BEECH[2],1)
+        cyl(0,0,3.229,.586,.356,SKY,.197,48)
+        hoop(0,0,2.827,1.103,.042,LED,.52)
+        hoop(0,0,2.828,1.083,.038,GOLD,-.49)
         hoop(0,0,3.435,.231,.031,MINT)
         crystal(0,0,3.963,.227,.841,LED)
 
 
 def industrial(i):
     if i==11:
-        tier(1.614,1.228,0,1.202,LED,.369)
-        shell(0,0,1.302,1.617,1.167,.238,INK,.424,.91)
+        # 11 Robotics & Engineering Maker Lab (white + terracotta accent + workshop door + warm bay window)
+        tier(1.614,1.228,0,1.202,TERRACOTTA,.36,wall_c=WHITE,warm_core=True,mullion_c=METAL)
+        doorway(-.38,-.605,z0=0.0,w=.40,h=.62,frame_c=METAL,awning_c=TERRACOTTA,stripe_c=WHITE,with_awning=True)
+        # Right wide warm-lit robotics workbench window
+        box(.34,-.595,.54,.58,.04,.58,WARM_WIN)
+        box(.34,-.61,.54,.60,.018,.60,GLASS)
+        box(.34,-.615,.54,.025,.025,.60,METAL)
+        shell(0,0,1.302,1.617,1.167,.22,METAL,.42,.91)
         for j in range(7):
-            box(-.594+j*.127,.056,1.468,.079,.783,.097,METAL,.198)
-        rod((-.604,-.486,1.443),(.212,.423,1.443),.037,LED)
+            box(-.594+j*.127,.056,1.46,.079,.783,.092,SKY if j%2 else WHITE,.198)
+        rod((-.604,-.486,1.435),(.212,.423,1.435),.032,TERRACOTTA)
         cyl(.507,.086,1.549,.039,.364,WHITE)
         tilt=Quaternion((1,0,0),.749)
         loft([[Vector((.507,.086,1.731))+tilt@Vector(p) for p in ring(0,0,z,r,24)]
               for z,r in ((0,.052),(.058,.178),(.131,.263),(.154,.251),(.036,.037))],WHITE,True)
-        rod((.507,.086,1.762),(.507,-.122,1.977),.014,INK)
-        ball(.507,-.122,1.977,.039,LIT)
+        rod((.507,.086,1.762),(.507,-.122,1.977),.014,METAL)
+        ball(.507,-.122,1.977,.039,CORAL)
     else:
-        shell(0,0,.596,1.312,1.322,1.164,METAL,.396,.913)
-        shell(0,-.621,.552,1.044,.337,.932,GLASS)
-        for j in range(4):
-            x=-.378+j*.252
-            cyl(x,-.703,.542,.103,.728,SKY)
-            for z in (.234,.811):
-                hoop(x,-.703,z,.101,.018,MINT)
+        # 12 Municipal Inspection Lab (crisp white + teal/copper trim + real door + diagnostic glass tanks)
+        shell(0,0,.596,1.312,1.322,1.164,WHITE,.38,.92)
+        shell(0,0,1.15,1.32,1.33,.042,TEAL_SIGN,.38)
+        # Side sunlit windows
+        for sx in (-1,1):
+            box(sx*.648,0,.58,.025,.76,.54,WARM_WIN)
+            box(sx*.658,0,.58,.016,.78,.56,GLASS)
+        # Left sleek diagnostic cylinders + right real entrance door!
+        shell(-.26,-.61,.52,.58,.24,.84,SKY,.36)
+        for j in range(3):
+            x=-.44+j*.18
+            cyl(x,-.68,.52,.072,.66,SKY)
+            for z in (.24,.78):
+                hoop(x,-.68,z,.074,.014,TEAL_SIGN)
+        doorway(.32,-.645,z0=0.0,w=.38,h=.60,frame_c=METAL,awning_c=TEAL_SIGN,stripe_c=WHITE,with_awning=True)
+        box(.32,-.64,.88,.38,.04,.22,WARM_WIN)
+        box(.32,-.655,.88,.40,.016,.24,GLASS)
         for j in range(3):
             y=-.589+j*.405
             for k in range(5):
@@ -1161,49 +1477,64 @@ def industrial(i):
                 pts=[(y+t,1.21+.49*t+h) for t,h in ((0,0),(.378,0),(.378,.048),(0,.048))]
                 loft([[(a,b,z) for b,z in pts] for a in (x,x+.223)],GLASS)
             rod((-.577,y,1.258),(.573,y,1.258),.012,LED)
-        cyl(.559,.549,1.614,.024,.976,INK)
-        ball(.559,.549,2.111,.048,LIT)
+        cyl(.559,.549,1.614,.024,.976,METAL)
+        ball(.559,.549,2.111,.048,CORAL)
 
 
 def modern(i):
     if i==15:
+        # 15 City Data Tower (5 stepped warm-and-ice-blue tiers + lobby door + terrace greenery)
         for j in range(5):
-            tier(1.553-.103*j,1.43-.084*j,.465*j,.465,LED,.341)
+            tier(1.553-.103*j,1.43-.084*j,.465*j,.465,TEAL_SIGN if j%2==0 else GOLD,.341,
+                 wall_c=WHITE,warm_core=True,mullion_c=METAL if j<3 else None)
+            if j in (1,3):
+                for sx in (-.48,.48):
+                    foliage(sx,-.62+j*.05,.465*j+.05,.075,.06,BEECH[1+j%3],1)
+        doorway(0,-.705,z0=0.0,w=.44,h=.60,frame_c=METAL,awning_c=TEAL_SIGN,stripe_c=WHITE,with_awning=True)
         shell(0,0,2.409,.853,.762,.176,METAL,.369,.741)
     elif i==16:
+        # 16 Traffic Information Tower (lobby door + bright podium + 360 live-status ticker ring)
         for j in range(3):
-            tier(1.184-.121*j,1.161-.116*j,.731*j,.731,LED,.76)
+            tier(1.184-.121*j,1.161-.116*j,.731*j,.731,CORAL if j==0 else LED,.76,
+                 wall_c=WHITE,warm_core=True,mullion_c=METAL if j==0 else None)
+        doorway(0,-.575,z0=0.0,w=.40,h=.60,frame_c=METAL,awning_c=CORAL,stripe_c=WHITE,with_awning=True)
         cyl(0,0,2.561,.667,.758,GLASS,n=64)
         for j in range(56):
             a=j*TAU/56
             h=.104+.374*abs(sin(3*a)*cos(7*a))
-            box(.668*cos(a),.668*sin(a),2.563,.035,.042,h,MINT if j%3 else LED,a)
+            box(.668*cos(a),.668*sin(a),2.563,.035,.042,h,CORAL if j%7==0 else (MINT if j%3 else LED),a)
         for z in (2.212,2.917):
             hoop(0,0,z,.659,.045,WHITE)
         ball(0,0,2.934,.428,FROST,.413,32)
         hoop(0,0,3.124,.398,.023,LED)
         cyl(0,0,3.479,.044,.431,METAL,.017)
-        ball(0,0,3.703,.052,LIT)
+        ball(0,0,3.703,.052,CORAL)
     elif i==17:
+        # 17 Dispatch Analytics Lab (3 terraced vertical-garden levels + real oak lobby doorway + rooftop chart)
         for j in range(3):
-            tier(1.718-j*.273,1.486-j*.251,j*.753,.753,LED,.508,y=j*.064)
+            tier(1.718-j*.273,1.486-j*.251,j*.753,.753,TEAL_SIGN if j%2==0 else GOLD,.508,
+                 y=j*.064,wall_c=WARM_WHITE,warm_core=True,mullion_c=OAK)
             if j<2:
                 for k in range(9):
-                    foliage((k-4)*.126,-.616+j*.201,.786+j*.753,.084,.066,BEECH[1+k%3])
+                    foliage((k-4)*.126,-.616+j*.201,.786+j*.753,.084,.066,
+                            BLOSSOM[2+k%2] if k in (1,7) else BEECH[1+k%3])
+        doorway(0,-.735,z0=0.0,w=.44,h=.62,frame_c=OAK,awning_c=TEAL_SIGN,stripe_c=CREAM,with_awning=True)
         for j in range(4):
             h=.327+.162*j
             x=-.357+j*.238
-            cyl(x,.109,2.283+h/2,.118,h,(SKY,LED,MINT,LIT)[j],.102,6)
+            cyl(x,.109,2.283+h/2,.118,h,(SKY,TEAL_SIGN,MINT,CORAL)[j],.102,6)
             crystal(x,.109,2.298+h,.078,.147,HONEY)
     else:
-        cyl(0,0,.137,.728,.241,WHITE,.588,40)
+        # 18 AI Inquiry Pavilion (open sunlit glass orb + warm core + welcoming arched entrance portal)
+        cyl(0,0,.137,.728,.241,WARM_WHITE,.62,40)
+        doorway(0,-.62,z0=0.0,w=.42,h=.56,frame_c=METAL,awning_c=TEAL_SIGN,stripe_c=WHITE,with_awning=True)
         ball(0,0,.798,.653,SKY,.681,36)
-        hoop(0,0,.814,.693,.039,MINT,.417)
-        hoop(0,0,.766,.679,.023,LED,-.547)
-        ball(0,0,.791,.268,MINT)
-        shell(0,0,1.478,1.682,1.682,.177,WHITE,.999,.741)
-        hoop(0,0,1.406,.749,.027,LED)
-        hoop(0,0,1.571,.367,.021,MINT)
+        hoop(0,0,.814,.693,.036,MINT,.417)
+        hoop(0,0,.766,.679,.023,GOLD,-.547)
+        ball(0,0,.791,.28,WARM_WIN)
+        shell(0,0,1.478,1.682,1.682,.177,WARM_WHITE,.999,.741)
+        hoop(0,0,1.406,.749,.027,TEAL_SIGN)
+        hoop(0,0,1.571,.367,.021,GOLD)
 
 
 def buildings():
@@ -1546,7 +1877,7 @@ def _write_colliders_from_fixtures(json_path):
             world_pts = [p for p in (mat @ v.co for v in ev.data.vertices) if p.z > 0.06]
             add_poly("Fountain", world_pts)
             counts["fountain"] = counts.get("fountain", 0) + 1
-        elif key in ("bench", "flowers", "shrub"):
+        elif key in ("bench", "flowers", "shrub", "cafe_set"):
             world_pts = [mat @ v.co for v in ev.data.vertices]
             add_poly(obj.name, world_pts)
             counts[key] = counts.get(key, 0) + 1
