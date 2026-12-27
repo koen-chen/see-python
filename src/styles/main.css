@@ -145,57 +145,138 @@ button {
   z-index: 4;
 }
 
-.spatial-board {
-  pointer-events: auto;
-  inline-size: min(540px, 84vw);
-  max-block-size: 325px;
+/* =========================================================
+   Draggable Floating 3D Guided Syntax Board (Zero 3D Occlusion + Large Legible Type!)
+   ========================================================= */
+.draggable-syntax-board {
+  position: fixed;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  z-index: 22;
+  inline-size: min(470px, calc(100vw - 28px));
+  max-block-size: calc(100dvh - 196px);
   display: flex;
   flex-direction: column;
   background: var(--glass-bg);
-  backdrop-filter: blur(16px);
+  backdrop-filter: blur(18px);
   border: 1.5px solid var(--line-strong);
-  border-radius: 15px;
-  box-shadow: 0 18px 46px rgb(15 27 41 / 0.18);
+  border-radius: 16px;
+  box-shadow: 0 20px 52px rgb(15 27 41 / 0.18);
   color: var(--ink);
   overflow: hidden;
+  will-change: transform;
 }
 
-.spatial-board.is-compact {
-  inline-size: min(440px, 46vw);
-  max-block-size: 295px;
+.draggable-syntax-board.is-dragging {
+  box-shadow: 0 28px 66px rgb(15 27 41 / 0.28);
+  border-color: var(--persimmon);
+  user-select: none;
 }
 
-/* Progressive Step-by-Step Guide Controls inside 3D Board */
+.spatial-drag-handle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  background: var(--glass-soft);
+  border-block-end: 1px solid var(--line);
+  cursor: grab;
+  touch-action: none;
+  flex-shrink: 0;
+}
+
+.draggable-syntax-board.is-dragging .spatial-drag-handle {
+  cursor: grabbing;
+}
+
+.drag-grip-icon {
+  color: var(--ink-muted);
+  flex-shrink: 0;
+}
+
+.spatial-drag-title {
+  flex: 1 1 auto;
+  font-size: 15px;
+  font-weight: 800;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.spatial-head-tools {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+}
+
+.spatial-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 28px;
+  block-size: 28px;
+  border-radius: 7px;
+  border: 1px solid var(--line-strong);
+  background: var(--glass-solid);
+  color: var(--ink-muted);
+}
+
+.spatial-icon-btn:hover {
+  color: var(--ink);
+  border-color: var(--persimmon);
+}
+
+.spatial-reopen-pill {
+  position: fixed;
+  inset-block-start: 112px;
+  inset-inline-start: 18px;
+  z-index: 22;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 9px 15px;
+  border-radius: 999px;
+  border: 1.5px solid var(--persimmon);
+  background: var(--glass-bg);
+  backdrop-filter: blur(14px);
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 750;
+  box-shadow: var(--hud-shadow);
+}
+
+/* Progressive Step-by-Step Guide Controls (Larger & High-Contrast!) */
 .spatial-stepper {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 5px;
+  gap: 6px;
 }
 
 .spatial-step-pill {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 5px;
   border: 1px solid var(--line-strong);
   background: var(--glass-solid);
   color: var(--ink-muted);
   border-radius: 999px;
-  padding: 2px 8px 2px 4px;
-  font-size: 11px;
+  padding: 3px 10px 3px 5px;
+  font-size: 12.5px;
   font-weight: 700;
 }
 
 .spatial-step-dot {
-  inline-size: 16px;
-  block-size: 16px;
+  inline-size: 18px;
+  block-size: 18px;
   border-radius: 999px;
   background: var(--glass-soft);
   display: inline-flex;
   align-items: center;
   justify-content: center;
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
 }
 
 .spatial-step-pill.is-current {
@@ -222,26 +303,45 @@ button {
 
 .spatial-step-badge {
   margin-inline-start: auto;
-  font-size: 11.5px;
-  font-weight: 750;
+  font-size: 13px;
+  font-weight: 800;
   color: var(--persimmon-dark);
 }
 
 .spatial-step-title {
-  font-size: 14px;
-  font-weight: 800;
-  line-height: 1.3;
+  font-size: 18px;
+  font-weight: 850;
+  line-height: 1.35;
+  letter-spacing: -0.015em;
   color: var(--ink);
+}
+
+.spatial-key-emphasis {
+  font-weight: 850;
+  color: var(--ink);
+  background: linear-gradient(transparent 58%, var(--persimmon-soft) 58%);
+  padding-inline: 2px;
+  border-radius: 3px;
+}
+
+.spatial-inline-code {
+  font-family: var(--font-mono);
+  font-size: 0.92em;
+  font-weight: 700;
+  color: var(--emerald-dark);
+  background: var(--emerald-soft);
+  padding: 1px 6px;
+  border-radius: 5px;
 }
 
 .spatial-code-preview {
   background: #0d1826;
   color: #edf4fa;
-  border-radius: 9px;
-  padding: 7px 10px;
+  border-radius: 10px;
+  padding: 10px 12px;
   font-family: var(--font-mono);
-  font-size: 11.5px;
-  line-height: 1.48;
+  font-size: 13.5px;
+  line-height: 1.55;
   color-scheme: only dark;
 }
 
@@ -252,39 +352,41 @@ button {
 }
 
 .spatial-code-out {
-  margin-block-start: 5px;
-  padding-block-start: 5px;
+  margin-block-start: 6px;
+  padding-block-start: 6px;
   border-block-start: 1px dashed rgb(255 255 255 / 0.16);
   color: #5ad1ae;
-  font-size: 11px;
+  font-size: 13px;
 }
 
 .spatial-quiz {
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: 8px;
 }
 
 .spatial-quiz__prompt {
-  font-size: 12px;
-  font-weight: 700;
+  font-size: 14.5px;
+  font-weight: 750;
   color: var(--ink);
+  line-height: 1.5;
 }
 
 .spatial-quiz__opts {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 6px;
 }
 
 .spatial-quiz-btn {
   text-align: start;
   background: var(--glass-solid);
-  border: 1px solid var(--line-strong);
-  border-radius: 8px;
-  padding: 5px 9px;
-  font-size: 12px;
-  font-weight: 600;
+  border: 1.5px solid var(--line-strong);
+  border-radius: 10px;
+  padding: 9px 12px;
+  font-size: 14px;
+  font-weight: 650;
+  line-height: 1.45;
 }
 
 .spatial-quiz-btn:hover {
@@ -295,7 +397,7 @@ button {
   background: var(--emerald-soft);
   border-color: var(--emerald);
   color: var(--emerald-dark);
-  font-weight: 750;
+  font-weight: 800;
 }
 
 .spatial-quiz-btn.is-wrong {
@@ -305,10 +407,11 @@ button {
 }
 
 .spatial-quiz__fb {
-  font-size: 11.5px;
-  font-weight: 650;
-  padding: 4px 8px;
-  border-radius: 6px;
+  font-size: 13.5px;
+  font-weight: 700;
+  padding: 8px 11px;
+  border-radius: 8px;
+  line-height: 1.5;
 }
 
 .spatial-quiz__fb.is-ok {
@@ -325,17 +428,17 @@ button {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
 }
 
 .spatial-demo-btn {
   border: 0;
   background: var(--emerald);
   color: #fff;
-  border-radius: 8px;
-  padding: 5px 10px;
-  font-size: 12px;
-  font-weight: 700;
+  border-radius: 9px;
+  padding: 8px 14px;
+  font-size: 14px;
+  font-weight: 750;
 }
 
 .spatial-demo-btn:hover {
@@ -346,9 +449,9 @@ button {
   border: 1px dashed var(--line-strong);
   background: transparent;
   color: var(--ink-muted);
-  border-radius: 8px;
-  padding: 4px 9px;
-  font-size: 11.5px;
+  border-radius: 9px;
+  padding: 7px 12px;
+  font-size: 13px;
   font-weight: 650;
 }
 
@@ -362,7 +465,7 @@ button {
   justify-content: space-between;
   align-items: center;
   gap: 8px;
-  padding-block-start: 6px;
+  padding-block-start: 10px;
   border-block-start: 1px solid var(--line);
 }
 
@@ -370,10 +473,10 @@ button {
   border: 0;
   background: var(--persimmon);
   color: #fff;
-  border-radius: 8px;
-  padding: 5px 12px;
-  font-size: 12.5px;
-  font-weight: 750;
+  border-radius: 9px;
+  padding: 8px 16px;
+  font-size: 14.5px;
+  font-weight: 800;
 }
 
 .spatial-next-btn:hover {
@@ -416,9 +519,9 @@ button {
   border: 1px solid var(--line-strong);
   background: var(--glass-solid);
   color: var(--ink);
-  border-radius: 7px;
-  padding: 3px 8px;
-  font-size: 12px;
+  border-radius: 8px;
+  padding: 5px 11px;
+  font-size: 13.5px;
   font-weight: 700;
   white-space: nowrap;
 }
@@ -431,10 +534,10 @@ button {
   border: 0;
   background: var(--persimmon);
   color: #fff;
-  border-radius: 8px;
-  padding: 5px 11px;
-  font-size: 12.5px;
-  font-weight: 700;
+  border-radius: 9px;
+  padding: 7px 14px;
+  font-size: 14px;
+  font-weight: 750;
 }
 
 .spatial-cta-btn:hover {
@@ -442,70 +545,72 @@ button {
 }
 
 .spatial-board__body {
-  padding: 9px 12px;
+  padding: 14px 16px;
   display: flex;
   flex-direction: column;
-  gap: 7px;
+  gap: 11px;
   overflow-y: auto;
   overscroll-behavior: contain;
 }
 
 .spatial-board__desc {
-  font-size: 12px;
-  color: var(--ink-muted);
-  line-height: 1.45;
+  font-size: 15.5px;
+  color: var(--ink);
+  line-height: 1.65;
 }
 
 .spatial-board__desc code {
   font-family: var(--font-mono);
   color: var(--emerald-dark);
   background: var(--emerald-soft);
-  padding: 1px 4px;
-  border-radius: 4px;
+  padding: 1px 6px;
+  border-radius: 5px;
+  font-weight: 700;
 }
 
 .spatial-syntax-grid {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
 }
 
 .spatial-syntax-row {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  gap: 8px;
+  gap: 10px;
   background: var(--glass-soft);
-  border-radius: 7px;
-  padding: 4px 9px;
-  font-size: 12px;
+  border-radius: 9px;
+  padding: 8px 12px;
+  font-size: 14px;
 }
 
 .spatial-syntax-row code {
   font-family: var(--font-mono);
-  font-weight: 700;
+  font-weight: 800;
   color: var(--persimmon-dark);
   white-space: nowrap;
 }
 
 .spatial-syntax-row span {
-  color: var(--ink-muted);
+  color: var(--ink);
+  font-weight: 600;
   text-align: end;
 }
 
 .spatial-table-mini {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 6px;
   border-block-start: 1px dashed var(--line);
   padding-block-start: 8px;
 }
 
 .spatial-table-row {
   display: grid;
-  grid-template-columns: 76px 76px 1fr;
+  grid-template-columns: 84px 84px 1fr;
   gap: 8px;
-  font-size: 12px;
+  font-size: 13.5px;
   align-items: baseline;
 }
 
@@ -517,68 +622,70 @@ button {
 
 .spatial-mistake {
   background: var(--glass-soft);
-  border-radius: 10px;
-  padding: 8px 10px;
+  border-radius: 11px;
+  padding: 11px 13px;
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: 7px;
 }
 
 .spatial-mistake__title {
-  font-size: 12.5px;
-  font-weight: 750;
+  font-size: 15px;
+  font-weight: 800;
 }
 
 .spatial-mistake__cols {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 6px;
   font-family: var(--font-mono);
-  font-size: 11.5px;
+  font-size: 13.5px;
+  font-weight: 650;
 }
 
 .sm-wrong {
   background: var(--danger-soft);
   color: var(--danger);
-  padding: 4px 8px;
-  border-radius: 6px;
+  padding: 7px 10px;
+  border-radius: 7px;
 }
 
 .sm-right {
   background: var(--emerald-soft);
   color: var(--emerald-dark);
-  padding: 4px 8px;
-  border-radius: 6px;
+  padding: 7px 10px;
+  border-radius: 7px;
 }
 
 .spatial-mistake__why {
-  font-size: 12px;
-  color: var(--ink-muted);
+  font-size: 14.5px;
+  color: var(--ink);
+  line-height: 1.55;
 }
 
 .spatial-exercise {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 10px;
 }
 
 .spatial-exercise__head {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  font-size: 13px;
+  font-size: 15.5px;
 }
 
 .sp-pass {
   color: var(--emerald-dark);
-  font-weight: 750;
-  font-size: 12px;
+  font-weight: 800;
+  font-size: 13.5px;
 }
 
 .sp-todo {
   color: var(--persimmon);
-  font-weight: 700;
-  font-size: 12px;
+  font-weight: 750;
+  font-size: 13.5px;
 }
 
 .spatial-exercise__foot {
@@ -590,19 +697,20 @@ button {
 .spatial-takeaway {
   background: var(--emerald-soft);
   color: var(--emerald-dark);
-  border-radius: 8px;
-  padding: 7px 10px;
-  font-size: 12px;
-  font-weight: 650;
+  border-radius: 9px;
+  padding: 9px 12px;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.5;
 }
 
 /* 3D Robot Mentor Floating Speech Bubble */
 .spatial-robot-bubble {
-  max-inline-size: 205px;
+  max-inline-size: 235px;
   background: var(--glass-solid);
   border: 2px solid var(--emerald);
-  border-radius: 13px 13px 13px 4px;
-  padding: 6px 10px;
+  border-radius: 14px 14px 14px 4px;
+  padding: 8px 12px;
   box-shadow: 0 10px 26px rgb(15 27 41 / 0.16);
   color: var(--ink);
   pointer-events: none;

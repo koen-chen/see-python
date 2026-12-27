@@ -6,7 +6,7 @@ import {
   CSS2DRenderer,
   CSS2DObject,
 } from 'three/examples/jsm/renderers/CSS2DRenderer.js';
-import type { Chapter, Episode, GuidedStep, TextbookLesson, VisualStep } from '../types';
+import type { Chapter, GuidedStep, TextbookLesson, VisualStep } from '../types';
 import type { PyRunResult } from '../lib/pyodideRunner';
 import {
   createCurvedBeam,
@@ -28,23 +28,13 @@ export interface LessonWorld3DProps {
   qaSold?: number;
   liveRun?: PyRunResult | null;
   chapter: Chapter;
-  episode: Episode;
   textbook?: TextbookLesson;
-  guidedSteps: GuidedStep[];
-  guideStepIdx: number;
-  quizChoiceId: string | null;
-  hasNextEpisode: boolean;
+  curGuide?: GuidedStep;
   boardMode: SpatialBoardMode;
-  passedExercises: string[];
+  boardOpen: boolean;
   themeMode: WorldThemeMode;
   resetSignal: number;
   rightPanelOpen: boolean;
-  onSelectGuideStep: (idx: number) => void;
-  onTriggerStepDemo: (idx: number) => void;
-  onPickQuizOption: (optionId: string, isCorrect: boolean, feedback: string) => void;
-  onFinishAndNext: () => void;
-  onLoadCode: (code: string) => void;
-  onOpenFullSheet: () => void;
 }
 
 function escapeHtml(s: string): string {
@@ -53,12 +43,6 @@ function escapeHtml(s: string): string {
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;');
-}
-
-function inlineMdToHtml(s: string): string {
-  return escapeHtml(s)
-    .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
-    .replace(/`([^`]+)`/g, '<code>$1</code>');
 }
 
 function makeSpatialNode(html: string, className: string): CSS2DObject {
@@ -74,23 +58,13 @@ export const LessonWorld3D: React.FC<LessonWorld3DProps> = ({
   qaSold = 0,
   liveRun,
   chapter,
-  episode,
   textbook,
-  guidedSteps,
-  guideStepIdx,
-  quizChoiceId,
-  hasNextEpisode,
+  curGuide,
   boardMode,
-  passedExercises,
+  boardOpen,
   themeMode,
   resetSignal,
   rightPanelOpen,
-  onSelectGuideStep,
-  onTriggerStepDemo,
-  onPickQuizOption,
-  onFinishAndNext,
-  onLoadCode,
-  onOpenFullSheet,
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const [webglOk] = useState(() => hasWebGLSupport());
@@ -105,22 +79,12 @@ export const LessonWorld3D: React.FC<LessonWorld3DProps> = ({
     qaSold,
     liveRun,
     chapter,
-    episode,
     textbook,
-    guidedSteps,
-    guideStepIdx,
-    quizChoiceId,
-    hasNextEpisode,
+    curGuide,
     boardMode,
-    passedExercises,
+    boardOpen,
     themeMode,
     rightPanelOpen,
-    onSelectGuideStep,
-    onTriggerStepDemo,
-    onPickQuizOption,
-    onFinishAndNext,
-    onLoadCode,
-    onOpenFullSheet,
   });
   propsRef.current = {
     mode,
@@ -128,22 +92,12 @@ export const LessonWorld3D: React.FC<LessonWorld3DProps> = ({
     qaSold,
     liveRun,
     chapter,
-    episode,
     textbook,
-    guidedSteps,
-    guideStepIdx,
-    quizChoiceId,
-    hasNextEpisode,
+    curGuide,
     boardMode,
-    passedExercises,
+    boardOpen,
     themeMode,
     rightPanelOpen,
-    onSelectGuideStep,
-    onTriggerStepDemo,
-    onPickQuizOption,
-    onFinishAndNext,
-    onLoadCode,
-    onOpenFullSheet,
   };
 
   useEffect(() => {
@@ -155,13 +109,9 @@ export const LessonWorld3D: React.FC<LessonWorld3DProps> = ({
     qaSold,
     liveRun,
     chapter.id,
-    episode.id,
-    guideStepIdx,
-    quizChoiceId,
+    curGuide?.id,
     boardMode,
-    passedExercises,
     themeMode,
-    rightPanelOpen,
   ]);
 
   useEffect(() => {
@@ -174,7 +124,7 @@ export const LessonWorld3D: React.FC<LessonWorld3DProps> = ({
 
   useEffect(() => {
     resetCamRef.current?.();
-  }, [rightPanelOpen]);
+  }, [rightPanelOpen, boardOpen]);
 
   useEffect(() => {
     if (!webglOk) return;
@@ -196,17 +146,21 @@ export const LessonWorld3D: React.FC<LessonWorld3DProps> = ({
       const h = el.clientHeight || window.innerHeight;
       const aspect = w / Math.max(1, h);
       const isNarrow = w < 1220;
-      const camZ = isNarrow ? 15.8 : 13.8;
+      const camZ = isNarrow ? 14.6 : 12.6;
+      const halfH = camZ * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+      const halfW = halfH * aspect;
+
+      // Center the 3D diorama cleanly inside whichever viewport region is unobstructed!
       let shiftX = 0;
-      if (propsRef.current.rightPanelOpen && w > 900) {
-        const drawerW = Math.min(380, w * 0.35) + 18;
-        const halfH = camZ * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
-        const halfW = halfH * aspect;
-        shiftX = (drawerW / w) * halfW * 0.96;
+      if (w > 900) {
+        const leftW = propsRef.current.boardOpen ? Math.min(460, w * 0.34) + 18 : 0;
+        const rightW = propsRef.current.rightPanelOpen ? Math.min(380, w * 0.3) + 18 : 0;
+        // Positive target shift moves 3D scene left; negative moves 3D scene right
+        shiftX = ((rightW - leftW) / w) * halfW * 0.85;
       }
       return {
-        pos: new THREE.Vector3(shiftX, isNarrow ? 5.6 : 5.15, camZ),
-        target: new THREE.Vector3(shiftX, 1.95, -0.45),
+        pos: new THREE.Vector3(shiftX, isNarrow ? 4.9 : 4.55, camZ),
+        target: new THREE.Vector3(shiftX, 1.15, -0.35),
       };
     };
 
@@ -346,259 +300,6 @@ export const LessonWorld3D: React.FC<LessonWorld3DProps> = ({
       while (g.children.length) g.remove(g.children[0]);
     };
 
-    const buildSpatialKnowledgeBoard = () => {
-      const {
-        episode: ep,
-        textbook: tb,
-        guidedSteps: gSteps,
-        guideStepIdx: gIdx,
-        quizChoiceId: qChoice,
-        hasNextEpisode: hasNext,
-        boardMode: bm,
-        passedExercises: passed,
-        rightPanelOpen: panelOpen,
-        onSelectGuideStep: selectGStep,
-        onTriggerStepDemo: triggerDemo,
-        onPickQuizOption: pickQuiz,
-        onFinishAndNext: finishNext,
-        onLoadCode: loadCode,
-        onOpenFullSheet: openSheet,
-      } = propsRef.current;
-
-      const curGuide = gSteps[gIdx] ?? gSteps[0];
-      const totalG = gSteps.length;
-
-      const boardDiv = document.createElement('div');
-      boardDiv.className = `spatial-board ${panelOpen ? 'is-compact' : 'is-wide'}`;
-
-      const headerHtml = `
-        <div class="spatial-board__head">
-          <span class="spatial-board__ep">${escapeHtml(ep.code)}</span>
-          <strong>${escapeHtml(ep.title)}</strong>
-          <button type="button" class="spatial-mini-btn" data-action="full">完整讲义 ↗</button>
-        </div>
-      `;
-
-      let bodyHtml = '';
-      if (bm === 'syntax' && curGuide) {
-        const stepperHtml = `
-          <div class="spatial-stepper" role="tablist" aria-label="循序渐进学习步骤">
-            ${gSteps
-              .map((gs, i) => {
-                const stateCls =
-                  i === gIdx ? 'is-current' : i < gIdx ? 'is-done' : '';
-                return `<button type="button" class="spatial-step-pill ${stateCls}" data-step-idx="${i}" title="${escapeHtml(gs.badge)}">
-                  <span class="spatial-step-dot">${i < gIdx ? '✓' : i + 1}</span>
-                  <span>${i + 1}/${totalG}</span>
-                </button>`;
-              })
-              .join('')}
-            <span class="spatial-step-badge">${escapeHtml(curGuide.badge)}</span>
-          </div>
-        `;
-
-        const syntaxHtml = curGuide.syntax
-          ? `<div class="spatial-syntax-row">
-              <code>${escapeHtml(curGuide.syntax.code)}</code>
-              <span>${escapeHtml(curGuide.syntax.meaning)}</span>
-            </div>`
-          : '';
-
-        const codePreviewHtml = curGuide.codePreview
-          ? `<div class="spatial-code-preview">
-              <pre><code>${escapeHtml(curGuide.codePreview.code)}</code></pre>
-              ${
-                curGuide.codePreview.output
-                  ? `<div class="spatial-code-out">输出：<code>${escapeHtml(curGuide.codePreview.output)}</code></div>`
-                  : ''
-              }
-            </div>`
-          : '';
-
-        const compareHtml = curGuide.miniCompare
-          ? `<div class="spatial-mistake__cols">
-              <div class="sm-wrong">${escapeHtml(curGuide.miniCompare.wrong)}</div>
-              <div class="sm-right">${escapeHtml(curGuide.miniCompare.right)}</div>
-            </div>`
-          : '';
-
-        let quizHtml = '';
-        if (curGuide.quickQuiz) {
-          const pickedOpt = curGuide.quickQuiz.options.find((o) => o.id === qChoice);
-          quizHtml = `
-            <div class="spatial-quiz">
-              <div class="spatial-quiz__prompt">${escapeHtml(curGuide.quickQuiz.prompt)}</div>
-              <div class="spatial-quiz__opts">
-                ${curGuide.quickQuiz.options
-                  .map((o) => {
-                    const cls =
-                      qChoice === o.id
-                        ? o.isCorrect
-                          ? 'is-correct'
-                          : 'is-wrong'
-                        : '';
-                    return `<button type="button" class="spatial-quiz-btn ${cls}" data-quiz-id="${escapeHtml(o.id)}">${escapeHtml(o.label)}</button>`;
-                  })
-                  .join('')}
-              </div>
-              ${
-                pickedOpt
-                  ? `<div class="spatial-quiz__fb ${pickedOpt.isCorrect ? 'is-ok' : 'is-err'}">${escapeHtml(pickedOpt.feedback)}</div>`
-                  : ''
-              }
-            </div>
-          `;
-        }
-
-        const actionsHtml =
-          curGuide.demoLabel || curGuide.actionCode
-            ? `<div class="spatial-step-actions">
-                ${
-                  curGuide.demoLabel
-                    ? `<button type="button" class="spatial-demo-btn" data-action="demo">${escapeHtml(curGuide.demoLabel)}</button>`
-                    : ''
-                }
-                ${
-                  curGuide.actionCode
-                    ? `<button type="button" class="spatial-aux-btn" data-action="aux-code">⌨️ 用代码台实操（选做）</button>`
-                    : ''
-                }
-              </div>`
-            : '';
-
-        const isLast = gIdx >= totalG - 1;
-        const footHtml = `
-          <div class="spatial-board__foot">
-            <button type="button" class="spatial-mini-btn" data-action="prev-step" ${gIdx === 0 ? 'disabled' : ''}>← 上一步</button>
-            ${
-              isLast
-                ? `<button type="button" class="spatial-next-btn is-finish" data-action="finish-next">${
-                    hasNext ? '✓ 掌握本节 · 前往下一节 →' : '✓ 标记掌握本节'
-                  }</button>`
-                : `<button type="button" class="spatial-next-btn" data-action="next-step">下一步（${gIdx + 2}/${totalG}）→</button>`
-            }
-          </div>
-        `;
-
-        bodyHtml = `
-          ${stepperHtml}
-          <div class="spatial-step-title">${escapeHtml(curGuide.title)}</div>
-          <p class="spatial-board__desc">${inlineMdToHtml(curGuide.explain)}</p>
-          ${syntaxHtml}
-          ${codePreviewHtml}
-          ${compareHtml}
-          ${quizHtml}
-          ${actionsHtml}
-          ${footHtml}
-        `;
-      } else if (tb) {
-        if (bm === 'mistakes') {
-          bodyHtml = tb.mistakes
-            .slice(0, 2)
-            .map(
-              (m) => `
-              <div class="spatial-mistake">
-                <div class="spatial-mistake__title">${escapeHtml(m.title)}</div>
-                <div class="spatial-mistake__cols">
-                  <div class="sm-wrong">❌ <code>${escapeHtml(m.wrongCode.split('\n')[0])}</code></div>
-                  <div class="sm-right">✅ <code>${escapeHtml(m.rightCode.split('\n')[0])}</code></div>
-                </div>
-                <div class="spatial-mistake__why">${escapeHtml(m.reason)}</div>
-              </div>`
-            )
-            .join('');
-        } else {
-          const ex = tb.exercises[0];
-          const isPassed = ex && passed.includes(ex.id);
-          bodyHtml = ex
-            ? `
-            <div class="spatial-exercise ${isPassed ? 'is-passed' : ''}">
-              <div class="spatial-exercise__head">
-                <strong>${escapeHtml(ex.title)}</strong>
-                ${isPassed ? '<span class="sp-pass">✓ 验收通过</span>' : '<span class="sp-todo">选做 · 代码台实操</span>'}
-              </div>
-              <p class="spatial-board__desc">${inlineMdToHtml(ex.goal)}</p>
-              <div class="spatial-exercise__foot">
-                <button type="button" class="spatial-cta-btn" data-action="starter">打开代码台填入模板 ▶</button>
-                <button type="button" class="spatial-mini-btn" data-action="solution">看参考答案</button>
-              </div>
-            </div>`
-            : '';
-        }
-      } else {
-        // Structured mistakes / practice modes for Ch02–Ch19!
-        if (bm === 'mistakes') {
-          bodyHtml = `
-            <div class="spatial-mistake">
-              <div class="spatial-mistake__title">本节避坑边界与验收核对</div>
-              <div class="spatial-mistake__why">${inlineMdToHtml(
-                ep.review.boundary || '注意核对数据类型与边界条件，避免隐式类型转换或越界报错。'
-              )}</div>
-              ${
-                ep.review.output
-                  ? `<div class="spatial-takeaway">预期输出：${inlineMdToHtml(ep.review.output)}</div>`
-                  : ''
-              }
-            </div>
-          `;
-        } else {
-          const step0 = ep.practiceSteps[0];
-          const step1 = ep.practiceSteps[1];
-          bodyHtml = `
-            <div class="spatial-exercise">
-              <div class="spatial-exercise__head"><strong>代码台选做实操</strong></div>
-              <p class="spatial-board__desc">1. ${escapeHtml(step0?.title ?? '运行示例')}<br/>2. ${escapeHtml(step1?.title ?? '修改参数验证')}</p>
-              <div class="spatial-exercise__foot">
-                <button type="button" class="spatial-cta-btn" data-action="legacy-practice">打开代码台载入练习 ▶</button>
-              </div>
-            </div>
-          `;
-        }
-      }
-
-      boardDiv.innerHTML = headerHtml + `<div class="spatial-board__body">${bodyHtml}</div>`;
-
-      // Bind interactive button clicks right inside the 3D Spatial Board!
-      boardDiv.addEventListener('pointerdown', (e) => e.stopPropagation());
-      boardDiv.addEventListener('click', (e) => {
-        const btn = (e.target as HTMLElement).closest('button');
-        if (!btn) return;
-        if (btn.dataset.stepIdx !== undefined) {
-          selectGStep(Number(btn.dataset.stepIdx));
-          return;
-        }
-        if (btn.dataset.quizId && curGuide?.quickQuiz) {
-          const opt = curGuide.quickQuiz.options.find((o) => o.id === btn.dataset.quizId);
-          if (opt) {
-            if (opt.isCorrect) celebrateTimer = 1.3;
-            pickQuiz(opt.id, opt.isCorrect, opt.feedback);
-          }
-          return;
-        }
-        const action = btn.dataset.action;
-        if (action === 'full') openSheet();
-        if (action === 'demo') {
-          celebrateTimer = 0.7;
-          triggerDemo(gIdx);
-        }
-        if (action === 'aux-code' && curGuide?.actionCode) loadCode(curGuide.actionCode);
-        if (action === 'prev-step' && gIdx > 0) selectGStep(gIdx - 1);
-        if (action === 'next-step' && gIdx + 1 < totalG) selectGStep(gIdx + 1);
-        if (action === 'finish-next') finishNext();
-        if (action === 'starter' && tb?.exercises[0]) loadCode(tb.exercises[0].starterCode);
-        if (action === 'solution' && tb?.exercises[0]) loadCode(tb.exercises[0].solutionCode);
-        if (action === 'legacy-practice') {
-          const code =
-            ep.practiceSteps[1]?.code || ep.codeBlocks[1]?.code || ep.codeBlocks[0]?.code;
-          if (code) loadCode(code);
-        }
-      });
-
-      const obj = new CSS2DObject(boardDiv);
-      obj.position.set(0, 3.05, -2.9);
-      return obj;
-    };
-
     const rebuildScene = () => {
       clearGroupWithLabels(dynamicGroup);
       clearGroupWithLabels(backdropGroup);
@@ -611,11 +312,9 @@ export const LessonWorld3D: React.FC<LessonWorld3DProps> = ({
         liveRun: run,
         chapter: ch,
         textbook: tb,
-        guidedSteps: gSteps,
-        guideStepIdx: gIdx,
+        curGuide,
         boardMode: bm,
       } = propsRef.current;
-      const curGuide = gSteps[gIdx] ?? gSteps[0];
 
       // Architectural Backdrop Wall + Striped Awning (Ch01) or Landmark Frame
       if (ch.id === 1) {
@@ -639,9 +338,6 @@ export const LessonWorld3D: React.FC<LessonWorld3DProps> = ({
         awning.castShadow = true;
         backdropGroup.add(awning);
       }
-
-      // Attach the Spatial 3D Knowledge Board directly inside the 3D scene!
-      backdropGroup.add(buildSpatialKnowledgeBoard());
 
       // Robot Mentor Live Speech Bubble anchored right above the 3D Robot!
       let robotQuote =

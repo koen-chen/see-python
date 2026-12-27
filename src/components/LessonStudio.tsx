@@ -26,6 +26,7 @@ import { getGuidedSteps } from '../lib/guidedSteps';
 import { CH01_VISUALS } from '../data/ch01Visuals';
 import { TEXTBOOK_CH01 } from '../data/textbookCh01';
 import { LessonWorld3D, type SpatialBoardMode } from './LessonWorld3D';
+import { DraggableSyntaxBoard } from './DraggableSyntaxBoard';
 import { PythonSandbox } from './PythonSandbox';
 
 interface LessonStudioProps {
@@ -97,6 +98,7 @@ export const LessonStudio: React.FC<LessonStudioProps> = ({
 
   const [sandboxCode, setSandboxCode] = useState(initialCode);
   const [boardMode, setBoardMode] = useState<SpatialBoardMode>('syntax');
+  const [boardOpen, setBoardOpen] = useState(true);
   const [passedExercises, setPassedExercises] = useState<string[]>([]);
   // Auxiliary Python 3 console defaults to CLOSED so the 3D spatial classroom is 100% unobstructed!
   const [showRightHud, setShowRightHud] = useState(false);
@@ -275,7 +277,7 @@ print("剩余货值:", price * stock)`);
 
   return (
     <div className="lesson-game-shell">
-      {/* FULL-SCREEN 3D SPATIAL CLASSROOM (Progressive Guided Board + Robot Mentor + 3D Models unified!) */}
+      {/* FULL-SCREEN 3D SPATIAL CLASSROOM (Unobstructed 3D Models + Robot Mentor Speech Bubble!) */}
       <LessonWorld3D
         mode={
           visualConfig?.mode === 'memory-pointer'
@@ -288,6 +290,17 @@ print("剩余货值:", price * stock)`);
         qaSold={qaSold}
         liveRun={liveRun}
         chapter={chapter}
+        textbook={textbook}
+        curGuide={guidedSteps[guideStepIdx] ?? guidedSteps[0]}
+        boardMode={boardMode}
+        boardOpen={boardOpen}
+        themeMode={themeMode}
+        resetSignal={resetCamSignal}
+        rightPanelOpen={showRightHud}
+      />
+
+      {/* FREELY DRAGGABLE 3D SYNTAX BOARD (Never blocks the 3D diorama; large typography + bold highlights!) */}
+      <DraggableSyntaxBoard
         episode={episode}
         textbook={textbook}
         guidedSteps={guidedSteps}
@@ -296,9 +309,8 @@ print("剩余货值:", price * stock)`);
         hasNextEpisode={episode.id < totalEpisodes}
         boardMode={boardMode}
         passedExercises={passedExercises}
-        themeMode={themeMode}
-        resetSignal={resetCamSignal}
-        rightPanelOpen={showRightHud}
+        open={boardOpen}
+        onToggleOpen={setBoardOpen}
         onSelectGuideStep={(idx) => applyGuideStepSync(idx)}
         onTriggerStepDemo={(idx) => applyGuideStepSync(idx)}
         onPickQuizOption={(optionId, isCorrect) => {

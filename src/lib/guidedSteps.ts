@@ -9,7 +9,7 @@ const CH01_GUIDED_STEPS: Record<number, GuidedStep[]> = {
       badge: '第 1 步 · 文字与数字',
       title: '用 print() 输出字符串（str）和整数（int）',
       explain:
-        'Python 里每个值都有类型：套上英文引号的 `"菠萝包"` 是**字符串 `str`**；不带引号的 `6` 是**整数 `int`**，能直接算加减。`#` 开头是注释，运行时自动跳过。',
+        'Python 里每个值都有明确类型：**套上英文引号的 `"菠萝包"` 是字符串（`str`），不带引号的 `6` 是整数（`int`）**，只有数字才能直接做加减；`#` 开头是注释，运行时自动跳过。',
       codePreview: {
         code: `# 记录商品卡（注释不运行）\nprint("菠萝包")\nprint(6)`,
         output: `菠萝包\n6`,
@@ -27,7 +27,7 @@ print(6)`,
       badge: '第 2 步 · 查出数据类型',
       title: '用 type() 让 Python 亲口告诉你类型',
       explain:
-        '把 `type(值)` 套进 `print()` 里，Python 会**先算内层 `type()`，再把类型显示出来**。同样是 6，不加引号是 `int`，套上引号 `"6"` 就成了 `str`！',
+        '把 `type(值)` 套进 `print()` 里，**Python 会先算内层的 `type()`，再打印出它的真实类型**。注意：**不加引号的 `6` 是整数 `int`，套上引号的 `"6"` 则是字符串 `str`！**',
       codePreview: {
         code: `print(type("菠萝包"))  # <class 'str'>\nprint(type(6))         # <class 'int'>\nprint(type("6"))       # <class 'str'>`,
       },
@@ -44,7 +44,7 @@ print(type("6"))  # 套上引号后不再是数字！`,
       badge: '第 3 步 · 小数与布尔值',
       title: '认识 float（浮点数）与 bool（布尔值）',
       explain:
-        '带小数点的 `80.5` 是**浮点数 `float`**；专门表达真假的 `True` / `False` 是**布尔值 `bool`**（首字母必须大写）。',
+        '**带小数点的 `80.5` 是浮点数（`float`）；专门表达真假的 `True` / `False` 是布尔值（`bool`），且首字母必须大写。**',
       miniCompare: {
         wrong: 'print(false)  # ❌ 小写会报 NameError',
         right: 'print(False)  # ✅ 首字母大写才是 bool',
@@ -91,7 +91,7 @@ print(type(True))`,
       badge: '第 1 步 · 变量与赋值',
       title: '用等号 = 给值贴上名字标签',
       explain:
-        '执行 `price = 10` 时，Python **先看等号右边得到 10**，再让左边绿色名字标签 `price` 指向它——`=` 是“贴标签绑定”，不是数学“等于”。',
+        '执行 `price = 10` 时，**Python 先计算等号右边得到 `10`，再让左边变量名 `price` 指向它**——**单个等号 `=` 是“贴标签绑定”，不是数学里的“等于”。**',
       codePreview: {
         code: `price = 10\nstock = 6\nprint(price * stock)  # 60`,
       },
@@ -108,7 +108,7 @@ print(price * stock)`,
       badge: '第 2 步 · 变量的威力',
       title: '改价对比：写死数字 vs 用变量名',
       explain:
-        '下午降价到 `price = 8` 时，写死的 `10 * 6` 还会错算成 `60`，而 `price * stock` 会顺着标签自动取出最新的 `8` 算出 `48`！',
+        '下午降价到 `price = 8` 时，写死的 `10 * 6` 还会错算成 `60`；**用变量名写 `price * stock`，只需改源头一处，所有算式会自动更新为 `48`！**',
       codePreview: {
         code: `price = 8\nstock = 6\nprint(10 * 6)         # 60（漏改！）\nprint(price * stock)  # 48（自动更新）`,
       },
@@ -126,7 +126,7 @@ print(price * stock)`,
       badge: '第 3 步 · 命名 4 条红线',
       title: '变量命名必须遵守的 4 条硬规则',
       explain:
-        '只能用**字母/数字/下划线**、**不能数字开头**、**严格区分大小写**（`price ≠ Price`）、**不能用 `if`/`for`/`class` 等关键字**。推荐全小写加下划线。',
+        '**变量命名 4 条硬规则：只能用字母/数字/下划线、不能以数字开头、严格区分大小写（`price ≠ Price`）、不能使用 `if`/`for`/`class` 等关键字。**',
       miniCompare: {
         wrong: '1price = 10  /  unit price = 10  # ❌ SyntaxError',
         right: 'price_1 = 10  /  unit_price = 10  # ✅ 规范合法',
@@ -165,7 +165,7 @@ print(unit_price * stock)`,
       badge: '第 1 步 · 看清经典翻车',
       title: '只写 stock - 2，为什么库存还是 6？',
       explain:
-        '`stock - 2` 只是**表达式求值**——在计算器上临时算出 `4`，但没有用 `=` 写回，所以 3D 里 `stock` 的绿色光束依然指着 `6`！',
+        '**`stock - 2` 只是表达式求值——临时算出 `4` 但不会写回原变量**，所以 3D 里 `stock` 的箭头依然指着 `6`！**没有等号 `=` 赋值，原变量永远不会被修改。**',
       codePreview: {
         code: `stock = 6\nprint(stock - 2)  # 临时算出 4\nprint(stock)      # stock 依然是 6！`,
       },
@@ -182,7 +182,7 @@ print(stock)`,
       badge: '第 2 步 · 重新赋值三步法',
       title: '用 stock = stock - 2 真正更新指向',
       explain:
-        '重新赋值按三步执行：**① 先读等号右边旧值 6 → ② 算出 6 - 2 = 4 → ③ 把左边 `stock` 的绿色光束改指向 4**！',
+        '**重新赋值牢记三步：① 先读等号右边旧值 `6` → ② 算出 `6 - 2 = 4` → ③ 把左边 `stock` 的绿色光束改指向 `4`！**',
       codePreview: {
         code: `stock = 6\nstock = stock - 2  # 6 → 4\nprint(stock)       # 现在是 4！`,
       },
@@ -200,7 +200,7 @@ print(stock)`,
       badge: '第 3 步 · 复合赋值简写',
       title: '用 -= 和 += 写出更干净的更新语句',
       explain:
-        '连续更新自己时，Python 提供**复合赋值简写**：`stock -= 2` 完全等价于 `stock = stock - 2`；补货用 `stock += 3`；翻倍用 `*= 2`。',
+        '连续更新自己时，**`stock -= 2` 完全等价于 `stock = stock - 2`；补货用 `stock += 3`**，写法更简洁且不易拼错变量名。',
       miniCompare: {
         wrong: 'stock = stock - 2  （完整写法）',
         right: 'stock -= 2  /  stock += 3  （✅ 复合赋值简写）',
@@ -242,7 +242,7 @@ print(stock)`,
       badge: '第 1 步 · 即时求值',
       title: '赋值瞬间立即算出结果，不是“活公式”',
       explain:
-        '执行 `total = price * count` 那一刻，Python **立刻读出 10 和 6 算出 60** 存进 `total`，不会像表格公式一样在降价后自动重算。',
+        '**Python 赋值是即时求值：执行 `total = price * count` 那一刻就立刻算出 `60` 并固定下来**，后续把 `price` 改成 `8`，已存进 `total` 的 `60` **不会自动重算**！',
       codePreview: {
         code: `price = 10; count = 6\ntotal = price * count  # 立刻算出 60 并固定\nprice = 8              # 仅改 price，total 仍是 60`,
       },
@@ -276,7 +276,7 @@ print(price * count)`,
       badge: '第 3 步 · 分开命名避坑',
       title: '历史实收与今日新报价要分开起名',
       explain:
-        '如果改价后还写 `total = price * count`，昨天 60 元的账就被顶掉了！工程规范是**用不同变量名分开保存**。',
+        '如果改价后还写 `total = price * count`，昨天 60 元的账会被直接覆盖！**需要同时保留历史快照和最新报价时，必须用不同变量名分开保存。**',
       miniCompare: {
         wrong: 'total = price * count  # ❌ 同名覆盖旧记录',
         right: 'paid_total = ... / new_quote = ...  # ✅ 两笔账共存',
@@ -326,7 +326,7 @@ print(member_total)`,
       badge: '第 1 步 · 发现巧合陷阱',
       title: '单次输出相同（都是 60 元）≠ 逻辑正确',
       explain:
-        '真实是单价 10 元、库存 6 个。左柜台甲写反成 `price = 6, stock = 10`，因为 `6 * 10 == 10 * 6`，卖出 0 个时两边巧合都是 60 元！',
+        '**单次输出巧合相同（都是 60 元），绝不代表代码逻辑正确！** 左柜台甲把单价和库存写反成 `price = 6, stock = 10`，只因为 `6 * 10 == 10 * 6` 才蒙混过关。',
       codePreview: {
         code: `# 甲（写反）: price = 6,  stock = 10 → 60\n# 乙（正确）: price = 10, stock = 6  → 60`,
       },
@@ -340,7 +340,7 @@ print(member_total)`,
       badge: '第 2 步 · 单变量反例法',
       title: '只变动「卖出 2 个」，立刻逼出假正确！',
       explain:
-        '只改变 `sold = 2`：现实剩 4 个×10 元 = **40 元**；写反的甲算出 `6 * (10 - 2) = 48 元`，瞬间变红露馅！',
+        '**构造单变量反例：只改变 `sold = 2`！** 现实剩 4 个×10 元 = **40 元**；写反的甲算出 `6 * (10 - 2) = 48 元`，**立刻变红露馅！**',
       codePreview: {
         code: `sold = 2\n# 现实预期：4 * 10 = 40 元\n# 甲算错：6 * 8 = 48 元 ❌  |  乙算对：10 * 4 = 40 元 ✅`,
       },
