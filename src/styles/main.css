@@ -135,6 +135,337 @@ button {
 }
 
 /* =========================================================
+   3D Spatial CSS2DRenderer Layer (Knowledge Embedded in 3D!)
+   ========================================================= */
+.spatial-css2d-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 4;
+}
+
+.spatial-board {
+  pointer-events: auto;
+  inline-size: min(440px, 46vw);
+  max-block-size: 270px;
+  display: flex;
+  flex-direction: column;
+  background: var(--glass-bg);
+  backdrop-filter: blur(16px);
+  border: 1.5px solid var(--line-strong);
+  border-radius: 15px;
+  box-shadow: 0 18px 46px rgb(15 27 41 / 0.18);
+  color: var(--ink);
+  overflow: hidden;
+}
+
+.spatial-board__head {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 12px;
+  background: var(--glass-soft);
+  border-block-end: 1px solid var(--line);
+  font-size: 13px;
+  flex-shrink: 0;
+}
+
+.spatial-board__ep {
+  font-family: var(--font-mono);
+  font-weight: 800;
+  color: var(--persimmon);
+}
+
+.spatial-board__head strong {
+  flex: 1 1 auto;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.spatial-mini-btn {
+  border: 1px solid var(--line-strong);
+  background: var(--glass-solid);
+  color: var(--ink);
+  border-radius: 7px;
+  padding: 3px 8px;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.spatial-mini-btn:hover {
+  border-color: var(--persimmon);
+}
+
+.spatial-cta-btn {
+  border: 0;
+  background: var(--persimmon);
+  color: #fff;
+  border-radius: 8px;
+  padding: 5px 11px;
+  font-size: 12.5px;
+  font-weight: 700;
+}
+
+.spatial-cta-btn:hover {
+  background: var(--persimmon-dark);
+}
+
+.spatial-board__body {
+  padding: 9px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.spatial-board__desc {
+  font-size: 12px;
+  color: var(--ink-muted);
+  line-height: 1.45;
+}
+
+.spatial-board__desc code {
+  font-family: var(--font-mono);
+  color: var(--emerald-dark);
+  background: var(--emerald-soft);
+  padding: 1px 4px;
+  border-radius: 4px;
+}
+
+.spatial-syntax-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.spatial-syntax-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  background: var(--glass-soft);
+  border-radius: 7px;
+  padding: 4px 9px;
+  font-size: 12px;
+}
+
+.spatial-syntax-row code {
+  font-family: var(--font-mono);
+  font-weight: 700;
+  color: var(--persimmon-dark);
+  white-space: nowrap;
+}
+
+.spatial-syntax-row span {
+  color: var(--ink-muted);
+  text-align: end;
+}
+
+.spatial-table-mini {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  border-block-start: 1px dashed var(--line);
+  padding-block-start: 8px;
+}
+
+.spatial-table-row {
+  display: grid;
+  grid-template-columns: 76px 76px 1fr;
+  gap: 8px;
+  font-size: 12px;
+  align-items: baseline;
+}
+
+.spatial-table-row code {
+  font-family: var(--font-mono);
+  color: var(--emerald-dark);
+  font-weight: 700;
+}
+
+.spatial-mistake {
+  background: var(--glass-soft);
+  border-radius: 10px;
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.spatial-mistake__title {
+  font-size: 12.5px;
+  font-weight: 750;
+}
+
+.spatial-mistake__cols {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+}
+
+.sm-wrong {
+  background: var(--danger-soft);
+  color: var(--danger);
+  padding: 4px 8px;
+  border-radius: 6px;
+}
+
+.sm-right {
+  background: var(--emerald-soft);
+  color: var(--emerald-dark);
+  padding: 4px 8px;
+  border-radius: 6px;
+}
+
+.spatial-mistake__why {
+  font-size: 12px;
+  color: var(--ink-muted);
+}
+
+.spatial-exercise {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.spatial-exercise__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 13px;
+}
+
+.sp-pass {
+  color: var(--emerald-dark);
+  font-weight: 750;
+  font-size: 12px;
+}
+
+.sp-todo {
+  color: var(--persimmon);
+  font-weight: 700;
+  font-size: 12px;
+}
+
+.spatial-exercise__foot {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.spatial-takeaway {
+  background: var(--emerald-soft);
+  color: var(--emerald-dark);
+  border-radius: 8px;
+  padding: 7px 10px;
+  font-size: 12px;
+  font-weight: 650;
+}
+
+/* 3D Robot Mentor Floating Speech Bubble */
+.spatial-robot-bubble {
+  max-inline-size: 205px;
+  background: var(--glass-solid);
+  border: 2px solid var(--emerald);
+  border-radius: 13px 13px 13px 4px;
+  padding: 6px 10px;
+  box-shadow: 0 10px 26px rgb(15 27 41 / 0.16);
+  color: var(--ink);
+  pointer-events: none;
+}
+
+.robot-bubble__tag {
+  font-size: 10.5px;
+  font-weight: 800;
+  color: var(--emerald-dark);
+  margin-block-end: 1px;
+}
+
+.robot-bubble__text {
+  font-size: 12px;
+  font-weight: 650;
+  line-height: 1.38;
+}
+
+/* Crisp 3D-Anchored Object Labels (Variables / Values / Counters) */
+.spatial-chip {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 10px;
+  background: var(--glass-solid);
+  border: 2px solid var(--line-strong);
+  box-shadow: 0 6px 18px rgb(15 27 41 / 0.14);
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+.spatial-chip code {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.spatial-chip span {
+  font-size: 11px;
+  color: var(--ink-muted);
+  font-weight: 650;
+}
+
+.spatial-chip--var {
+  border-color: var(--emerald);
+  background: var(--emerald-soft);
+}
+
+.spatial-chip--var code {
+  color: var(--emerald-dark);
+}
+
+.spatial-chip--val {
+  border-color: var(--persimmon);
+  background: var(--persimmon-soft);
+}
+
+.spatial-chip--val code {
+  color: var(--persimmon-dark);
+}
+
+.spatial-chip--warn {
+  border-color: var(--persimmon);
+  background: #fff7e6;
+}
+
+.spatial-chip--warn code {
+  color: var(--persimmon-dark);
+}
+
+.spatial-chip--danger {
+  border-color: var(--danger);
+  background: var(--danger-soft);
+}
+
+.spatial-chip--danger code {
+  color: var(--danger);
+}
+
+.spatial-chip--tray {
+  border-color: var(--line-strong);
+  padding: 3px 10px;
+}
+
+.spatial-chip.is-dim {
+  opacity: 0.45;
+  border-style: dashed;
+}
+
+/* =========================================================
    Floating Top Game HUD Bar
    ========================================================= */
 .game-topbar {
@@ -326,14 +657,15 @@ button:disabled {
   border: 0;
   background: transparent;
   color: var(--ink-muted);
-  padding: 5px 11px;
-  border-radius: 8px;
-  font-size: var(--text-sm);
+  padding: 4px 8px;
+  border-radius: 7px;
+  font-size: 12px;
   font-weight: 650;
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  min-block-size: 30px;
+  gap: 4px;
+  min-block-size: 28px;
+  white-space: nowrap;
 }
 
 .segmented-control button.is-active {
@@ -535,21 +867,21 @@ button:disabled {
    ========================================================= */
 .lesson-subbar {
   position: fixed;
-  inset-block-start: 64px;
-  inset-inline: 18px;
+  inset-block-start: 62px;
+  inset-inline: 16px;
   z-index: 24;
   display: flex;
   justify-content: space-between;
   align-items: center;
   flex-wrap: wrap;
-  gap: 10px;
+  gap: 6px;
   pointer-events: none;
 }
 
 .lesson-subbar__group {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   flex-wrap: wrap;
   pointer-events: auto;
 }
@@ -559,9 +891,16 @@ button:disabled {
   backdrop-filter: blur(12px);
   border: 1px solid var(--line);
   border-radius: 999px;
-  padding: 6px 12px;
-  font-size: var(--text-sm);
+  padding: 5px 11px;
+  font-size: 12.5px;
   font-weight: 700;
+  white-space: nowrap;
+}
+
+.hud-pill-btn--compact {
+  padding: 5px 10px;
+  font-size: 12px;
+  min-block-size: 32px;
 }
 
 .hud-tutorial-drawer {
@@ -1112,11 +1451,11 @@ button:disabled {
 /* Right Floating Dark-Glass Python 3 Terminal */
 .hud-code-drawer {
   position: fixed;
-  inset-block-start: 116px;
-  inset-block-end: 102px;
-  inset-inline-end: 18px;
+  inset-block-start: 108px;
+  inset-block-end: 82px;
+  inset-inline-end: 16px;
   z-index: 20;
-  inline-size: min(410px, calc(100vw - 36px));
+  inline-size: min(380px, 35vw);
   display: flex;
   flex-direction: column;
 }
@@ -1395,6 +1734,7 @@ button:disabled {
 }
 
 dialog.app-dialog {
+  margin: auto;
   border: 1px solid var(--line);
   border-radius: var(--radius-lg);
   background: var(--glass-solid);
