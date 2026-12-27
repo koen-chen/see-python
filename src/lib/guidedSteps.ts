@@ -1,0 +1,504 @@
+import type { Chapter, Episode, GuidedStep, TextbookLesson } from '../types';
+import { CH01_VISUALS } from '../data/ch01Visuals';
+
+const CH01_GUIDED_STEPS: Record<number, GuidedStep[]> = {
+  1: [
+    {
+      id: 'g-001-1',
+      phase: 'concept',
+      badge: '第 1 步 · 文字与数字',
+      title: '用 print() 输出字符串（str）和整数（int）',
+      explain:
+        'Python 里每个值都有类型：套上英文引号的 `"菠萝包"` 是**字符串 `str`**；不带引号的 `6` 是**整数 `int`**，能直接算加减。`#` 开头是注释，运行时自动跳过。',
+      codePreview: {
+        code: `# 记录商品卡（注释不运行）\nprint("菠萝包")\nprint(6)`,
+        output: `菠萝包\n6`,
+      },
+      demoLabel: '▶ 在 3D 场景演示这一步',
+      actionCode: `# 井号开头是注释，Python 运行时自动跳过
+print("菠萝包")
+print(6)`,
+      robotSay: '第 1 步：看 3D 里的橙色方块——带英文引号的 "菠萝包" 是 str，不带引号的 6 是 int！',
+      syncVisual: { scenarioIdx: 0, stepIdx: 2 },
+    },
+    {
+      id: 'g-001-2',
+      phase: 'observe',
+      badge: '第 2 步 · 查出数据类型',
+      title: '用 type() 让 Python 亲口告诉你类型',
+      explain:
+        '把 `type(值)` 套进 `print()` 里，Python 会**先算内层 `type()`，再把类型显示出来**。同样是 6，不加引号是 `int`，套上引号 `"6"` 就成了 `str`！',
+      codePreview: {
+        code: `print(type("菠萝包"))  # <class 'str'>\nprint(type(6))         # <class 'int'>\nprint(type("6"))       # <class 'str'>`,
+      },
+      demoLabel: '▶ 演示 type() 查出 str / int',
+      actionCode: `print(type("菠萝包"))
+print(type(6))
+print(type("6"))  # 套上引号后不再是数字！`,
+      robotSay: '第 2 步：点击 3D 里的橙色方块，我也能直接告诉你它对应的 type() 结果！',
+      syncVisual: { scenarioIdx: 0, stepIdx: 4 },
+    },
+    {
+      id: 'g-001-3',
+      phase: 'try',
+      badge: '第 3 步 · 小数与布尔值',
+      title: '认识 float（浮点数）与 bool（布尔值）',
+      explain:
+        '带小数点的 `80.5` 是**浮点数 `float`**；专门表达真假的 `True` / `False` 是**布尔值 `bool`**（首字母必须大写）。',
+      miniCompare: {
+        wrong: 'print(false)  # ❌ 小写会报 NameError',
+        right: 'print(False)  # ✅ 首字母大写才是 bool',
+      },
+      demoLabel: '▶ 切换 3D 演示 80.5 与 False',
+      actionCode: `print(type(80.5))   # 浮点数 float
+print(type(False))  # 布尔值 bool`,
+      robotSay: '第 3 步：看 3D 切换成了 80.5（float）和 False（bool）——记住首字母要大写！',
+      syncVisual: { scenarioIdx: 1, stepIdx: 1 },
+    },
+    {
+      id: 'g-001-4',
+      phase: 'challenge',
+      badge: '第 4 步 · 通关验收',
+      title: '快速自测：分清 4 种基础数据类型',
+      explain:
+        '不用打开代码台也能直接检验掌握度！答对下方小题即可通关（想亲手写代码也可以点「代码台手写」）。',
+      quickQuiz: CH01_VISUALS[1].quiz,
+      actionCode: `# 选做：补全 4 行的 print(type(...))
+print("牛角包")
+print(type("牛角包"))
+print(type(12.5))
+print(type(8))
+print(type(True))`,
+      solutionCode: `print("牛角包")
+print(type("牛角包"))
+print(type(12.5))
+print(type(8))
+print(type(True))`,
+      expectedOutput: `牛角包
+<class 'str'>
+<class 'float'>
+<class 'int'>
+<class 'bool'>`,
+      robotSay: '最后一步啦！选出正确答案即可通关本节；如果想亲手敲代码，也可以随时打开代码台！',
+      syncVisual: { scenarioIdx: 1, stepIdx: 1 },
+    },
+  ],
+
+  2: [
+    {
+      id: 'g-002-1',
+      phase: 'concept',
+      badge: '第 1 步 · 变量与赋值',
+      title: '用等号 = 给值贴上名字标签',
+      explain:
+        '执行 `price = 10` 时，Python **先看等号右边得到 10**，再让左边绿色名字标签 `price` 指向它——`=` 是“贴标签绑定”，不是数学“等于”。',
+      codePreview: {
+        code: `price = 10\nstock = 6\nprint(price * stock)  # 60`,
+      },
+      demoLabel: '▶ 在 3D 里演示绿色光束指向',
+      actionCode: `price = 10
+stock = 6
+print(price * stock)`,
+      robotSay: '第 1 步：看 3D 绿色方块 price 和 stock，光束把它们分别连到了 10 和 6！',
+      syncVisual: { scenarioIdx: 1, stepIdx: 2 },
+    },
+    {
+      id: 'g-002-2',
+      phase: 'observe',
+      badge: '第 2 步 · 变量的威力',
+      title: '改价对比：写死数字 vs 用变量名',
+      explain:
+        '下午降价到 `price = 8` 时，写死的 `10 * 6` 还会错算成 `60`，而 `price * stock` 会顺着标签自动取出最新的 `8` 算出 `48`！',
+      codePreview: {
+        code: `price = 8\nstock = 6\nprint(10 * 6)         # 60（漏改！）\nprint(price * stock)  # 48（自动更新）`,
+      },
+      demoLabel: '▶ 在 3D 里切换降价到 8 元',
+      actionCode: `price = 8
+stock = 6
+print(10 * 6)
+print(price * stock)`,
+      robotSay: '第 2 步：看 3D 里的 price 已经指向 8！只改源头一处，所有算式自动同步！',
+      syncVisual: { scenarioIdx: 0, stepIdx: 3 },
+    },
+    {
+      id: 'g-002-3',
+      phase: 'try',
+      badge: '第 3 步 · 命名 4 条红线',
+      title: '变量命名必须遵守的 4 条硬规则',
+      explain:
+        '只能用**字母/数字/下划线**、**不能数字开头**、**严格区分大小写**（`price ≠ Price`）、**不能用 `if`/`for`/`class` 等关键字**。推荐全小写加下划线。',
+      miniCompare: {
+        wrong: '1price = 10  /  unit price = 10  # ❌ SyntaxError',
+        right: 'price_1 = 10  /  unit_price = 10  # ✅ 规范合法',
+      },
+      demoLabel: '▶ 演示合法变量绑定',
+      actionCode: `unit_price = 12
+stock = 6
+print(unit_price * stock)`,
+      robotSay: '第 3 步：牢记 4 条命名红线，多单词用下划线连接，比如 unit_price！',
+      syncVisual: { scenarioIdx: 0, stepIdx: 1 },
+    },
+    {
+      id: 'g-002-4',
+      phase: 'challenge',
+      badge: '第 4 步 · 通关验收',
+      title: '快速自测：改价后两行代码各输出多少？',
+      explain: '选出你预测的正确答案即可完成本节学习；也可以选做代码台实操。',
+      quickQuiz: CH01_VISUALS[2].quiz,
+      actionCode: `# 选做：把 unit_price 改成 12 再运行
+unit_price = 8
+stock = 6
+print(unit_price * stock)`,
+      solutionCode: `unit_price = 12
+stock = 6
+print(unit_price * stock)`,
+      expectedOutput: `72`,
+      robotSay: '最后一关！选出正确结果即可通关第 002 节，加油！',
+      syncVisual: { scenarioIdx: 0, stepIdx: 3 },
+    },
+  ],
+
+  3: [
+    {
+      id: 'g-003-1',
+      phase: 'concept',
+      badge: '第 1 步 · 看清经典翻车',
+      title: '只写 stock - 2，为什么库存还是 6？',
+      explain:
+        '`stock - 2` 只是**表达式求值**——在计算器上临时算出 `4`，但没有用 `=` 写回，所以 3D 里 `stock` 的绿色光束依然指着 `6`！',
+      codePreview: {
+        code: `stock = 6\nprint(stock - 2)  # 临时算出 4\nprint(stock)      # stock 依然是 6！`,
+      },
+      demoLabel: '▶ 在 3D 里看翻车瞬间',
+      actionCode: `stock = 6
+print(stock - 2)
+print(stock)`,
+      robotSay: '第 1 步：看 3D 托盘只剩 4 个面包，但账本 stock 的橙色警告箭头还死死连着 6！',
+      syncVisual: { scenarioIdx: 0, stepIdx: 1 },
+    },
+    {
+      id: 'g-003-2',
+      phase: 'observe',
+      badge: '第 2 步 · 重新赋值三步法',
+      title: '用 stock = stock - 2 真正更新指向',
+      explain:
+        '重新赋值按三步执行：**① 先读等号右边旧值 6 → ② 算出 6 - 2 = 4 → ③ 把左边 `stock` 的绿色光束改指向 4**！',
+      codePreview: {
+        code: `stock = 6\nstock = stock - 2  # 6 → 4\nprint(stock)       # 现在是 4！`,
+      },
+      demoLabel: '▶ 在 3D 里演示光束转向 4',
+      actionCode: `stock = 6
+stock = stock - 2
+stock = stock - 1
+print(stock)`,
+      robotSay: '第 2 步：看！绿色光束已经从旧值 6（变灰）甩向了新值 4，账物完全对齐！',
+      syncVisual: { scenarioIdx: 1, stepIdx: 1 },
+    },
+    {
+      id: 'g-003-3',
+      phase: 'try',
+      badge: '第 3 步 · 复合赋值简写',
+      title: '用 -= 和 += 写出更干净的更新语句',
+      explain:
+        '连续更新自己时，Python 提供**复合赋值简写**：`stock -= 2` 完全等价于 `stock = stock - 2`；补货用 `stock += 3`；翻倍用 `*= 2`。',
+      miniCompare: {
+        wrong: 'stock = stock - 2  （完整写法）',
+        right: 'stock -= 2  /  stock += 3  （✅ 复合赋值简写）',
+      },
+      demoLabel: '▶ 在 3D 里演示连续卖出剩 3 个',
+      actionCode: `stock = 6
+stock -= 2
+stock -= 1
+print(stock)`,
+      robotSay: '第 3 步：第二笔卖出 1 个时，会从最新值 4 减 1 变成 3，3D 盘子现在正好剩 3 个！',
+      syncVisual: { scenarioIdx: 1, stepIdx: 2 },
+    },
+    {
+      id: 'g-003-4',
+      phase: 'challenge',
+      badge: '第 4 步 · 通关验收',
+      title: '快速自测：连续减法从哪个值开始算？',
+      explain: '在 3D 黑板上选出正确答案即可通关；也可以点「代码台手写」亲自用 `-=` 和 `+=` 驱动 3D 托盘。',
+      quickQuiz: CH01_VISUALS[3].quiz,
+      actionCode: `stock = 6
+# 选做：用 -= 卖 4 个，再用 += 补 1 个
+stock -= 4
+stock += 1
+print(stock)`,
+      solutionCode: `stock = 6
+stock -= 4
+stock += 1
+print(stock)`,
+      expectedOutput: `3`,
+      robotSay: '最后一关！选对答案就彻底掌握重新赋值与复合赋值啦！',
+      syncVisual: { scenarioIdx: 1, stepIdx: 3 },
+    },
+  ],
+
+  4: [
+    {
+      id: 'g-004-1',
+      phase: 'concept',
+      badge: '第 1 步 · 即时求值',
+      title: '赋值瞬间立即算出结果，不是“活公式”',
+      explain:
+        '执行 `total = price * count` 那一刻，Python **立刻读出 10 和 6 算出 60** 存进 `total`，不会像表格公式一样在降价后自动重算。',
+      codePreview: {
+        code: `price = 10; count = 6\ntotal = price * count  # 立刻算出 60 并固定\nprice = 8              # 仅改 price，total 仍是 60`,
+      },
+      demoLabel: '▶ 在 3D 里演示降价不改旧账',
+      actionCode: `price = 10
+count = 6
+total = price * count
+price = 8
+print(total)
+print(price * count)`,
+      robotSay: '第 1 步：看 3D 里 price 改成 8 了，但 total 依然稳稳指向昨天的 60！',
+      syncVisual: { scenarioIdx: 0, stepIdx: 3 },
+    },
+    {
+      id: 'g-004-2',
+      phase: 'observe',
+      badge: '第 2 步 · 追踪当下状态',
+      title: '想要新报价？用新值重新执行乘法',
+      explain:
+        '降价后读 `total` 仍得到昨天的 `60`；再算一次 `price * count` 才会按最新 `price = 8` 得到 `48`。',
+      codePreview: {
+        code: `print(total)          # 60（历史快照）\nprint(price * count)  # 48（按新价重算）`,
+      },
+      demoLabel: '▶ 在 3D 里演示按新价重算 48',
+      robotSay: '第 2 步：Python 永远按代码执行到当前行时变量的最新指向来计算！',
+      syncVisual: { scenarioIdx: 0, stepIdx: 5 },
+    },
+    {
+      id: 'g-004-3',
+      phase: 'try',
+      badge: '第 3 步 · 分开命名避坑',
+      title: '历史实收与今日新报价要分开起名',
+      explain:
+        '如果改价后还写 `total = price * count`，昨天 60 元的账就被顶掉了！工程规范是**用不同变量名分开保存**。',
+      miniCompare: {
+        wrong: 'total = price * count  # ❌ 同名覆盖旧记录',
+        right: 'paid_total = ... / new_quote = ...  # ✅ 两笔账共存',
+      },
+      demoLabel: '▶ 在 3D 里看两笔账同时共存',
+      actionCode: `price = 10
+count = 6
+paid_total = price * count
+price = 8
+new_quote = price * count
+print(paid_total, new_quote)`,
+      robotSay: '第 3 步：看 3D 场景——paid_total 和 new_quote 各司其职，谁也不覆盖谁！',
+      syncVisual: { scenarioIdx: 1, stepIdx: 2 },
+    },
+    {
+      id: 'g-004-4',
+      phase: 'challenge',
+      badge: '第 4 步 · 通关验收',
+      title: '快速自测：同名重新赋值会发生什么？',
+      explain: '直接点选下方答案验收通关；想动手敲代码也可随时打开代码台。',
+      quickQuiz: CH01_VISUALS[4].quiz,
+      actionCode: `price = 10
+count = 5
+origin_total = price * count
+price = 8
+member_total = price * count
+print(origin_total)
+print(member_total)`,
+      solutionCode: `price = 10
+count = 5
+origin_total = price * count
+price = 8
+member_total = price * count
+print(origin_total)
+print(member_total)`,
+      expectedOutput: `50
+40`,
+      robotSay: '最后一关！选出正确结论，彻底掌握即时求值与分名保存！',
+      syncVisual: { scenarioIdx: 1, stepIdx: 2 },
+    },
+  ],
+
+  5: [
+    {
+      id: 'g-005-1',
+      phase: 'concept',
+      badge: '第 1 步 · 发现巧合陷阱',
+      title: '单次输出相同（都是 60 元）≠ 逻辑正确',
+      explain:
+        '真实是单价 10 元、库存 6 个。左柜台甲写反成 `price = 6, stock = 10`，因为 `6 * 10 == 10 * 6`，卖出 0 个时两边巧合都是 60 元！',
+      codePreview: {
+        code: `# 甲（写反）: price = 6,  stock = 10 → 60\n# 乙（正确）: price = 10, stock = 6  → 60`,
+      },
+      demoLabel: '▶ 在 3D 里看初始 60 元假象',
+      robotSay: '第 1 步：看 3D 里的甲乙双柜台——现在都显示 60 元，单看开张总价根本分不出谁错！',
+      syncVisual: { qaSold: 0 },
+    },
+    {
+      id: 'g-005-2',
+      phase: 'observe',
+      badge: '第 2 步 · 单变量反例法',
+      title: '只变动「卖出 2 个」，立刻逼出假正确！',
+      explain:
+        '只改变 `sold = 2`：现实剩 4 个×10 元 = **40 元**；写反的甲算出 `6 * (10 - 2) = 48 元`，瞬间变红露馅！',
+      codePreview: {
+        code: `sold = 2\n# 现实预期：4 * 10 = 40 元\n# 甲算错：6 * 8 = 48 元 ❌  |  乙算对：10 * 4 = 40 元 ✅`,
+      },
+      demoLabel: '▶ 在 3D 里演示卖出 2 个抓现形',
+      actionCode: `price = 10
+stock = 6
+sold = 2
+stock = stock - sold
+print("剩余库存:", stock)
+print("剩余货值:", price * stock)`,
+      robotSay: '第 2 步：看左边的 3D 甲柜台变红报警了！让单个变量变化，隐藏 Bug 无处遁形！',
+      syncVisual: { qaSold: 2 },
+    },
+    {
+      id: 'g-005-3',
+      phase: 'try',
+      badge: '第 3 步 · 验收三步铁律',
+      title: '验收手写或 AI 代码的 3 个标准动作',
+      explain:
+        '**① 先手算现实预期** → **② 测单变量扰动与极端边界（如全部卖光 `sold = 6`）** → **③ 同时打印关键中间状态**（库存 + 货值）。',
+      miniCompare: {
+        wrong: 'print(price * stock)  # ❌ 只打总价易被巧合掩盖',
+        right: 'print("剩余库存:", stock); print("剩余货值:", price * stock)  # ✅ 账物透明',
+      },
+      demoLabel: '▶ 在 3D 里演示卖光 6 个极端边界',
+      actionCode: `price = 10
+stock = 6
+sold = 6
+stock = stock - sold
+print("剩余库存:", stock)
+print("剩余货值:", price * stock)`,
+      robotSay: '第 3 步：看 3D 盘子空了！正确乙柜台是 0 元，写反的甲柜台居然还算 24 元！',
+      syncVisual: { qaSold: 6 },
+    },
+    {
+      id: 'g-005-4',
+      phase: 'challenge',
+      badge: '第 4 步 · 通关验收',
+      title: '快速自测：全部卖光 6 个时甲乙各算多少？',
+      explain: '选出正确结果即可完成第 01 章全部学习！也可以选做代码台运行验证。',
+      quickQuiz: CH01_VISUALS[5].quiz,
+      actionCode: `price = 10
+stock = 6
+sold = 6
+stock = stock - sold
+print("剩余库存:", stock)
+print("剩余货值:", price * stock)`,
+      solutionCode: `price = 10
+stock = 6
+sold = 6
+stock = stock - sold
+print("剩余库存:", stock)
+print("剩余货值:", price * stock)`,
+      expectedOutput: `剩余库存: 0
+剩余货值: 0`,
+      robotSay: '第 01 章终极验收！答对这题，你就掌握了验收程序与 AI 代码的核心思维！',
+      syncVisual: { qaSold: 6 },
+    },
+  ],
+};
+
+function trimCodePreview(code: string, maxLines = 5): string {
+  const lines = code
+    .trim()
+    .split('\n')
+    .filter((l) => l.trim().length > 0);
+  if (lines.length <= maxLines) return lines.join('\n');
+  return [...lines.slice(0, maxLines), '# ...（完整代码见「完整教材」或代码台）'].join('\n');
+}
+
+function buildGenericGuidedSteps(
+  episode: Episode,
+  chapter: Chapter
+): GuidedStep[] {
+  const firstCode = episode.codeBlocks[0]?.code ?? chapter.workCode ?? '';
+  const secondCode =
+    episode.practiceSteps[1]?.code ??
+    episode.codeBlocks[1]?.code ??
+    (episode.isCapstone ? chapter.workCode : firstCode);
+  const firstConcept = episode.concepts[0] || episode.title;
+  const takeaway =
+    episode.keyTakeaway ||
+    `围绕「${episode.conceptsRaw}」核对输入、状态变化和边界输出。`;
+
+  const sec1 = episode.lessonSections[0];
+  const sec1Para = sec1?.blocks.find((b) => b.type === 'paragraph');
+  const sec2 = episode.lessonSections[1];
+  const sec2Para = sec2?.blocks.find((b) => b.type === 'paragraph');
+
+  return [
+    {
+      id: `g-${episode.code}-1`,
+      phase: 'concept',
+      badge: '第 1 步 · 核心概念',
+      title: episode.title,
+      explain:
+        (sec1Para && sec1Para.type === 'paragraph'
+          ? sec1Para.text.slice(0, 110)
+          : episode.task) || `本节核心知识点：${episode.conceptsRaw}。`,
+      syntax: {
+        code: firstConcept,
+        meaning: episode.conceptsRaw,
+      },
+      robotSay: `第 1 步：先明确本节要掌握的知识点「${firstConcept}」，点「下一步」看核心代码怎么写！`,
+    },
+    {
+      id: `g-${episode.code}-2`,
+      phase: 'observe',
+      badge: '第 2 步 · 看懂核心写法',
+      title: sec1?.heading || '核心语法与执行顺序',
+      explain:
+        (sec2Para && sec2Para.type === 'paragraph'
+          ? sec2Para.text.slice(0, 100)
+          : '先顺着代码从上往下读一遍，在脑中预测输出结果；如需亲自运行，可随时点「打开代码台」。'),
+      codePreview: firstCode
+        ? {
+            code: trimCodePreview(firstCode, 5),
+            output: episode.review.output ? `预期核对：${episode.review.output.slice(0, 60)}` : undefined,
+          }
+        : undefined,
+      actionCode: firstCode,
+      robotSay: '第 2 步：不打开代码台也能顺着上面的精简代码理清执行顺序；想实跑随时点辅助代码台！',
+    },
+    {
+      id: `g-${episode.code}-3`,
+      phase: 'try',
+      badge: '第 3 步 · 避坑边界与变式',
+      title: '避开最常见的坑，检验边界情况',
+      explain:
+        episode.review.boundary ||
+        '重点检查数据类型、空值/零值边界与分支顺序，避免隐蔽逻辑错误。',
+      codePreview:
+        secondCode && secondCode !== firstCode
+          ? { code: trimCodePreview(secondCode, 4) }
+          : undefined,
+      actionCode: secondCode,
+      robotSay: '第 3 步：真正掌握一个知识点，关键在于知道它在哪些边界条件下容易出错！',
+    },
+    {
+      id: `g-${episode.code}-4`,
+      phase: 'challenge',
+      badge: episode.isCapstone ? '第 4 步 · 本章作品验收' : '第 4 步 · 复盘总结与通关',
+      title: episode.isCapstone
+        ? `验收本章完整作品：${chapter.workFile}`
+        : '一句话复盘与掌握确认',
+      explain: episode.review.output
+        ? `**要点总结**：${takeaway}（**预期输出核对**：${episode.review.output}）`
+        : `**要点总结**：${takeaway}`,
+      actionCode: episode.isCapstone && chapter.workCode ? chapter.workCode : secondCode,
+      robotSay: '完成全部 4 步学习！点击下方「标记掌握并前往下一节」继续探索下一站吧！',
+    },
+  ];
+}
+
+export function getGuidedSteps(
+  episode: Episode,
+  chapter: Chapter,
+  _textbook?: TextbookLesson
+): GuidedStep[] {
+  return CH01_GUIDED_STEPS[episode.id] ?? buildGenericGuidedSteps(episode, chapter);
+}

@@ -180,6 +180,31 @@ export interface CodingExercise {
   expectedOutput: string;
 }
 
+export interface GuidedStep {
+  id: string;
+  phase: 'concept' | 'observe' | 'try' | 'challenge';
+  badge: string;
+  title: string;
+  explain: string;
+  syntax?: { code: string; meaning: string };
+  codePreview?: { code: string; output?: string };
+  miniCompare?: { wrong: string; right: string };
+  demoLabel?: string;
+  actionCode?: string;
+  solutionCode?: string;
+  expectedOutput?: string;
+  quickQuiz?: {
+    prompt: string;
+    options: { id: string; label: string; isCorrect: boolean; feedback: string }[];
+  };
+  robotSay: string;
+  syncVisual?: {
+    scenarioIdx?: number;
+    stepIdx?: number;
+    qaSold?: number;
+  };
+}
+
 export interface TextbookLesson {
   episodeId: number;
   summaryOneLiner: string;

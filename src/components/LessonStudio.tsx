@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
   ArrowLeft,
@@ -22,6 +22,7 @@ import {
 import type { Chapter, ContentBlock, Episode } from '../types';
 import type { PyRunResult } from '../lib/pyodideRunner';
 import type { WorldThemeMode } from '../lib/threeHelpers';
+import { getGuidedSteps } from '../lib/guidedSteps';
 import { CH01_VISUALS } from '../data/ch01Visuals';
 import { TEXTBOOK_CH01 } from '../data/textbookCh01';
 import { LessonWorld3D, type SpatialBoardMode } from './LessonWorld3D';
@@ -73,7 +74,12 @@ export const LessonStudio: React.FC<LessonStudioProps> = ({
   const visualConfig = CH01_VISUALS[episode.id];
   const textbook = TEXTBOOK_CH01[episode.id];
   const scenarios = visualConfig?.scenarios ?? [];
+  const guidedSteps = useMemo(
+    () => getGuidedSteps(episode, chapter, textbook),
+    [episode, chapter, textbook]
+  );
 
+  const [guideStepIdx, setGuideStepIdx] = useState(0);
   const [scenarioIdx, setScenarioIdx] = useState(0);
   const [stepIdx, setStepIdx] = useState(0);
   const [isPlaying, setIsPlaying] = useState(false);
@@ -92,31 +98,58 @@ export const LessonStudio: React.FC<LessonStudioProps> = ({
   const [sandboxCode, setSandboxCode] = useState(initialCode);
   const [boardMode, setBoardMode] = useState<SpatialBoardMode>('syntax');
   const [passedExercises, setPassedExercises] = useState<string[]>([]);
-  const [showRightHud, setShowRightHud] = useState(true);
+  // Auxiliary Python 3 console defaults to CLOSED so the 3D spatial classroom is 100% unobstructed!
+  const [showRightHud, setShowRightHud] = useState(false);
   const [fullSheetOpen, setFullSheetOpen] = useState(false);
   const [selectedOption, setSelectedOption] = useState<string | null>(null);
 
   const sheetDialogRef = useRef<HTMLDialogElement>(null);
 
+  const applyGuideStepSync = (idx: number, stepsList = guidedSteps) => {
+    const target = stepsList[idx];
+    if (!target) return;
+    setGuideStepIdx(idx);
+    setIsPlaying(false);
+    setLiveRun(null);
+    if (target.syncVisual) {
+      if (target.syncVisual.scenarioIdx !== undefined) {
+        setScenarioIdx(target.syncVisual.scenarioIdx);
+      }
+      if (target.syncVisual.stepIdx !== undefined) {
+        setStepIdx(target.syncVisual.stepIdx);
+      }
+      if (target.syncVisual.qaSold !== undefined) {
+        setQaSold(target.syncVisual.qaSold);
+      }
+    }
+    if (target.actionCode) {
+      setSandboxCode(target.actionCode);
+    }
+  };
+
   useEffect(() => {
     const cfg = CH01_VISUALS[episode.id];
     const tb = TEXTBOOK_CH01[episode.id];
+    const stepsList = getGuidedSteps(episode, chapter, tb);
+    const firstSync = stepsList[0]?.syncVisual;
     const nextCode =
+      stepsList[0]?.actionCode ??
       tb?.sections.find((s) => s.code)?.code?.code ??
       cfg?.scenarios?.[0]?.code ??
       episode.codeBlocks[0]?.code ??
       chapter.workCode ??
       '# 在这里输入 Python 代码';
-    setScenarioIdx(0);
-    setStepIdx(0);
+    setGuideStepIdx(0);
+    setScenarioIdx(firstSync?.scenarioIdx ?? 0);
+    setStepIdx(firstSync?.stepIdx ?? 0);
     setIsPlaying(false);
-    setQaSold(0);
+    setQaSold(firstSync?.qaSold ?? 0);
     setLiveRun(null);
     setSandboxCode(nextCode);
     setBoardMode('syntax');
     setPassedExercises([]);
     setSelectedOption(null);
-  }, [episode.id, episode.codeBlocks, chapter.workCode]);
+  }, [episode, chapter]);
 
   useEffect(() => {
     const d = sheetDialogRef.current;
@@ -242,7 +275,7 @@ print("剩余货值:", price * stock)`);
 
   return (
     <div className="lesson-game-shell">
-      {/* FULL-SCREEN 3D SPATIAL CLASSROOM (Teaching Board + Robot Mentor + 3D Models unified!) */}
+      {/* FULL-SCREEN 3D SPATIAL CLASSROOM (Progressive Guided Board + Robot Mentor + 3D Models unified!) */}
       <LessonWorld3D
         mode={
           visualConfig?.mode === 'memory-pointer'
@@ -257,11 +290,28 @@ print("剩余货值:", price * stock)`);
         chapter={chapter}
         episode={episode}
         textbook={textbook}
+        guidedSteps={guidedSteps}
+        guideStepIdx={guideStepIdx}
+        quizChoiceId={selectedOption}
+        hasNextEpisode={episode.id < totalEpisodes}
         boardMode={boardMode}
         passedExercises={passedExercises}
         themeMode={themeMode}
         resetSignal={resetCamSignal}
         rightPanelOpen={showRightHud}
+        onSelectGuideStep={(idx) => applyGuideStepSync(idx)}
+        onTriggerStepDemo={(idx) => applyGuideStepSync(idx)}
+        onPickQuizOption={(optionId, isCorrect) => {
+          setSelectedOption(optionId);
+          if (isCorrect) {
+            onSolveQuiz(episode.id);
+            if (!isCompleted) onToggleComplete(episode.id);
+          }
+        }}
+        onFinishAndNext={() => {
+          if (!isCompleted) onToggleComplete(episode.id);
+          if (episode.id < totalEpisodes) onSelectEpisode(episode.id + 1);
+        }}
         onLoadCode={(c) => {
           setSandboxCode(c);
           setShowRightHud(true);
@@ -343,7 +393,7 @@ print("剩余货值:", price * stock)`);
             onClick={() => setShowRightHud((v) => !v)}
           >
             <Code2 size={13} aria-hidden="true" />
-            {showRightHud ? '收起代码台' : '代码台'}
+            {showRightHud ? '关闭代码台' : '辅助代码台'}
           </button>
           <button
             type="button"
