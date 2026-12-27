@@ -198,7 +198,7 @@ export const CityMapHome: React.FC<CityMapHomeProps> = ({
         </div>
 
         <div className="hud-controls-tip">
-          <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 漫步 · 点击地面走过去 · 点击建筑选中 · 拖拽旋转 360°
+          <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 悬浮漫游 · 点击地面滑行过去 · 点击建筑选中 · 拖拽旋转 360°
         </div>
       </div>
     </div>

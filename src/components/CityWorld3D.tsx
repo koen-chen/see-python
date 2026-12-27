@@ -469,17 +469,52 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
     applyThemeRef.current = applyTheme;
     applyTheme(themeRef.current);
 
-    // Playable Blender Ceramic Capsule Robot!
-    const robotRig = createRobotRig();
+    // Playable Human-Scale Hovering Blender Ceramic Capsule Robot (~0.52m tall = realistic human scale!)
+    const robotRoot = new THREE.Group();
     const initSpec =
       BUILDINGS_3D.find((b) => b.chapterId === selectedRef.current) ?? BUILDINGS_3D[0];
-    robotRig.group.position.set(
+    robotRoot.position.set(
       initSpec.x,
-      0.04,
-      Math.min(7.8, initSpec.z + initSpec.d * 0.5 + 0.85)
+      0,
+      Math.min(7.8, initSpec.z + initSpec.d * 0.5 + 0.72)
     );
-    robotRig.group.scale.setScalar(0.95);
-    scene.add(robotRig.group);
+
+    const robotRig = createRobotRig();
+    robotRig.group.scale.setScalar(0.34);
+    robotRig.group.position.y = 0.15;
+    robotRoot.add(robotRig.group);
+
+    // Subtle glowing mint-cyan hovering repulsor ring floating beneath the ceramic capsule!
+    const hoverRingMat = new THREE.MeshStandardMaterial({
+      color: 0x4ef5bc,
+      emissive: 0x2be8d8,
+      emissiveIntensity: 1.6,
+      roughness: 0.15,
+      transparent: true,
+      opacity: 0.88,
+    });
+    const hoverRing = new THREE.Mesh(
+      new THREE.TorusGeometry(0.155, 0.016, 10, 32),
+      hoverRingMat
+    );
+    hoverRing.rotation.x = Math.PI / 2;
+    hoverRing.position.y = 0.065;
+    robotRoot.add(hoverRing);
+
+    const hoverGlowDisc = new THREE.Mesh(
+      new THREE.CircleGeometry(0.19, 28),
+      new THREE.MeshBasicMaterial({
+        color: 0x2be8d8,
+        transparent: true,
+        opacity: 0.24,
+        side: THREE.DoubleSide,
+      })
+    );
+    hoverGlowDisc.rotation.x = -Math.PI / 2;
+    hoverGlowDisc.position.y = 0.045;
+    robotRoot.add(hoverGlowDisc);
+
+    scene.add(robotRoot);
 
     // Keyboard WASD / Arrow Controls + Enter/E to enter selected building!
     const pressedKeys = new Set<string>();
@@ -588,8 +623,8 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
       const dt = Math.min(0.05, clock.getDelta());
       const t = clock.getElapsedTime();
 
-      // 1. Robot WASD Movement relative to current camera yaw
-      let isWalking = false;
+      // 1. Robot WASD / Click-to-Glide Movement relative to current camera yaw
+      let isGliding = false;
       moveVec.set(0, 0, 0);
       camera.getWorldDirection(forward);
       forward.y = 0;
@@ -601,32 +636,39 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
       if (pressedKeys.has('d') || pressedKeys.has('arrowright')) moveVec.add(right);
       if (pressedKeys.has('a') || pressedKeys.has('arrowleft')) moveVec.sub(right);
 
+      const steerTowards = (targetYaw: number) => {
+        let diff = targetYaw - robotRoot.rotation.y;
+        while (diff > Math.PI) diff -= Math.PI * 2;
+        while (diff < -Math.PI) diff += Math.PI * 2;
+        robotRoot.rotation.y += diff * 0.16;
+      };
+
       if (moveVec.lengthSq() > 0.001) {
-        isWalking = true;
-        moveVec.normalize().multiplyScalar(6.2 * dt);
-        robotRig.group.position.x = THREE.MathUtils.clamp(
-          robotRig.group.position.x + moveVec.x,
+        isGliding = true;
+        moveVec.normalize().multiplyScalar(5.8 * dt);
+        robotRoot.position.x = THREE.MathUtils.clamp(
+          robotRoot.position.x + moveVec.x,
           -12.4,
           12.4
         );
-        robotRig.group.position.z = THREE.MathUtils.clamp(
-          robotRig.group.position.z + moveVec.z,
+        robotRoot.position.z = THREE.MathUtils.clamp(
+          robotRoot.position.z + moveVec.z,
           -8.4,
           8.4
         );
-        robotRig.group.rotation.y = Math.atan2(moveVec.x, moveVec.z);
+        steerTowards(Math.atan2(moveVec.x, moveVec.z));
 
         controls.target.lerp(
-          new THREE.Vector3(robotRig.group.position.x, 0.6, robotRig.group.position.z),
+          new THREE.Vector3(robotRoot.position.x, 0.55, robotRoot.position.z),
           0.08
         );
 
         let nearest: BuildingSpec3D | null = null;
-        let minDist = 2.6;
+        let minDist = 2.4;
         for (const b of BUILDINGS_3D) {
           const d = Math.hypot(
-            b.x - robotRig.group.position.x,
-            b.z - robotRig.group.position.z
+            b.x - robotRoot.position.x,
+            b.z - robotRoot.position.z
           );
           if (d < minDist) {
             minDist = d;
@@ -637,33 +679,62 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
           onSelectRef.current(nearest.chapterId);
         }
       } else if (robotGoalRef.current) {
-        const dx = robotGoalRef.current.x - robotRig.group.position.x;
-        const dz = robotGoalRef.current.z - robotRig.group.position.z;
+        const dx = robotGoalRef.current.x - robotRoot.position.x;
+        const dz = robotGoalRef.current.z - robotRoot.position.z;
         const dist = Math.hypot(dx, dz);
-        if (dist > 0.14) {
-          isWalking = true;
-          const step = Math.min(dist, 6.8 * dt);
-          robotRig.group.position.x += (dx / dist) * step;
-          robotRig.group.position.z += (dz / dist) * step;
-          robotRig.group.rotation.y = Math.atan2(dx, dz);
+        if (dist > 0.12) {
+          isGliding = true;
+          const step = Math.min(dist, 6.4 * dt);
+          robotRoot.position.x += (dx / dist) * step;
+          robotRoot.position.z += (dz / dist) * step;
+          steerTowards(Math.atan2(dx, dz));
         } else {
           robotGoalRef.current = null;
         }
       }
 
-      // Expressive ceramic-capsule gliding bounce & swinging pill arms
-      if (isWalking) {
-        robotRig.group.position.y = 0.06 + Math.abs(Math.sin(t * 11)) * 0.22;
-        robotRig.group.rotation.z = Math.sin(t * 11) * 0.065;
-        robotRig.leftArm.rotation.x = Math.sin(t * 11) * 0.55;
-        robotRig.rightArm.rotation.x = -Math.sin(t * 11) * 0.55;
-      } else {
-        robotRig.group.position.y = 0.05 + Math.sin(t * 2.4) * 0.035;
-        robotRig.group.rotation.z *= 0.86;
-        robotRig.leftArm.rotation.x *= 0.85;
-        robotRig.rightArm.rotation.x *= 0.85;
-        robotRig.head.rotation.y = Math.sin(t * 0.9) * 0.14;
-      }
+      // Silky aerodynamic floating hover & forward-lean glide (NO footstep bouncing or marching!)
+      const hoverWave = Math.sin(t * 2.8);
+      const targetHoverY = (isGliding ? 0.18 : 0.145) + hoverWave * 0.032;
+      robotRig.group.position.y = THREE.MathUtils.lerp(
+        robotRig.group.position.y,
+        targetHoverY,
+        0.15
+      );
+      // Aerodynamic forward tilt while gliding, upright when hovering
+      robotRig.group.rotation.x = THREE.MathUtils.lerp(
+        robotRig.group.rotation.x,
+        isGliding ? 0.22 : 0,
+        0.12
+      );
+      robotRig.group.rotation.z = THREE.MathUtils.lerp(
+        robotRig.group.rotation.z,
+        0,
+        0.14
+      );
+      // Both arms tuck smoothly back while gliding, relax when hovering
+      const armGlideX = isGliding ? -0.28 : 0;
+      robotRig.leftArm.rotation.x = THREE.MathUtils.lerp(
+        robotRig.leftArm.rotation.x,
+        armGlideX,
+        0.12
+      );
+      robotRig.rightArm.rotation.x = THREE.MathUtils.lerp(
+        robotRig.rightArm.rotation.x,
+        armGlideX,
+        0.12
+      );
+      robotRig.head.rotation.y = THREE.MathUtils.lerp(
+        robotRig.head.rotation.y,
+        isGliding ? 0 : Math.sin(t * 0.9) * 0.16,
+        0.1
+      );
+
+      // Pulse glowing hover repulsor ring beneath the robot
+      const ringScale = (isGliding ? 1.15 : 1.0) + hoverWave * 0.07;
+      hoverRing.scale.set(ringScale, ringScale, 1);
+      hoverGlowDisc.scale.set(ringScale, ringScale, 1);
+      hoverRingMat.emissiveIntensity = isGliding ? 2.1 : 1.45 + hoverWave * 0.25;
 
       // Fade click-to-walk pulse ring
       const ringMat = destRing.material as THREE.MeshBasicMaterial;
