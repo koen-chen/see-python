@@ -1463,8 +1463,87 @@ def export_autonomous_pod(glb_path):
             group = prev_group
 
 
+def _write_colliders_from_fixtures(json_path):
+    """Extract exact 2D colliders directly from the live evaluated fixtures list."""
+    bpy.context.view_layer.update()
+    graph = bpy.context.evaluated_depsgraph_get()
+    colliders = []
+    circles = []
+    counts = {}
+
+    def add_poly(cid, world_pts):
+        if len(world_pts) < 3:
+            return
+        poly_xy = hull([(p.x, p.y) for p in world_pts])
+        if len(poly_xy) < 3:
+            return
+        # Convert Blender (x, y) -> Three.js (x, z = -y) and enforce CCW winding in (x, z)
+        pts_xz = [(p[0], -p[1]) for p in poly_xy]
+        signed_area = 0.0
+        for i in range(len(pts_xz)):
+            x1, z1 = pts_xz[i]
+            x2, z2 = pts_xz[(i + 1) % len(pts_xz)]
+            signed_area += x1 * z2 - x2 * z1
+        if signed_area < 0:
+            pts_xz.reverse()
+        compact = []
+        for p in pts_xz:
+            if not compact or math.hypot(p[0] - compact[-1][0], p[1] - compact[-1][1]) > 0.035:
+                compact.append(p)
+        if len(compact) > 2 and math.hypot(compact[0][0] - compact[-1][0], compact[0][1] - compact[-1][1]) <= 0.035:
+            compact.pop()
+        if len(compact) >= 3:
+            colliders.append({
+                "id": cid,
+                "points": [[round(x, 4), round(z, 4)] for x, z in compact],
+            })
+
+    for obj, key in fixtures:
+        if key == "Compass":
+            # Flush ground plaza compass is walkable
+            continue
+        ev = obj.evaluated_get(graph)
+        mat = ev.matrix_world
+        if isinstance(key, int):
+            world_pts = [mat @ v.co for v in ev.data.vertices]
+            add_poly(f"Building_{key:02d}", world_pts)
+            counts["building"] = counts.get("building", 0) + 1
+        elif key == "Fountain":
+            world_pts = [p for p in (mat @ v.co for v in ev.data.vertices) if p.z > 0.06]
+            add_poly("Fountain", world_pts)
+            counts["fountain"] = counts.get("fountain", 0) + 1
+        elif key in ("bench", "flowers", "shrub"):
+            world_pts = [mat @ v.co for v in ev.data.vertices]
+            add_poly(obj.name, world_pts)
+            counts[key] = counts.get(key, 0) + 1
+        elif key == "tree":
+            # Exact evaluated 2D hull of all vertices inside the hovering robot's vertical zone (z <= 0.88m)
+            all_pts = [mat @ v.co for v in ev.data.vertices]
+            low_pts = [p for p in all_pts if p.z <= 0.88]
+            add_poly(obj.name, low_pts if len(low_pts) >= 3 else all_pts)
+            counts["tree"] = counts.get("tree", 0) + 1
+        elif key == "lamp":
+            # Tight pole-base circle collider so robot glides around streetlamp posts
+            circles.append({
+                "id": obj.name,
+                "x": round(obj.location.x, 4),
+                "z": round(-obj.location.y, 4),
+                "r": 0.065,
+            })
+            counts["lamp"] = counts.get("lamp", 0) + 1
+
+    out = Path(json_path).resolve()
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(
+        json.dumps({"colliders": colliders, "circles": circles}, separators=(",", ":")),
+        encoding="utf-8",
+    )
+    print(f"Exported {len(colliders)} exact polygons + {len(circles)} pole circles ({counts}) -> {out}", flush=True)
+    return colliders, circles
+
+
 def export_building_colliders(json_path):
-    """Export exact evaluated 2D colliders for all 19 buildings, Fountain basin, and all trees in Three.js XZ coords."""
+    """Export exact evaluated 2D colliders for all buildings, benches, planters, trees, shrubs, and lamps."""
     global group
     rng.seed(2718)
     materials.clear()
@@ -1482,7 +1561,6 @@ def export_building_colliders(json_path):
     prev_group = globals().get("group")
     group = col
     try:
-        # Match build_city_and_render's exact deterministic sequence so tree positions match city_diorama.glb 1:1
         flora.seed(712)
         plan()
         terrain()
@@ -1491,65 +1569,7 @@ def export_building_colliders(json_path):
         parks()
         bpy.context.view_layer.update()
         landscape(lamps)
-        bpy.context.view_layer.update()
-        graph = bpy.context.evaluated_depsgraph_get()
-        colliders = []
-        circles = []
-        for obj, key in fixtures:
-            if isinstance(key, int) or key == "Fountain":
-                ev = obj.evaluated_get(graph)
-                mat = ev.matrix_world
-                world_pts = [mat @ v.co for v in ev.data.vertices]
-                if key == "Fountain":
-                    # Keep outer flat plaza walkable; block only the raised fountain basin & crystal (z > 0.06)
-                    world_pts = [p for p in world_pts if p.z > 0.06]
-                poly_xy = hull([(p.x, p.y) for p in world_pts])
-                # Convert Blender (x, y) -> Three.js (x, z = -y) and enforce CCW winding in (x, z)
-                pts_xz = [(p[0], -p[1]) for p in poly_xy]
-                signed_area = 0.0
-                for i in range(len(pts_xz)):
-                    x1, z1 = pts_xz[i]
-                    x2, z2 = pts_xz[(i + 1) % len(pts_xz)]
-                    signed_area += x1 * z2 - x2 * z1
-                if signed_area < 0:
-                    pts_xz.reverse()
-                compact = []
-                for p in pts_xz:
-                    if not compact or math.hypot(p[0] - compact[-1][0], p[1] - compact[-1][1]) > 0.04:
-                        compact.append(p)
-                if len(compact) > 2 and math.hypot(compact[0][0] - compact[-1][0], compact[0][1] - compact[-1][1]) <= 0.04:
-                    compact.pop()
-                colliders.append({
-                    "id": f"Building_{key:02d}" if isinstance(key, int) else key,
-                    "points": [[round(x, 4), round(z, 4)] for x, z in compact],
-                })
-            elif key == "tree":
-                ev = obj.evaluated_get(graph)
-                mat = ev.matrix_world
-                cx, cy = obj.location.x, obj.location.y
-                # Measure tree radius inside the robot's vertical zone (z <= 0.72m)
-                low_radii = []
-                for v in ev.data.vertices:
-                    p = mat @ v.co
-                    if p.z <= 0.72:
-                        low_radii.append(math.hypot(p.x - cx, p.y - cy))
-                raw_r = max(low_radii) if low_radii else 0.18
-                # Tight solid collision core around trunk, planter, and low pine boughs
-                r = max(0.14, min(0.32, raw_r * 0.78))
-                circles.append({
-                    "id": obj.name,
-                    "x": round(cx, 4),
-                    "z": round(-cy, 4),
-                    "r": round(r, 4),
-                })
-        out = Path(json_path).resolve()
-        out.parent.mkdir(parents=True, exist_ok=True)
-        out.write_text(
-            json.dumps({"colliders": colliders, "circles": circles}, separators=(",", ":")),
-            encoding="utf-8",
-        )
-        print(f"Exported {len(colliders)} building polygons + {len(circles)} tree circles -> {out}", flush=True)
-        return colliders, circles
+        return _write_colliders_from_fixtures(json_path)
     finally:
         for obj in list(col.objects):
             mesh = obj.data
@@ -1561,7 +1581,7 @@ def export_building_colliders(json_path):
             group = prev_group
 
 
-def build_city_and_render(glb_path=None, overview_png=None, closeup_png=None, include_static_pods=True):
+def build_city_and_render(glb_path=None, overview_png=None, closeup_png=None, include_static_pods=True, colliders_json_path=None):
     """Rebuild only this generator's collection. Export is opt-in."""
     global group
     rng.seed(2718)
@@ -1588,6 +1608,8 @@ def build_city_and_render(glb_path=None, overview_png=None, closeup_png=None, in
     bpy.context.view_layer.update()
     landscape(lamps)
     audit()
+    if colliders_json_path:
+        _write_colliders_from_fixtures(colliders_json_path)
     plants = [o for o,k in fixtures if k in ("tree","shrub","flowers")]
     print("Botanical meshes:",len(plants),"triangles:",
           sum(len(o.data.loop_triangles) for o in plants),flush=True)

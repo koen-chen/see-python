@@ -159,7 +159,7 @@ export function resolveRobotCollision(
   let collided = false;
   const rSq = radius * radius;
 
-  for (let iter = 0; iter < 4; iter++) {
+  for (let iter = 0; iter < 6; iter++) {
     let anyPush = false;
     for (const poly of COLLIDERS) {
       if (
@@ -295,7 +295,7 @@ function isSegmentClear(
   radius: number
 ): boolean {
   const dist = Math.hypot(x1 - x0, z1 - z0);
-  const samples = Math.max(2, Math.ceil(dist / 0.14));
+  const samples = Math.max(2, Math.ceil(dist / 0.08));
   for (let i = 1; i <= samples; i++) {
     const f = i / samples;
     if (isPointBlocked(x0 + (x1 - x0) * f, z0 + (z1 - z0) * f, radius)) {
@@ -305,8 +305,8 @@ function isSegmentClear(
   return true;
 }
 
-// Precomputed lightweight 2D A* navigation grid for click-to-glide obstacle avoidance around buildings
-const GRID_STEP = 0.35;
+// Precomputed lightweight 2D A* navigation grid for click-to-glide obstacle avoidance
+const GRID_STEP = 0.25;
 const GRID_MIN_X = -12.6;
 const GRID_MIN_Z = -8.6;
 const GRID_W = Math.floor((12.6 - GRID_MIN_X) / GRID_STEP) + 1;
@@ -322,7 +322,7 @@ for (let gz = 0; gz < GRID_H; gz++) {
       wx > ISLAND_MAX_X ||
       wz < ISLAND_MIN_Z ||
       wz > ISLAND_MAX_Z ||
-      isPointBlocked(wx, wz, ROBOT_COLLISION_RADIUS + 0.04)
+      isPointBlocked(wx, wz, ROBOT_COLLISION_RADIUS + 0.05)
     ) {
       BLOCKED_GRID[gz * GRID_W + gx] = 1;
     }
@@ -467,11 +467,15 @@ export function findCityPath(
     return top;
   };
 
-  let found = false;
+  let targetIdx = startIdx;
+  let bestHeuristic = Math.hypot(gCell[0] - sCell[0], gCell[1] - sCell[1]);
+  let reachedGoal = false;
+
   while (heap.length > 0) {
     const cur = heapPop();
     if (cur === goalIdx) {
-      found = true;
+      targetIdx = goalIdx;
+      reachedGoal = true;
       break;
     }
     if (closed[cur]) continue;
@@ -479,6 +483,11 @@ export function findCityPath(
 
     const cx = cur % GRID_W;
     const cz = (cur - cx) / GRID_W;
+    const h = Math.hypot(gCell[0] - cx, gCell[1] - cz);
+    if (h < bestHeuristic) {
+      bestHeuristic = h;
+      targetIdx = cur;
+    }
 
     for (const [dx, dz, cost] of NEIGHBORS) {
       const nx = cx + dx;
@@ -506,13 +515,10 @@ export function findCityPath(
     }
   }
 
-  if (!found) {
-    return [{ x: safeGoal.x, z: safeGoal.z }];
-  }
-
-  // Reconstruct raw grid waypoints
+  // Reconstruct raw grid waypoints (if exact goal cell is inside an unreachable tight pocket,
+  // navigate smoothly to the closest reachable unobstructed cell right next to it!)
   const rawPath: { x: number; z: number }[] = [];
-  let cur = goalIdx;
+  let cur = targetIdx;
   while (cur !== -1) {
     const cx = cur % GRID_W;
     const cz = (cur - cx) / GRID_W;
@@ -520,8 +526,10 @@ export function findCityPath(
     cur = cameFrom[cur];
   }
   rawPath.reverse();
-  rawPath[0] = { x: safeStart.x, z: safeStart.z };
-  rawPath[rawPath.length - 1] = { x: safeGoal.x, z: safeGoal.z };
+  rawPath.unshift({ x: safeStart.x, z: safeStart.z });
+  if (reachedGoal) {
+    rawPath.push({ x: safeGoal.x, z: safeGoal.z });
+  }
 
   // Line-of-sight string-pulling to turn grid steps into smooth natural trajectories
   const smooth: { x: number; z: number }[] = [];
