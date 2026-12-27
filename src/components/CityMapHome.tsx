@@ -86,11 +86,11 @@ export const CityMapHome: React.FC<CityMapHomeProps> = ({
       <aside className="hud-landmark-panel" aria-label="当前地标探索站">
         <div className="hud-landmark-panel__head">
           <div className="hud-landmark-num">
-            第 {String(selectedChapter.id).padStart(2, '0')} 站 · {selectedChapter.zone}
+            第 {String(selectedChapter.id).padStart(2, '0')} 章 · 3D 场景：{selectedChapter.zone}
           </div>
           <h2>{selectedChapter.name}</h2>
           <p className="hud-landmark-meta">
-            探索主题：{selectedChapter.conceptsSummary}
+            核心语法：{selectedChapter.conceptsSummary}
           </p>
         </div>
 
@@ -156,7 +156,7 @@ export const CityMapHome: React.FC<CityMapHomeProps> = ({
             className={stageFilter === 1 ? 'is-active' : ''}
             onClick={() => handleSelectStage(1)}
           >
-            01 市集街角
+            01 基础语法
           </button>
           <button
             type="button"
@@ -165,7 +165,7 @@ export const CityMapHome: React.FC<CityMapHomeProps> = ({
             className={stageFilter === 2 ? 'is-active' : ''}
             onClick={() => handleSelectStage(2)}
           >
-            02 沿河公交
+            02 循环与容器
           </button>
           <button
             type="button"
@@ -174,7 +174,7 @@ export const CityMapHome: React.FC<CityMapHomeProps> = ({
             className={stageFilter === 3 ? 'is-active' : ''}
             onClick={() => handleSelectStage(3)}
           >
-            03 服务单车
+            03 工程与类
           </button>
           <button
             type="button"
@@ -183,7 +183,7 @@ export const CityMapHome: React.FC<CityMapHomeProps> = ({
             className={stageFilter === 4 ? 'is-active' : ''}
             onClick={() => handleSelectStage(4)}
           >
-            04 数据总台
+            04 数据与 Agent
           </button>
           <button
             type="button"

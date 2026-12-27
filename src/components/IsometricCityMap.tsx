@@ -210,16 +210,16 @@ export const IsometricCityMap: React.FC<IsometricCityMapProps> = ({
 
           {/* District Architectural Labels on the Slab */}
           <text x="155" y="514" className="map-district-label" fill="#C24115">
-            01 市集街角
+            01 基础语法
           </text>
           <text x="415" y="458" className="map-district-label" fill="#184BB0">
-            02 沿河公交
+            02 循环与容器
           </text>
           <text x="720" y="418" className="map-district-label" fill="#06664E">
-            03 服务与单车网
+            03 工程与类
           </text>
           <text x="955" y="362" className="map-district-label" fill="#3E2FB8">
-            04 数据与总台
+            04 数据与 Agent
           </text>
         </g>
 

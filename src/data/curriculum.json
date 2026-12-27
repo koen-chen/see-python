@@ -1,39 +1,39 @@
 {
-  "generatedAt": "2026-12-27T08:29:43.943Z",
+  "generatedAt": "2026-12-27T10:24:48.798Z",
   "totalChapters": 19,
   "totalEpisodes": 95,
   "stages": [
     {
       "id": 1,
-      "name": "第一阶段 · 让市集开张",
-      "subtitle": "记录、计算、接单、判断",
+      "name": "第一阶段 · 基础语法与条件分支",
+      "subtitle": "数据类型、变量赋值、算术运算、输入输出与 if/elif/else",
       "range": "001–020",
-      "badge": "市集启蒙",
-      "goal": "能解释为什么票号 02 要保留零，数量 02 却可以参与计算"
+      "badge": "基础语法",
+      "goal": "掌握变量、基础数据类型、类型转换、字符串格式化与条件分支判断"
     },
     {
       "id": 2,
-      "name": "第二阶段 · 从单人到全城",
-      "subtitle": "重复执行，按顺序、编号或范围查找",
+      "name": "第二阶段 · 循环控制与核心容器",
+      "subtitle": "for/while 循环，以及 list、dict、tuple、set 四大内置容器",
       "range": "021–045",
-      "badge": "街道与公交",
-      "goal": "能为候车队、乘客卡和两条线路分别选择合适的数据结构"
+      "badge": "循环与容器",
+      "goal": "能为有序序列、键值查找、不可变组合与去重集合分别选用合适的数据结构"
     },
     {
       "id": 3,
-      "name": "第三阶段 · 从脚本到系统",
-      "subtitle": "复用、排错、跨天保存、隔离各站状态",
+      "name": "第三阶段 · 函数、模块、异常与面向对象",
+      "subtitle": "函数封装、模块与虚拟环境、异常处理与单元测试、文件读写、类与继承",
       "range": "046–070",
-      "badge": "窗口与车站",
-      "goal": "能模拟跨站借还，用测试证明车没有凭空增加或消失"
+      "badge": "工程与面向对象",
+      "goal": "能编写可复用模块、用单元测试防回归、持久化保存文件并用类封装状态"
     },
     {
       "id": 4,
-      "name": "第四阶段 · 从记录到行动",
-      "subtitle": "查证、分析、追问、调用工具",
+      "name": "第四阶段 · 数据库、HTTP API 与 AI Agent",
+      "subtitle": "SQLite、HTTP API、数据分析可视化、结构化输出与工具调用 Agent",
       "range": "071–095",
       "badge": "数据与 Agent",
-      "goal": "能指出回答依据哪条记录，遇到缺失数据能解释为什么答不了"
+      "goal": "能构建数据库查询、API 容错缓存、数据分析排序以及安全可控的 AI Agent"
     }
   ],
   "chapters": [
@@ -41,7 +41,7 @@
       "id": 1,
       "slug": "01-bakery",
       "stageId": 1,
-      "name": "面包店开张了",
+      "name": "变量、赋值与基础数据类型",
       "zone": "菠萝包面包店",
       "workFile": "inventory.py",
       "engine": "memory-pointer",
@@ -62,7 +62,7 @@
       "id": 2,
       "slug": "02-checkout",
       "stageId": 1,
-      "name": "收银台第一次结账",
+      "name": "算术运算、动态类型与优先级",
       "zone": "街角收银台",
       "workFile": "checkout.py",
       "engine": "expression-branch",
@@ -83,7 +83,7 @@
       "id": 3,
       "slug": "03-kiosk",
       "stageId": 1,
-      "name": "自助取餐机",
+      "name": "输入输出、类型转换与字符串格式化",
       "zone": "市集服务台",
       "workFile": "kiosk.py",
       "engine": "memory-pointer",
@@ -104,7 +104,7 @@
       "id": 4,
       "slug": "04-rules",
       "stageId": 1,
-      "name": "城市第一条规则",
+      "name": "比较运算、布尔逻辑与条件分支",
       "zone": "配送服务站",
       "workFile": "delivery_rule.py",
       "engine": "expression-branch",
@@ -125,7 +125,7 @@
       "id": 5,
       "slug": "05-streetlights",
       "stageId": 2,
-      "name": "点亮整条街",
+      "name": "for 循环、range() 与累加器",
       "zone": "沿河灯带",
       "workFile": "streetlights.py",
       "engine": "loop-stepper",
@@ -146,7 +146,7 @@
       "id": 6,
       "slug": "06-shuttle",
       "stageId": 2,
-      "name": "第一班接驳车",
+      "name": "while 循环、break 与 continue",
       "zone": "公交总站",
       "workFile": "shuttle.py",
       "engine": "loop-stepper",
@@ -167,7 +167,7 @@
       "id": 7,
       "slug": "07-boarding-list",
       "stageId": 2,
-      "name": "排队上车的人",
+      "name": "列表（list）、切片与深浅拷贝",
       "zone": "公交站台",
       "workFile": "boarding_list.py",
       "engine": "container-lab",
@@ -188,7 +188,7 @@
       "id": 8,
       "slug": "08-resident-card",
       "stageId": 2,
-      "name": "居民服务档案",
+      "name": "字典（dict）、增删改查与嵌套遍历",
       "zone": "市民中心",
       "workFile": "resident_card.py",
       "engine": "container-lab",
@@ -209,7 +209,7 @@
       "id": 9,
       "slug": "09-transfer-map",
       "stageId": 2,
-      "name": "画出城市地图",
+      "name": "元组（tuple）、集合（set）与并行解包",
       "zone": "街区地图室",
       "workFile": "transfer_map.py",
       "engine": "container-lab",
@@ -230,7 +230,7 @@
       "id": 10,
       "slug": "10-fare-function",
       "stageId": 3,
-      "name": "服务窗口共用一本手册",
+      "name": "函数定义、参数传递与作用域",
       "zone": "城市服务大厅",
       "workFile": "fare_service.py",
       "engine": "call-stack",
@@ -251,7 +251,7 @@
       "id": 11,
       "slug": "11-service-cli",
       "stageId": 3,
-      "name": "城市工具库",
+      "name": "模块导入、标准库与虚拟环境",
       "zone": "工程工作间",
       "workFile": "terminal.py",
       "engine": "call-stack",
@@ -272,7 +272,7 @@
       "id": 12,
       "slug": "12-fare-tests",
       "stageId": 3,
-      "name": "开门前的故障演习",
+      "name": "异常处理（try/except）与单元测试",
       "zone": "市政检修室",
       "workFile": "fare_checked.py",
       "engine": "call-stack",
@@ -293,7 +293,7 @@
       "id": 13,
       "slug": "13-shift-log",
       "stageId": 3,
-      "name": "让城市记住昨天",
+      "name": "文件读写、CSV 与 JSON 持久化",
       "zone": "城市档案馆",
       "workFile": "shift_log.py",
       "engine": "storage-object",
@@ -314,7 +314,7 @@
       "id": 14,
       "slug": "14-bike-stations",
       "stageId": 3,
-      "name": "给每一站自己的状态",
+      "name": "面向对象编程：类、实例与继承",
       "zone": "双站单车网",
       "workFile": "bike_network.py",
       "engine": "storage-object",
@@ -335,7 +335,7 @@
       "id": 15,
       "slug": "15-trip-ledger",
       "stageId": 4,
-      "name": "查清每一次借还",
+      "name": "SQLite 数据库与 SQL 增删查统计",
       "zone": "借还台账库",
       "workFile": "trip_ledger.py",
       "engine": "storage-object",
@@ -356,7 +356,7 @@
       "id": 16,
       "slug": "16-station-board",
       "stageId": 4,
-      "name": "接入全城站况",
+      "name": "HTTP API 请求、状态码与容错缓存",
       "zone": "全城站况牌",
       "workFile": "station_board.py",
       "engine": "api-chart",
@@ -377,7 +377,7 @@
       "id": 17,
       "slug": "17-rebalance-chart",
       "stageId": 4,
-      "name": "哪一站需要补车",
+      "name": "数据筛选、排序汇总与图表可视化",
       "zone": "调度分析室",
       "workFile": "rebalance.py",
       "engine": "api-chart",
@@ -398,7 +398,7 @@
       "id": 18,
       "slug": "18-inquiry-clerk",
       "stageId": 4,
-      "name": "听懂一句居民请求",
+      "name": "大模型结构化输出与多轮对话状态",
       "zone": "智能问询窗口",
       "workFile": "inquiry_clerk.py",
       "engine": "agent-pipeline",
@@ -419,7 +419,7 @@
       "id": 19,
       "slug": "19-city-agent",
       "stageId": 4,
-      "name": "机器人第一次独立值班",
+      "name": "AI Agent 工具调用、核验与有界循环",
       "zone": "城市服务总台",
       "workFile": "city_agent.py",
       "engine": "agent-pipeline",
@@ -445,7 +445,7 @@
       "chapterSlug": "01-bakery",
       "stageId": 1,
       "isCapstone": false,
-      "title": "一盘菠萝包，电脑要记住什么？",
+      "title": "基础数据类型（str/int/float/bool）与 print() / # 注释",
       "conceptsRaw": "数据、值、基本数据类型（`str`、`int`、`float`、`bool`）、脚本运行与注释 `#`",
       "concepts": [
         "数据",
@@ -644,7 +644,7 @@
       "chapterSlug": "01-bakery",
       "stageId": 1,
       "isCapstone": false,
-      "title": "一张写着 10 和 6 的便签，为什么需要变量？",
+      "title": "变量、赋值（=）与变量命名规则",
       "conceptsRaw": "变量、变量名（命名规则与关键字）、赋值",
       "concepts": [
         "变量",
@@ -833,7 +833,7 @@
       "chapterSlug": "01-bakery",
       "stageId": 1,
       "isCapstone": false,
-      "title": "卖掉两个面包，库存怎么还是 6？",
+      "title": "表达式求值、重新赋值与复合赋值（+= / -=）",
       "conceptsRaw": "表达式、重新赋值、复合赋值（`+=` / `-=`）、读取旧值与写回新值",
       "concepts": [
         "表达式",
@@ -1013,7 +1013,7 @@
       "chapterSlug": "01-bakery",
       "stageId": 1,
       "isCapstone": false,
-      "title": "今天降价，昨天的账会跟着变吗？",
+      "title": "即时求值机制与变量状态追踪",
       "conceptsRaw": "求值时机、保存结果、变量命名",
       "concepts": [
         "求值时机",
@@ -1194,7 +1194,7 @@
       "chapterSlug": "01-bakery",
       "stageId": 1,
       "isCapstone": true,
-      "title": "AI 算出了 60 元，为什么账还是错的？",
+      "title": "综合实战：单变量反例测试与代码逻辑验收",
       "conceptsRaw": "用反例检验程序、区分计算结果和数据含义",
       "concepts": [
         "用反例检验程序",
@@ -1404,7 +1404,7 @@
       "chapterSlug": "02-checkout",
       "stageId": 1,
       "isCapstone": false,
-      "title": "同一个 10，为什么加 6 会变成 106？",
+      "title": "整数加法（+）与字符串拼接的区别",
       "conceptsRaw": "整数加法与字符串拼接",
       "concepts": [
         "整数加法与字符串拼接"
@@ -1538,7 +1538,7 @@
           "actionLabel": "载入核心示例"
         },
         {
-          "title": "修改参数自己验证：同一个 10，为什么加 6 会变成 106？",
+          "title": "修改参数自己验证：整数加法（+）与字符串拼接的区别",
           "desc": "试着改动实验室里的数字、字符串或条件边界，再点运行，确认你理解了背后的规则。"
         },
         {
@@ -1577,7 +1577,7 @@
       "chapterSlug": "02-checkout",
       "stageId": 1,
       "isCapstone": false,
-      "title": "票号能从数字变成“已取餐”吗？",
+      "title": "动态类型、type() 检查与 TypeError 报错",
       "conceptsRaw": "动态类型、`type()` 检查与 `TypeError` 边界",
       "concepts": [
         "动态类型",
@@ -1745,7 +1745,7 @@
       "chapterSlug": "02-checkout",
       "stageId": 1,
       "isCapstone": false,
-      "title": "17 个面包，装满几袋还剩几个？",
+      "title": "整除（//）、取余（%）、乘方（**）与还原验算",
       "conceptsRaw": "整除 `//`、取余 `%`、乘方 `**` 与还原验算",
       "concepts": [
         "整除 `//`",
@@ -1915,7 +1915,7 @@
       "chapterSlug": "02-checkout",
       "stageId": 1,
       "isCapstone": false,
-      "title": "优惠券究竟减在哪儿？",
+      "title": "运算符优先级与圆括号 () 分组",
       "conceptsRaw": "运算优先级与括号 `()`",
       "concepts": [
         "运算优先级与括号 `()`"
@@ -2086,7 +2086,7 @@
       "chapterSlug": "02-checkout",
       "stageId": 1,
       "isCapstone": true,
-      "title": "这张团购单能对上吗？",
+      "title": "综合实战：组合算术运算与边界订单验收",
       "conceptsRaw": "组合算式（整除、取余、乘法）与边界订单验收",
       "concepts": [
         "组合算式（整除",
@@ -2297,7 +2297,7 @@
       "chapterSlug": "03-kiosk",
       "stageId": 1,
       "isCapstone": false,
-      "title": "键盘上敲了 2，怎么变成了 22？",
+      "title": "input() 用户输入与字符串返回值特性",
       "conceptsRaw": "`input()` 返回字符串",
       "concepts": [
         "`input()` 返回字符串"
@@ -2464,7 +2464,7 @@
       "chapterSlug": "03-kiosk",
       "stageId": 1,
       "isCapstone": false,
-      "title": "什么时候该把 02 变成 2？",
+      "title": "int() / float() 类型转换与转换时机",
       "conceptsRaw": "`int()`、`float()` 与类型转换时机",
       "concepts": [
         "`int()`",
@@ -2628,7 +2628,7 @@
       "chapterSlug": "03-kiosk",
       "stageId": 1,
       "isCapstone": false,
-      "title": "粘贴进来的站名怎么多了空格？",
+      "title": "字符串不可变性、strip()/replace() 与索引切片",
       "conceptsRaw": "`strip()`、`replace()`、字符串不可变性与常用索引切片/文本方法",
       "concepts": [
         "`strip()`",
@@ -2797,7 +2797,7 @@
       "chapterSlug": "03-kiosk",
       "stageId": 1,
       "isCapstone": false,
-      "title": "怎样让每张小票自动换内容？",
+      "title": "f-string 格式化（:.2f）、转义字符与多行字符串",
       "conceptsRaw": "f-string 与格式化（含 `:.2f`）、转义字符与多行字符串、浮点精度提示",
       "concepts": [
         "f-string 与格式化（含 `:.2f`）",
@@ -2966,7 +2966,7 @@
       "chapterSlug": "03-kiosk",
       "stageId": 1,
       "isCapstone": true,
-      "title": "一台机器能替两家店打小票吗？",
+      "title": "综合实战：输入清洗、类型转换与小票格式化",
       "conceptsRaw": "实践 · 输入、清洗、按需转换与格式化输出",
       "concepts": [
         "实践 · 输入",
@@ -3133,7 +3133,7 @@
       "chapterSlug": "04-rules",
       "stageId": 1,
       "isCapstone": false,
-      "title": "满 30 元，刚好 30 算不算？",
+      "title": "比较运算符（>、>=、==）与布尔值（True/False）",
       "conceptsRaw": "比较运算（`>`、`>=`、`==`）与布尔值（`True` / `False`）",
       "concepts": [
         "比较运算（`>`",
@@ -3294,7 +3294,7 @@
       "chapterSlug": "04-rules",
       "stageId": 1,
       "isCapstone": false,
-      "title": "要不要收配送费，谁来决定？",
+      "title": "if / else 条件分支、缩进与单行条件表达式",
       "conceptsRaw": "`if`、`else`、缩进与单行条件表达式",
       "concepts": [
         "`if`",
@@ -3455,7 +3455,7 @@
       "chapterSlug": "04-rules",
       "stageId": 1,
       "isCapstone": false,
-      "title": "优惠怎么发了两次？",
+      "title": "elif 多分支判断与条件排列顺序",
       "conceptsRaw": "`elif` 与分支顺序",
       "concepts": [
         "`elif` 与分支顺序"
@@ -3626,7 +3626,7 @@
       "chapterSlug": "04-rules",
       "stageId": 1,
       "isCapstone": false,
-      "title": "关门了，还能自取吗？",
+      "title": "逻辑运算符（and / or / not）与括号分组",
       "conceptsRaw": "逻辑运算符 `and`、`or`、`not` 与括号分组",
       "concepts": [
         "逻辑运算符 `and`",
@@ -3799,7 +3799,7 @@
       "chapterSlug": "04-rules",
       "stageId": 1,
       "isCapstone": true,
-      "title": "全城改成满 20，哪里还写着 30？",
+      "title": "综合实战：常量命名规范与三点边界测试",
       "conceptsRaw": "实践 · 常量命名约定与三点边界测试",
       "concepts": [
         "实践 · 常量命名约定与三点边界测试"
@@ -3992,7 +3992,7 @@
       "chapterSlug": "05-streetlights",
       "stageId": 2,
       "isCapstone": false,
-      "title": "一百盏灯要写一百行吗？",
+      "title": "for 循环基础与 range(stop) 序列遍历",
       "conceptsRaw": "`for` 循环与 `range()`",
       "concepts": [
         "`for` 循环与 `range()`"
@@ -4143,7 +4143,7 @@
       "chapterSlug": "05-streetlights",
       "stageId": 2,
       "isCapstone": false,
-      "title": "为什么 1 号亮了，10 号没亮？",
+      "title": "range(start, stop) 左闭右开区间规律",
       "conceptsRaw": "`range(start, stop)` 的起点与终点（左闭右开）",
       "concepts": [
         "`range(start",
@@ -4303,7 +4303,7 @@
       "chapterSlug": "05-streetlights",
       "stageId": 2,
       "isCapstone": false,
-      "title": "怎么只检查马路的一侧？",
+      "title": "range(start, stop, step) 步长控制与奇偶筛选",
       "conceptsRaw": "`range(start, stop, step)` 步长与奇偶筛选",
       "concepts": [
         "`range(start",
@@ -4464,7 +4464,7 @@
       "chapterSlug": "05-streetlights",
       "stageId": 2,
       "isCapstone": false,
-      "title": "灯都检查了，计数怎么只有 1？",
+      "title": "循环计数器与累加器的初始值位置",
       "conceptsRaw": "计数器与累加器的初始值位置",
       "concepts": [
         "计数器与累加器的初始值位置"
@@ -4623,7 +4623,7 @@
       "chapterSlug": "05-streetlights",
       "stageId": 2,
       "isCapstone": true,
-      "title": "哪条街漏了一盏灯？",
+      "title": "综合实战：嵌套循环与分组计数边界验收",
       "conceptsRaw": "综合实践 · 分组计数、奇数条街边界验收与嵌套循环",
       "concepts": [
         "综合实践 · 分组计数",
@@ -4789,7 +4789,7 @@
       "chapterSlug": "06-shuttle",
       "stageId": 2,
       "isCapstone": false,
-      "title": "还要等多少人才能发车？",
+      "title": "while 条件循环的基本结构与执行流程",
       "conceptsRaw": "`while` 条件循环",
       "concepts": [
         "`while` 条件循环"
@@ -4944,7 +4944,7 @@
       "chapterSlug": "06-shuttle",
       "stageId": 2,
       "isCapstone": false,
-      "title": "车为什么永远开不走？",
+      "title": "循环终止条件、状态更新与排查死循环",
       "conceptsRaw": "循环终止条件与状态更新（排查死循环）",
       "concepts": [
         "循环终止条件与状态更新（排查死循环）"
@@ -5099,7 +5099,7 @@
       "chapterSlug": "06-shuttle",
       "stageId": 2,
       "isCapstone": false,
-      "title": "收到发车指令，能马上停下吗？",
+      "title": "break 语句：提前跳出当前循环",
       "conceptsRaw": "`break` 提前退出当前循环",
       "concepts": [
         "`break` 提前退出当前循环"
@@ -5254,7 +5254,7 @@
       "chapterSlug": "06-shuttle",
       "stageId": 2,
       "isCapstone": false,
-      "title": "有人只问路，怎么也被算上车了？",
+      "title": "continue 语句：跳过本轮循环（对比 break）",
       "conceptsRaw": "`continue` 跳过本轮（对比 `break`）",
       "concepts": [
         "`continue` 跳过本轮（对比 `break`）"
@@ -5413,7 +5413,7 @@
       "chapterSlug": "06-shuttle",
       "stageId": 2,
       "isCapstone": true,
-      "title": "关站前，最后一班车能发出吗？",
+      "title": "综合实战：多退出条件循环与最大轮数保护",
       "conceptsRaw": "综合实践 · 循环的多种退出原因与最大轮数保护",
       "concepts": [
         "综合实践 · 循环的多种退出原因与最大轮数保护"
@@ -5586,7 +5586,7 @@
       "chapterSlug": "07-boarding-list",
       "stageId": 2,
       "isCapstone": false,
-      "title": "四个人到了，谁排第一？",
+      "title": "列表（list）基础、正负索引与空列表检查",
       "conceptsRaw": "列表、索引与负索引（及空列表检查）",
       "concepts": [
         "列表",
@@ -5746,7 +5746,7 @@
       "chapterSlug": "07-boarding-list",
       "stageId": 2,
       "isCapstone": false,
-      "title": "插队、离队和上车，名单怎么变？",
+      "title": "列表增删改排序：append/insert/pop/remove/sort",
       "conceptsRaw": "列表的 `append()`、`insert()`、`pop()` 与 `extend()`/`remove()`/`sort()`",
       "concepts": [
         "列表的 `append()`",
@@ -5903,7 +5903,7 @@
       "chapterSlug": "07-boarding-list",
       "stageId": 2,
       "isCapstone": false,
-      "title": "第一班坐三人，第二班还剩谁？",
+      "title": "列表切片 list[start:stop] 与左闭右开规则",
       "conceptsRaw": "列表切片 `list[start:stop]` 与左闭右开",
       "concepts": [
         "列表切片 `list[start:stop]` 与左闭右开"
@@ -6058,7 +6058,7 @@
       "chapterSlug": "07-boarding-list",
       "stageId": 2,
       "isCapstone": false,
-      "title": "改了草稿，原名单怎么也少一人？",
+      "title": "可变对象引用共享、浅拷贝 .copy() 与深拷贝 deepcopy()",
       "conceptsRaw": "可变对象、引用共享、浅复制 `.copy()` 与深复制 `copy.deepcopy()`",
       "concepts": [
         "可变对象",
@@ -6215,7 +6215,7 @@
       "chapterSlug": "07-boarding-list",
       "stageId": 2,
       "isCapstone": true,
-      "title": "能给每位乘客发对座号吗？",
+      "title": "综合实战：enumerate(..., start=1) 与名单快照",
       "conceptsRaw": "综合实践 · `enumerate(..., start=1)` 与名单快照",
       "concepts": [
         "综合实践 · `enumerate(...",
@@ -6373,7 +6373,7 @@
       "chapterSlug": "08-resident-card",
       "stageId": 2,
       "isCapstone": false,
-      "title": "姓名、站点、票号，哪个数是哪一项？",
+      "title": "字典（dict）结构与键值对（Key-Value）存取",
       "conceptsRaw": "字典（`dict`）与键值对",
       "concepts": [
         "字典（`dict`）与键值对"
@@ -6544,7 +6544,7 @@
       "chapterSlug": "08-resident-card",
       "stageId": 2,
       "isCapstone": false,
-      "title": "没有登记电话，程序就要停吗？",
+      "title": "成员检查 in、dict.get() 默认值与缺失键处理",
       "conceptsRaw": "成员检查 `in`、`get()` 默认值与缺失键辨析",
       "concepts": [
         "成员检查 `in`",
@@ -6708,7 +6708,7 @@
       "chapterSlug": "08-resident-card",
       "stageId": 2,
       "isCapstone": false,
-      "title": "删掉一项，为什么整张卡找不到了？",
+      "title": "字典更新 update() 与 del / pop() 删除键",
       "conceptsRaw": "字典更新（`update`）、`del` 与 `pop()` 删除键、以及 `del` 解除变量名绑定",
       "concepts": [
         "字典更新（`update`）",
@@ -6873,7 +6873,7 @@
       "chapterSlug": "08-resident-card",
       "stageId": 2,
       "isCapstone": false,
-      "title": "两位小林，怎么找到去北站的那一位？",
+      "title": "字典列表（list[dict]）与 .keys()/.values()/.items() 遍历",
       "conceptsRaw": "字典列表（`list[dict]`）、遍历筛选、字典 `.keys()`/`.values()`/`.items()` 遍历与唯一编号",
       "concepts": [
         "字典列表（`list[dict]`）",
@@ -7034,7 +7034,7 @@
       "chapterSlug": "08-resident-card",
       "stageId": 2,
       "isCapstone": true,
-      "title": "丢了一张车票，能帮忙补办吗？",
+      "title": "综合实战：按唯一键安全查询与更新字典记录",
       "conceptsRaw": "按唯一键查询与安全更新字典记录、边界用例验收",
       "concepts": [
         "按唯一键查询与安全更新字典记录",
@@ -7192,7 +7192,7 @@
       "chapterSlug": "09-transfer-map",
       "stageId": 2,
       "isCapstone": false,
-      "title": "一座车站为什么要记两个数？",
+      "title": "元组（tuple）不可变特性与位置解包",
       "conceptsRaw": "元组（`tuple`）与位置解包",
       "concepts": [
         "元组（`tuple`）与位置解包"
@@ -7347,7 +7347,7 @@
       "chapterSlug": "09-transfer-map",
       "stageId": 2,
       "isCapstone": false,
-      "title": "两辆车互换车位，怎么都到了 8 号？",
+      "title": "多重赋值（解包赋值）与无临时变量交换",
       "conceptsRaw": "多重赋值（解包赋值）与变量交换",
       "concepts": [
         "多重赋值（解包赋值）与变量交换"
@@ -7502,7 +7502,7 @@
       "chapterSlug": "09-transfer-map",
       "stageId": 2,
       "isCapstone": false,
-      "title": "哪些站名还没配上坐标？",
+      "title": "zip() 并行配对遍历与等长校验",
       "conceptsRaw": "`zip()` 并行配对与长度检查",
       "concepts": [
         "`zip()` 并行配对与长度检查"
@@ -7657,7 +7657,7 @@
       "chapterSlug": "09-transfer-map",
       "stageId": 2,
       "isCapstone": false,
-      "title": "一条线两次经过广场，算几个站？",
+      "title": "集合（set）去重统计与 add/remove/discard",
       "conceptsRaw": "集合（`set`）、去重统计与增删方法（`add`/`remove`/`discard`）",
       "concepts": [
         "集合（`set`）",
@@ -7821,7 +7821,7 @@
       "chapterSlug": "09-transfer-map",
       "stageId": 2,
       "isCapstone": true,
-      "title": "哪几站可以换乘？",
+      "title": "集合运算：交集（&）、并集（|）与差集（-）",
       "conceptsRaw": "集合的交集 `&`、并集 `|`、差集 `-` 与多场景验收",
       "concepts": [
         "集合的交集 `&`",
@@ -7984,7 +7984,7 @@
       "chapterSlug": "10-fare-function",
       "stageId": 3,
       "isCapstone": false,
-      "title": "写了查票流程，为什么没人查票？",
+      "title": "函数定义 def 与函数调用机制",
       "conceptsRaw": "函数定义 `def` 与函数调用",
       "concepts": [
         "函数定义 `def` 与函数调用"
@@ -8151,7 +8151,7 @@
       "chapterSlug": "10-fare-function",
       "stageId": 3,
       "isCapstone": false,
-      "title": "同一个窗口怎样接待不同乘客？",
+      "title": "形参、实参、默认参数、关键字参数与可变参数",
       "conceptsRaw": "形参、实参、默认参数、关键字参数与可变参数",
       "concepts": [
         "形参",
@@ -8305,7 +8305,7 @@
       "chapterSlug": "10-fare-function",
       "stageId": 3,
       "isCapstone": false,
-      "title": "屏幕显示了票价，为什么算不了两张票？",
+      "title": "return 返回值、print() 显示与 None 的区别",
       "conceptsRaw": "`return` 返回值、`print` 显示与 `None`",
       "concepts": [
         "`return` 返回值",
@@ -8461,7 +8461,7 @@
       "chapterSlug": "10-fare-function",
       "stageId": 3,
       "isCapstone": false,
-      "title": "两个窗口都叫 1 号，会拿错票吗？",
+      "title": "局部作用域（Local）与全局作用域（Global）",
       "conceptsRaw": "局部作用域与全局作用域",
       "concepts": [
         "局部作用域与全局作用域"
@@ -8624,7 +8624,7 @@
       "chapterSlug": "10-fare-function",
       "stageId": 3,
       "isCapstone": true,
-      "title": "售票机和问询台能报同一个价格吗？",
+      "title": "综合实战：函数复用、Docstring 文档与 Type Hints",
       "conceptsRaw": "函数复用、文档字符串（Docstring）、类型提示（Type Hints）与运行时类型边界",
       "concepts": [
         "函数复用",
@@ -8791,7 +8791,7 @@
       "chapterSlug": "11-service-cli",
       "stageId": 3,
       "isCapstone": false,
-      "title": "每个站都复制一遍代码，涨价怎么办？",
+      "title": "模块拆分与 import / from ... import 导入",
       "conceptsRaw": "模块与 `import`",
       "concepts": [
         "模块与 `import`"
@@ -8905,7 +8905,7 @@
           "actionLabel": "载入核心示例"
         },
         {
-          "title": "修改参数自己验证：每个站都复制一遍代码，涨价怎么办？",
+          "title": "修改参数自己验证：模块拆分与 import / from ... import 导入",
           "desc": "试着改动实验室里的数字、字符串或条件边界，再点运行，确认你理解了背后的规则。"
         },
         {
@@ -8944,7 +8944,7 @@
       "chapterSlug": "11-service-cli",
       "stageId": 3,
       "isCapstone": false,
-      "title": "借用票价函数，怎么先弹出买票问题？",
+      "title": "导入副作用与主入口 if __name__ == \"__main__\":",
       "conceptsRaw": "导入副作用与主入口 `if __name__ == \"__main__\":`",
       "concepts": [
         "导入副作用与主入口 `if __name__ == \"__main__\":`"
@@ -9072,7 +9072,7 @@
           "actionLabel": "载入核心示例"
         },
         {
-          "title": "修改参数自己验证：借用票价函数，怎么先弹出买票问题？",
+          "title": "修改参数自己验证：导入副作用与主入口 if __name__ == \"__main__\":",
           "desc": "试着改动实验室里的数字、字符串或条件边界，再点运行，确认你理解了背后的规则。"
         },
         {
@@ -9117,7 +9117,7 @@
       "chapterSlug": "11-service-cli",
       "stageId": 3,
       "isCapstone": false,
-      "title": "最后一班车跨过零点，要等多久？",
+      "title": "标准库 datetime 与 timedelta 跨零点时间计算",
       "conceptsRaw": "标准库 `datetime` 与 `timedelta`",
       "concepts": [
         "标准库 `datetime` 与 `timedelta`"
@@ -9288,7 +9288,7 @@
       "chapterSlug": "11-service-cli",
       "stageId": 3,
       "isCapstone": false,
-      "title": "两间工作室要用不同版本，怎么办？",
+      "title": "venv 虚拟环境隔离与 Python 解释器选择",
       "conceptsRaw": "`venv` 虚拟环境与解释器选择",
       "concepts": [
         "`venv` 虚拟环境与解释器选择"
@@ -9453,7 +9453,7 @@
       "chapterSlug": "11-service-cli",
       "stageId": 3,
       "isCapstone": true,
-      "title": "新窗口怎样带走整套工具？",
+      "title": "综合实战：pip 包管理与 requirements.txt 依赖清单",
       "conceptsRaw": "实践 · `pip` 与依赖清单（`requirements.txt`）",
       "concepts": [
         "实践 · `pip` 与依赖清单（`requirements.txt`）"
@@ -9619,7 +9619,7 @@
       "chapterSlug": "12-fare-tests",
       "stageId": 3,
       "isCapstone": false,
-      "title": "报错那么长，先读哪一行？",
+      "title": "读懂 Traceback 异常回溯栈与常见异常类型",
       "conceptsRaw": "Traceback（异常回溯）与异常类型",
       "concepts": [
         "Traceback（异常回溯）与异常类型"
@@ -9778,7 +9778,7 @@
       "chapterSlug": "12-fare-tests",
       "stageId": 3,
       "isCapstone": false,
-      "title": "输入错了，怎么给居民再来一次？",
+      "title": "try / except / else / finally 与捕获具体异常",
       "conceptsRaw": "`try` / `except` / `else` / `finally` 与捕获具体异常",
       "concepts": [
         "`try` / `except` / `else` / `finally` 与捕获具体异常"
@@ -9937,7 +9937,7 @@
       "chapterSlug": "12-fare-tests",
       "stageId": 3,
       "isCapstone": false,
-      "title": "负里程也能买票吗？",
+      "title": "主动抛出异常 raise 与函数参数校验",
       "conceptsRaw": "`raise` 与参数校验",
       "concepts": [
         "`raise` 与参数校验"
@@ -10096,7 +10096,7 @@
       "chapterSlug": "12-fare-tests",
       "stageId": 3,
       "isCapstone": false,
-      "title": "代码没报错，怎么知道改对了？",
+      "title": "assert 断言与边界用例验证",
       "conceptsRaw": "断言（`assert`）与边界用例",
       "concepts": [
         "断言（`assert`）与边界用例"
@@ -10255,7 +10255,7 @@
       "chapterSlug": "12-fare-tests",
       "stageId": 3,
       "isCapstone": true,
-      "title": "AI 修好一个错误，会带来另一个吗？",
+      "title": "综合实战：unittest 单元测试与回归检查",
       "conceptsRaw": "实践 · `unittest` 单元测试与回归检查",
       "concepts": [
         "实践 · `unittest` 单元测试与回归检查"
@@ -10411,7 +10411,7 @@
       "chapterSlug": "13-shift-log",
       "stageId": 3,
       "isCapstone": false,
-      "title": "关掉程序，库存为什么没了？",
+      "title": "内存 vs 文件持久化与 pathlib.Path 路径对象",
       "conceptsRaw": "内存与文件、`Path` 路径对象",
       "concepts": [
         "内存与文件",
@@ -10563,7 +10563,7 @@
       "chapterSlug": "13-shift-log",
       "stageId": 3,
       "isCapstone": false,
-      "title": "昨天的留言怎么被今天覆盖了？",
+      "title": "with open 上下文管理、UTF-8 编码与 r/w/a 模式",
       "conceptsRaw": "`with open`、编码与读写模式（`w`、`a`、`r`）",
       "concepts": [
         "`with open`",
@@ -10717,7 +10717,7 @@
       "chapterSlug": "13-shift-log",
       "stageId": 3,
       "isCapstone": false,
-      "title": "为什么一列销量相加会变成 106？",
+      "title": "csv.DictReader 读取表格与字段类型转换",
       "conceptsRaw": "`csv.DictReader` 与字段类型转换",
       "concepts": [
         "`csv.DictReader` 与字段类型转换"
@@ -10872,7 +10872,7 @@
       "chapterSlug": "13-shift-log",
       "stageId": 3,
       "isCapstone": false,
-      "title": "怎么保存整张居民服务卡？",
+      "title": "JSON 序列化（json.dump）与反序列化（json.load）",
       "conceptsRaw": "JSON 序列化与反序列化",
       "concepts": [
         "JSON 序列化与反序列化"
@@ -11027,7 +11027,7 @@
       "chapterSlug": "13-shift-log",
       "stageId": 3,
       "isCapstone": true,
-      "title": "明天开门，能从四个面包接着卖吗？",
+      "title": "综合实战：文件状态恢复与损坏/缺失异常处理",
       "conceptsRaw": "实践 · 文件恢复与异常处理",
       "concepts": [
         "实践 · 文件恢复与异常处理"
@@ -11187,7 +11187,7 @@
       "chapterSlug": "14-bike-stations",
       "stageId": 3,
       "isCapstone": false,
-      "title": "两座车站，为什么只画一张设计图？",
+      "title": "面向对象基础：类（class）与实例（Instance）",
       "conceptsRaw": "类与实例",
       "concepts": [
         "类与实例"
@@ -11338,7 +11338,7 @@
       "chapterSlug": "14-bike-stations",
       "stageId": 3,
       "isCapstone": false,
-      "title": "每座车站从几辆车开始？",
+      "title": "构造方法 __init__ 与实例属性初始化",
       "conceptsRaw": "`__init__` 与实例属性",
       "concepts": [
         "`__init__` 与实例属性"
@@ -11489,7 +11489,7 @@
       "chapterSlug": "14-bike-stations",
       "stageId": 3,
       "isCapstone": false,
-      "title": "同一句借车，究竟扣哪一站？",
+      "title": "实例方法与 self 绑定机制",
       "conceptsRaw": "实例方法与 `self`",
       "concepts": [
         "实例方法与 `self`"
@@ -11644,7 +11644,7 @@
       "chapterSlug": "14-bike-stations",
       "stageId": 3,
       "isCapstone": false,
-      "title": "两站怎么共用了一本维修簿？",
+      "title": "类属性 vs 实例属性与类的继承（Inheritance）",
       "conceptsRaw": "类属性、实例属性与类继承",
       "concepts": [
         "类属性",
@@ -11804,7 +11804,7 @@
       "chapterSlug": "14-bike-stations",
       "stageId": 3,
       "isCapstone": true,
-      "title": "从南站骑到北站，车会凭空多一辆吗？",
+      "title": "综合实战：对象组合与跨对象状态守恒核验",
       "conceptsRaw": "对象组合与状态核验",
       "concepts": [
         "对象组合与状态核验"
@@ -11961,7 +11961,7 @@
       "chapterSlug": "15-trip-ledger",
       "stageId": 4,
       "isCapstone": false,
-      "title": "过去一千次借还，哪一条是我要的？",
+      "title": "sqlite3 数据库连接、建表（CREATE TABLE）与主键",
       "conceptsRaw": "`sqlite3`、数据表与主键",
       "concepts": [
         "`sqlite3`",
@@ -12113,7 +12113,7 @@
       "chapterSlug": "15-trip-ledger",
       "stageId": 4,
       "isCapstone": false,
-      "title": "记录写进去了，重开怎么又没了？",
+      "title": "INSERT 插入数据、事务提交（commit）与回滚（rollback）",
       "conceptsRaw": "`INSERT`、事务提交（`commit`）与回滚（`rollback`）",
       "concepts": [
         "`INSERT`",
@@ -12266,7 +12266,7 @@
       "chapterSlug": "15-trip-ledger",
       "stageId": 4,
       "isCapstone": false,
-      "title": "只查北站，怎么不用翻全城账本？",
+      "title": "SELECT / WHERE 条件查询与防注入参数绑定",
       "conceptsRaw": "`SELECT`、`WHERE` 与参数绑定",
       "concepts": [
         "`SELECT`",
@@ -12418,7 +12418,7 @@
       "chapterSlug": "15-trip-ledger",
       "stageId": 4,
       "isCapstone": false,
-      "title": "哪座车站借得最多？",
+      "title": "SQL 分组聚合统计：GROUP BY 与 COUNT",
       "conceptsRaw": "`GROUP BY` 与 `COUNT`",
       "concepts": [
         "`GROUP BY` 与 `COUNT`"
@@ -12569,7 +12569,7 @@
       "chapterSlug": "15-trip-ledger",
       "stageId": 4,
       "isCapstone": true,
-      "title": "同一张回执扫了两遍怎么办？",
+      "title": "综合实战：UNIQUE 唯一约束与防重复入账处理",
       "conceptsRaw": "唯一约束（`UNIQUE`）与重复入账处理",
       "concepts": [
         "唯一约束（`UNIQUE`）与重复入账处理"
@@ -12726,7 +12726,7 @@
       "chapterSlug": "16-station-board",
       "stageId": 4,
       "isCapstone": false,
-      "title": "窗口发出问题，谁来回答？",
+      "title": "HTTP API 请求（Request）与响应（Response）模型",
       "conceptsRaw": "API 请求与响应",
       "concepts": [
         "API 请求与响应"
@@ -12885,7 +12885,7 @@
       "chapterSlug": "16-station-board",
       "stageId": 4,
       "isCapstone": false,
-      "title": "网页说成功，就一定有车吗？",
+      "title": "HTTP 状态码（200/404/500）与业务状态字段区分",
       "conceptsRaw": "HTTP 状态码与业务状态",
       "concepts": [
         "HTTP 状态码与业务状态"
@@ -13040,7 +13040,7 @@
       "chapterSlug": "16-station-board",
       "stageId": 4,
       "isCapstone": false,
-      "title": "数字藏在回信的哪一层？",
+      "title": "解析响应 JSON 与深层嵌套字典取值",
       "conceptsRaw": "响应 JSON 与嵌套取值",
       "concepts": [
         "响应 JSON 与嵌套取值"
@@ -13196,7 +13196,7 @@
       "chapterSlug": "16-station-board",
       "stageId": 4,
       "isCapstone": false,
-      "title": "联系不上车站，就显示零辆吗？",
+      "title": "TimeoutError 超时异常处理与带时间戳缓存兜底",
       "conceptsRaw": "超时异常（`TimeoutError`）与带时间戳缓存",
       "concepts": [
         "超时异常（`TimeoutError`）与带时间戳缓存"
@@ -13351,7 +13351,7 @@
       "chapterSlug": "16-station-board",
       "stageId": 4,
       "isCapstone": true,
-      "title": "AI 写的站况牌，敢直接挂出来吗？",
+      "title": "综合实战：API 接口契约检查与异常状态验收",
       "conceptsRaw": "接口契约检查与异常状态验收",
       "concepts": [
         "接口契约检查与异常状态验收"
@@ -13512,7 +13512,7 @@
       "chapterSlug": "17-rebalance-chart",
       "stageId": 4,
       "isCapstone": false,
-      "title": "一整周记录，先挑哪几条？",
+      "title": "列表推导式（List Comprehension）与半开区间筛选",
       "conceptsRaw": "列表推导式与半开区间筛选",
       "concepts": [
         "列表推导式与半开区间筛选"
@@ -13663,7 +13663,7 @@
       "chapterSlug": "17-rebalance-chart",
       "stageId": 4,
       "isCapstone": false,
-      "title": "怎么让最缺车的站排在前面？",
+      "title": "sorted() 排序与 key 排序键函数",
       "conceptsRaw": "`sorted` 与 `key` 排序键",
       "concepts": [
         "`sorted` 与 `key` 排序键"
@@ -13810,7 +13810,7 @@
       "chapterSlug": "17-rebalance-chart",
       "stageId": 4,
       "isCapstone": false,
-      "title": "平均有车，为什么每天早上还是借不到？",
+      "title": "statistics.mean 均值陷阱与分时段汇总分析",
       "conceptsRaw": "`statistics.mean` 与分时汇总",
       "concepts": [
         "`statistics.mean` 与分时汇总"
@@ -13957,7 +13957,7 @@
       "chapterSlug": "17-rebalance-chart",
       "stageId": 4,
       "isCapstone": false,
-      "title": "一张图怎么让人看出哪儿缺车？",
+      "title": "数据可视化：Matplotlib 柱状图对齐、零基线与单位标注",
       "conceptsRaw": "柱状图的站名对齐、零基线与单位标注（及 Matplotlib 绘图要点）",
       "concepts": [
         "柱状图的站名对齐",
@@ -14115,7 +14115,7 @@
       "chapterSlug": "17-rebalance-chart",
       "stageId": 4,
       "isCapstone": true,
-      "title": "补给车只有一辆，先去哪一站？",
+      "title": "综合实战：多指标排序与公开决策规则验收",
       "conceptsRaw": "实践 · 数据排序与公开决策规则（缺失范围与并列说明）",
       "concepts": [
         "实践 · 数据排序与公开决策规则（缺失范围与并列说明）"
@@ -14268,7 +14268,7 @@
       "chapterSlug": "18-inquiry-clerk",
       "stageId": 4,
       "isCapstone": false,
-      "title": "“北站还有车吗”到底要查什么？",
+      "title": "意图识别（intent）、槽位参数与任务单字典结构",
       "conceptsRaw": "意图（`intent`）、参数与任务单字典结构",
       "concepts": [
         "意图（`intent`）",
@@ -14416,7 +14416,7 @@
       "chapterSlug": "18-inquiry-clerk",
       "stageId": 4,
       "isCapstone": false,
-      "title": "换一种说法，程序还能认出来吗？",
+      "title": "大模型输入输出契约与 Few-Shot 示例约束",
       "conceptsRaw": "模型输入、输出约定与示例约束",
       "concepts": [
         "模型输入",
@@ -14560,7 +14560,7 @@
       "chapterSlug": "18-inquiry-clerk",
       "stageId": 4,
       "isCapstone": false,
-      "title": "回答像字典，就能直接拿来用吗？",
+      "title": "结构化输出、JSON 解析与必需字段严格校验",
       "conceptsRaw": "结构化输出、JSON 解析与字段校验",
       "concepts": [
         "结构化输出",
@@ -14708,7 +14708,7 @@
       "chapterSlug": "18-inquiry-clerk",
       "stageId": 4,
       "isCapstone": false,
-      "title": "只说“附近”，机器人该猜哪一站？",
+      "title": "多轮对话状态（state）维护与缺失信息追问补全",
       "conceptsRaw": "对话状态（`state`）与多轮信息补全",
       "concepts": [
         "对话状态（`state`）与多轮信息补全"
@@ -14859,7 +14859,7 @@
       "chapterSlug": "18-inquiry-clerk",
       "stageId": 4,
       "isCapstone": true,
-      "title": "十种问法，机器人真听懂了几种？",
+      "title": "综合实战：人工标注评测集与意图分类准确率评估",
       "conceptsRaw": "实践 · 人工标注样例集与分类评估",
       "concepts": [
         "实践 · 人工标注样例集与分类评估"
@@ -15012,7 +15012,7 @@
       "chapterSlug": "19-city-agent",
       "stageId": 4,
       "isCapstone": false,
-      "title": "居民问的是车站，为什么查到面包库存？",
+      "title": "Agent 工具注册表（Registry）、用途描述与参数约定",
       "conceptsRaw": "工具注册表、用途描述与参数约定",
       "concepts": [
         "工具注册表",
@@ -15160,7 +15160,7 @@
       "chapterSlug": "19-city-agent",
       "stageId": 4,
       "isCapstone": false,
-      "title": "模型说要调用工具，谁真的去执行？",
+      "title": "候选动作解析、只读白名单校验与受控分派执行",
       "conceptsRaw": "候选动作、只读白名单与受控分派",
       "concepts": [
         "候选动作",
@@ -15312,7 +15312,7 @@
       "chapterSlug": "19-city-agent",
       "stageId": 4,
       "isCapstone": false,
-      "title": "怎么证明回答里的 4 辆车是真的？",
+      "title": "工具返回值核验、数据溯源与冲突回退模板",
       "conceptsRaw": "工具回信核验、字段溯源与冲突回退模板",
       "concepts": [
         "工具回信核验",
@@ -15464,7 +15464,7 @@
       "chapterSlug": "19-city-agent",
       "stageId": 4,
       "isCapstone": false,
-      "title": "查不到结果，会一直问下去吗？",
+      "title": "Agent 有界执行循环（MAX_STEPS）与安全停止条件",
       "conceptsRaw": "有界循环（`MAX_STEPS`）与停止条件",
       "concepts": [
         "有界循环（`MAX_STEPS`）与停止条件"
@@ -15607,7 +15607,7 @@
       "chapterSlug": "19-city-agent",
       "stageId": 4,
       "isCapstone": true,
-      "title": "去面包店取货，机器人能查到附近有没有车吗？",
+      "title": "综合实战：城市服务 AI Agent 端到端全链路验收",
       "conceptsRaw": "实践 · 城市服务 Agent 端到端验收",
       "concepts": [
         "实践 · 城市服务 Agent 端到端验收"

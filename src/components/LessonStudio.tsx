@@ -272,8 +272,8 @@ print("剩余货值:", price * stock)`);
       {/* Top Sub-HUD Bar: Single Compact Row — Landmark, Episodes, 3D Board Mode & Actions */}
       <div className="lesson-subbar">
         <div className="lesson-subbar__group">
-          <span className="lesson-subbar__place">
-            {String(chapter.id).padStart(2, '0')} · {chapter.zone}
+          <span className="lesson-subbar__place" title={`${chapter.name}（场景：${chapter.zone}）`}>
+            第 {String(chapter.id).padStart(2, '0')} 章 · {chapter.name}
           </span>
           <nav className="segmented-control hud-glass-dock" aria-label="本站剧集切换">
             {chapterEpisodes.map((ep) => (
