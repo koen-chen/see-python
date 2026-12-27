@@ -4,6 +4,7 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js';
 import type { Chapter } from '../types';
+import cityTrafficPaths from '../data/cityTrafficPaths.json';
 import {
   createCloudMesh,
   createRobotRig,
@@ -78,6 +79,7 @@ const STAGE_CAMERA_TARGETS: Record<
 };
 
 let cachedCityGltfPromise: Promise<THREE.Group | null> | null = null;
+let cachedPodGltfPromise: Promise<THREE.Group | null> | null = null;
 
 function loadBlenderCityTemplate(): Promise<THREE.Group | null> {
   if (!cachedCityGltfPromise) {
@@ -101,6 +103,21 @@ function loadBlenderCityTemplate(): Promise<THREE.Group | null> {
     });
   }
   return cachedCityGltfPromise;
+}
+
+function loadAutonomousPodTemplate(): Promise<THREE.Group | null> {
+  if (!cachedPodGltfPromise) {
+    cachedPodGltfPromise = new Promise((resolve) => {
+      const loader = new GLTFLoader();
+      loader.load(
+        './models/autonomous_pod.glb',
+        (gltf) => resolve(gltf.scene),
+        undefined,
+        () => resolve(null)
+      );
+    });
+  }
+  return cachedPodGltfPromise;
 }
 
 export const CityWorld3D: React.FC<CityWorld3DProps> = ({
@@ -359,6 +376,62 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
       setCityLoaded(true);
     });
 
+    // Dynamic Autonomous Pod Fleet cruising smoothly along the exact V7 curved road loop & river bridge!
+    const trafficCurve = new THREE.CatmullRomCurve3(
+      cityTrafficPaths.grandLoop.points.map(
+        ([x, z]) => new THREE.Vector3(x, cityTrafficPaths.asphaltY, z)
+      ),
+      true,
+      'centripetal'
+    );
+    const trafficSpeedU = 2.45 / cityTrafficPaths.grandLoop.length; // ~2.45 m/s calm city cruising
+    const trafficPods: {
+      root: THREE.Group;
+      phase: number;
+      underglowMat: THREE.MeshBasicMaterial;
+    }[] = [];
+    const trafficGroup = new THREE.Group();
+    scene.add(trafficGroup);
+
+    void loadAutonomousPodTemplate().then((podTemplate) => {
+      if (disposed || !podTemplate) return;
+      const initialPhases = [0.025, 0.358, 0.692];
+      for (const phase of initialPhases) {
+        const podRoot = new THREE.Group();
+        const podMesh = podTemplate.clone(true);
+        podMesh.traverse((obj) => {
+          if ((obj as THREE.Mesh).isMesh) {
+            obj.castShadow = true;
+            obj.receiveShadow = true;
+          }
+        });
+        podRoot.add(podMesh);
+
+        // Subtle cyan under-chassis light pool on the asphalt
+        const underglowMat = new THREE.MeshBasicMaterial({
+          color: 0x2be8d8,
+          transparent: true,
+          opacity: themeRef.current === 'night' ? 0.45 : 0.18,
+          depthWrite: false,
+        });
+        const underglow = new THREE.Mesh(
+          new THREE.PlaneGeometry(0.32, 0.84),
+          underglowMat
+        );
+        underglow.rotation.x = -Math.PI / 2;
+        underglow.position.y = 0.008;
+        podRoot.add(underglow);
+
+        const initPos = trafficCurve.getPointAt(phase);
+        const initAhead = trafficCurve.getPointAt((phase + 0.004) % 1);
+        podRoot.position.copy(initPos);
+        podRoot.lookAt(initAhead);
+
+        trafficGroup.add(podRoot);
+        trafficPods.push({ root: podRoot, phase, underglowMat });
+      }
+    });
+
     const rebuildOverlays = () => {
       while (overlaysGroup.children.length) {
         overlaysGroup.remove(overlaysGroup.children[0]);
@@ -464,6 +537,9 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
       );
       for (const cl of clouds) {
         cl.mesh.visible = !isNight;
+      }
+      for (const tp of trafficPods) {
+        tp.underglowMat.opacity = isNight ? 0.45 : 0.18;
       }
     };
     applyThemeRef.current = applyTheme;
@@ -617,6 +693,8 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
     const moveVec = new THREE.Vector3();
     const forward = new THREE.Vector3();
     const right = new THREE.Vector3();
+    const podPos = new THREE.Vector3();
+    const podAhead = new THREE.Vector3();
 
     const animate = () => {
       animId = window.requestAnimationFrame(animate);
@@ -751,6 +829,15 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
       }
       for (const gem of masteryGems) {
         gem.rotation.y = t * 1.4;
+      }
+
+      // Cruise autonomous capsule pods smoothly along the exact V7 curved road loop & river bridge
+      for (const tp of trafficPods) {
+        const u = (tp.phase + t * trafficSpeedU) % 1;
+        trafficCurve.getPointAt(u, podPos);
+        trafficCurve.getPointAt((u + 0.004) % 1, podAhead);
+        tp.root.position.copy(podPos);
+        tp.root.lookAt(podAhead);
       }
 
       // Drift 3D clouds gently

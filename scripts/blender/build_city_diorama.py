@@ -2,6 +2,7 @@
 
 Geometry is batched in local coordinates per landmark. Z=0 is park grade.
 """
+import json
 import math
 import random
 from math import sin, cos, pi
@@ -323,7 +324,7 @@ def strip(a,b,c,d,z,base,color):
     loft([[(x,y,h) for x,y in pts] for h in (base,z)],color)
 
 
-def streets():
+def streets(include_static_pods=True):
     paths = []
     for k,route in enumerate(routes):
         nodes = list(map(Vector,route))
@@ -398,9 +399,10 @@ def streets():
             box(x,BOULEVARD+i*.112,.029,.43,.065,.006,TRIM)
     geo.finish("Quays • winding roads and paving",bevel=0)
     crossing()
-    pod(river(BOULEVARD),BOULEVARD+.22)
-    pod(6.33,BOULEVARD-.22)
-    geo.finish("Autonomous pods",bevel=.001)
+    if include_static_pods:
+        pod(river(BOULEVARD),BOULEVARD+.21)
+        pod(6.33,BOULEVARD-.21)
+        geo.finish("Autonomous pods",bevel=.001)
     return lamp_sites
 
 
@@ -436,18 +438,48 @@ def lamp(x,y):
     cyl(x+.214,y,1.088,.052,.027,HONEY)
 
 
-def pod(x,y):
-    for z,w,d,h,c,top in [(.079,.907,.328,.073,INK,1),(.119,1.026,.379,.037,LED,1),
-                          (.188,1.141,.412,.127,WHITE,1),(.314,1.125,.408,.171,GLASS,.84),
-                          (.418,.959,.351,.075,WHITE,.814)]:
-        shell(x,y,z,w,d,h,c,.995,top)
-    shell(x,y,.458,.547,.202,.019,SKY,.96)
+def pod(x,y,forward_neg_y=False):
+    """Sleek human-scale autonomous capsule pod (~0.90m long x 0.32m wide x 0.41m tall).
+
+    When forward_neg_y=True, length runs along Y with front at -Y (Three.js +Z after Y-up export)
+    and tires rest flush at Z=0.000.
+    """
+    z0 = -.021 if forward_neg_y else 0.0
+    layers = [
+        (.074, .735, .254, .064, INK, 1.0),
+        (.109, .825, .292, .032, LED, 1.0),
+        (.169, .902, .314, .112, WHITE, 1.0),
+        (.278, .886, .308, .152, GLASS, .84),
+        (.368, .754, .266, .064, WHITE, .82),
+    ]
+    for z,length,width,h,c,top in layers:
+        w,d = (width,length) if forward_neg_y else (length,width)
+        shell(x,y,z+z0,w,d,h,c,.995,top)
+    w_roof,d_roof = (.154,.435) if forward_neg_y else (.435,.154)
+    shell(x,y,.402+z0,w_roof,d_roof,.016,SKY,.96)
     for side in (-1,1):
-        box(x+side*.557,y,.21,.021,.139,.032,HONEY if side<0 else LIT)
-        for dx in (-.322,.322):
-            rod((x+dx,y+.164*side,.092),(x+dx,y+.207*side,.092),.071,INK,20)
-            rod((x+dx,y+.21*side,.092),(x+dx,y+.214*side,.092),.043,METAL,20)
-            hoop(x+dx,y+.215*side,.092,.032,.007,LED,vertical=True)
+        # Headlight (HONEY) at front (-Y or -X), taillight (LIT) at rear (+Y or +X)
+        if forward_neg_y:
+            box(x,y+side*.442,.186+z0,.118,.018,.028,HONEY if side<0 else LIT)
+            for dy in (-.255,.255):
+                rod((x+.122*side,y+dy,.083+z0),(x+.156*side,y+dy,.083+z0),.062,INK,20)
+                rod((x+.158*side,y+dy,.083+z0),(x+.161*side,y+dy,.083+z0),.037,METAL,20)
+                rot = Quaternion((0,1,0),pi/2)
+                rows = []
+                for j in range(33):
+                    a = j*TAU/32
+                    rows.append([
+                        Vector((x+.162*side,y+dy,.083+z0))
+                        + rot @ Vector(((.027+.006*cos(b))*cos(a),(.027+.006*cos(b))*sin(a),-.006*sin(b)))
+                        for b in [i*TAU/8 for i in range(8)]
+                    ])
+                loft(rows,LED,True,False)
+        else:
+            box(x+side*.442,y,.186+z0,.018,.118,.028,HONEY if side<0 else LIT)
+            for dx in (-.255,.255):
+                rod((x+dx,y+.122*side,.083+z0),(x+dx,y+.156*side,.083+z0),.062,INK,20)
+                rod((x+dx,y+.158*side,.083+z0),(x+dx,y+.161*side,.083+z0),.037,METAL,20)
+                hoop(x+dx,y+.162*side,.083+z0,.027,.006,LED,vertical=True)
 
 
 def bench(x,y):
@@ -1206,7 +1238,209 @@ def preview(overview,closeup):
         bpy.data.lights.remove(softbox)
 
 
-def build_city_and_render(glb_path=None, overview_png=None, closeup_png=None):
+def _road_splines():
+    """Return the exact sampled centerlines used by streets()."""
+    paths = []
+    for k,route in enumerate(routes):
+        nodes = list(map(Vector,route))
+        previous = nodes[1].copy() if k in (1,2) else None
+        if previous is not None:
+            previous.x = 2*nodes[0].x-nodes[1].x
+            previous.y = nodes[1].y
+        paths.append(spline(nodes,previous))
+    return paths
+
+
+def _slice_path(pts, start_pt, end_pt):
+    s = Vector(start_pt)
+    e = Vector(end_pt)
+    i0 = min(range(len(pts)), key=lambda i: (pts[i]-s).length)
+    i1 = min(range(len(pts)), key=lambda i: (pts[i]-e).length)
+    if i0 <= i1:
+        return [p.copy() for p in pts[i0:i1+1]]
+    return [p.copy() for p in reversed(pts[i1:i0+1])]
+
+
+def _offset_right(pts, offset):
+    out = []
+    n = len(pts)
+    for i,p in enumerate(pts):
+        t = (pts[min(i+1,n-1)] - pts[max(0,i-1)]).normalized()
+        right = Vector((t.y, -t.x))
+        out.append(p + right * offset)
+    return out
+
+
+def _trim_ends(pts, trim_start, trim_end):
+    # Trim specified arc length from start and end of polyline
+    def trim_front(seq, dist):
+        if dist <= 0 or len(seq) < 2:
+            return seq
+        acc = 0.0
+        for i in range(len(seq)-1):
+            seg = (seq[i+1]-seq[i]).length
+            if acc + seg >= dist:
+                f = (dist - acc) / max(seg, 1e-6)
+                return [seq[i].lerp(seq[i+1], f)] + seq[i+1:]
+            acc += seg
+        return [seq[-1]]
+    res = trim_front(pts, trim_start)
+    res = list(reversed(trim_front(list(reversed(res)), trim_end)))
+    return res
+
+
+def _resample_closed(pts, step=0.28):
+    # Uniform arc-length resampling along a closed 2D polyline
+    n = len(pts)
+    cum = [0.0]
+    for i in range(n):
+        cum.append(cum[-1] + (pts[(i+1)%n] - pts[i]).length)
+    total = cum[-1]
+    count = max(32, int(round(total / step)))
+    out = []
+    j = 0
+    for k in range(count):
+        target = (k / count) * total
+        while j < n - 1 and cum[j+1] < target:
+            j += 1
+        seg = max(cum[j+1] - cum[j], 1e-6)
+        f = (target - cum[j]) / seg
+        out.append(pts[j].lerp(pts[(j+1)%n], f))
+    return out, total
+
+
+def export_traffic_paths(json_path):
+    """Export mathematically exact right-hand-lane closed road loop(s) in Three.js XZ coords."""
+    plan()
+    paths = _road_splines()
+    south_pts, west_pts, east_pts = paths[0], paths[1], paths[2]
+    lane = 0.21  # Right-hand lane center inside 0.44m half-width road
+
+    # Grand Cross-River City Loop:
+    # 1. South Westbound across river bridge: south[3] -> south[0]
+    # 2. West Loop: west[0] -> west[-1] (south[1])
+    # 3. South Eastbound across river bridge: south[1] -> south[5]
+    # 4. East Loop: east[0] -> east[-1] (south[3])
+    s_west = _offset_right(_slice_path(south_pts, routes[0][3], routes[0][0]), lane)
+    w_loop = _offset_right([p.copy() for p in west_pts], lane)
+    s_east = _offset_right(_slice_path(south_pts, routes[0][1], routes[0][5]), lane)
+    e_loop = _offset_right([p.copy() for p in east_pts], lane)
+
+    # Trim ends around intersections for smooth quadratic Bezier fillets inside the asphalt
+    # Tangent joins (south[0], south[5]) need only a tiny 0.18m blend; T-junctions (south[1], south[3]) use 0.42m.
+    s_west_t = _trim_ends(s_west, 0.42, 0.18)
+    w_loop_t = _trim_ends(w_loop, 0.18, 0.42)
+    s_east_t = _trim_ends(s_east, 0.42, 0.18)
+    e_loop_t = _trim_ends(e_loop, 0.18, 0.42)
+
+    def join_fillet(seg_a, seg_b, corner, steps=7):
+        p0 = seg_a[-1]
+        p2 = seg_b[0]
+        arc = []
+        for i in range(1, steps):
+            t = i / steps
+            u = 1.0 - t
+            arc.append(p0*(u*u) + corner*(2*u*t) + p2*(t*t))
+        return arc
+
+    c_sw = Vector((routes[0][0][0], routes[0][0][1] + lane))
+    c_w_to_se = Vector((routes[0][1][0] - lane, routes[0][1][1] - lane))
+    c_se = Vector((routes[0][5][0], routes[0][5][1] - lane))
+    c_e_to_sw = Vector((routes[0][3][0] - lane, routes[0][3][1] + lane))
+
+    raw_loop = (
+        s_west_t + join_fillet(s_west_t, w_loop_t, c_sw, 5)
+        + w_loop_t + join_fillet(w_loop_t, s_east_t, c_w_to_se, 8)
+        + s_east_t + join_fillet(s_east_t, e_loop_t, c_se, 5)
+        + e_loop_t + join_fillet(e_loop_t, s_west_t, c_e_to_sw, 8)
+    )
+
+    loop_pts, total_len = _resample_closed(raw_loop, step=0.28)
+
+    # Audit every point against actual road centerlines (must stay well within HALF - pod_half_width = 0.278m)
+    all_road_pts = south_pts + west_pts + east_pts
+    max_dev = 0.0
+    for p in loop_pts:
+        d = min((p - rp).length for rp in all_road_pts)
+        if d > max_dev:
+            max_dev = d
+    print(f"TRAFFIC AUDIT grandLoop: {len(loop_pts)} pts, length={total_len:.2f}m, maxCenterOffset={max_dev:.4f}m", flush=True)
+    assert max_dev <= 0.275, f"Traffic path drifted too close to curb: {max_dev:.4f}m"
+
+    # Convert Blender (x, y) -> Three.js (x, -y)
+    payload = {
+        "asphaltY": 0.02,
+        "grandLoop": {
+            "length": round(total_len, 3),
+            "points": [[round(p.x, 4), round(-p.y, 4)] for p in loop_pts],
+        },
+    }
+    out = Path(json_path).resolve()
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps(payload, separators=(",", ":")), encoding="utf-8")
+    print(f"Exported traffic paths -> {out}", flush=True)
+    return payload
+
+
+def export_autonomous_pod(glb_path):
+    """Build and export a single refined standalone autonomous pod centered at origin facing -Y (+Z in Three.js)."""
+    global group
+    materials.clear()
+    pod_col = bpy.data.collections.get("AutonomousPodExport")
+    if pod_col:
+        for obj in list(pod_col.objects):
+            mesh = obj.data
+            bpy.data.objects.remove(obj, do_unlink=True)
+            if not mesh.users:
+                bpy.data.meshes.remove(mesh)
+    else:
+        pod_col = bpy.data.collections.new("AutonomousPodExport")
+        bpy.context.scene.collection.children.link(pod_col)
+
+    prev_group = globals().get("group")
+    group = pod_col
+    try:
+        geo.__init__()
+        pod(0.0, 0.0, forward_neg_y=True)
+        obj = geo.finish("AutonomousPod", (0, 0, 0), bevel=.001)
+        bpy.context.view_layer.update()
+        # Report exact evaluated dimensions
+        graph = bpy.context.evaluated_depsgraph_get()
+        ev = obj.evaluated_get(graph)
+        xs = [v.co.x for v in ev.data.vertices]
+        ys = [v.co.y for v in ev.data.vertices]
+        zs = [v.co.z for v in ev.data.vertices]
+        print(
+            f"POD DIMENSIONS (Three.js W x H x L): "
+            f"{max(xs)-min(xs):.3f}m x {max(zs)-min(zs):.3f}m x {max(ys)-min(ys):.3f}m "
+            f"(zMin={min(zs):.4f}m)",
+            flush=True,
+        )
+        path = Path(glb_path).resolve()
+        path.parent.mkdir(parents=True, exist_ok=True)
+        result = bpy.ops.export_scene.gltf(
+            filepath=str(path),
+            export_format='GLB',
+            collection=pod_col.name,
+            export_yup=True,
+            export_apply=True,
+            export_animations=False,
+        )
+        if 'FINISHED' not in result:
+            raise RuntimeError("Pod GLB export failed")
+        print(f"Exported standalone pod GLB -> {path} ({path.stat().st_size} bytes)", flush=True)
+    finally:
+        for obj in list(pod_col.objects):
+            mesh = obj.data
+            bpy.data.objects.remove(obj, do_unlink=True)
+            if not mesh.users:
+                bpy.data.meshes.remove(mesh)
+        bpy.data.collections.remove(pod_col)
+        if prev_group is not None:
+            group = prev_group
+
+
+def build_city_and_render(glb_path=None, overview_png=None, closeup_png=None, include_static_pods=True):
     """Rebuild only this generator's collection. Export is opt-in."""
     global group
     rng.seed(2718)
@@ -1227,7 +1461,7 @@ def build_city_and_render(glb_path=None, overview_png=None, closeup_png=None):
     flora.seed(712)
     plan()
     terrain()
-    lamps = streets()
+    lamps = streets(include_static_pods=include_static_pods)
     buildings()
     parks()
     bpy.context.view_layer.update()
