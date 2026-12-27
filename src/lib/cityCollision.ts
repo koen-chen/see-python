@@ -28,6 +28,13 @@ interface ConvexCollider {
   edges: Edge2D[];
 }
 
+interface CircleCollider {
+  id: string;
+  x: number;
+  z: number;
+  r: number;
+}
+
 function buildColliders(): ConvexCollider[] {
   const result: ConvexCollider[] = [];
   for (const item of rawColliders.colliders) {
@@ -81,6 +88,7 @@ function buildColliders(): ConvexCollider[] {
 }
 
 const COLLIDERS: ConvexCollider[] = buildColliders();
+const CIRCLES: CircleCollider[] = (rawColliders.circles ?? []) as CircleCollider[];
 
 export function clampToIsland(x: number, z: number): { x: number; z: number } {
   return {
@@ -90,13 +98,20 @@ export function clampToIsland(x: number, z: number): { x: number; z: number } {
 }
 
 /**
- * Returns true if a circle centered at (x, z) with given radius intersects any building collider.
+ * Returns true if a circle centered at (x, z) with given radius intersects any building or tree collider.
  */
 export function isPointBlocked(
   x: number,
   z: number,
   radius: number = ROBOT_COLLISION_RADIUS
 ): boolean {
+  for (const c of CIRCLES) {
+    const minD = radius + c.r;
+    const dx = x - c.x;
+    const dz = z - c.z;
+    if (dx * dx + dz * dz < minD * minD) return true;
+  }
+
   const rSq = radius * radius;
   for (const poly of COLLIDERS) {
     if (
@@ -205,6 +220,26 @@ export function resolveRobotCollision(
         } else if (bestEdge) {
           px += bestEdge.nx * (radius + 0.002);
           pz += bestEdge.nz * (radius + 0.002);
+        }
+        collided = true;
+        anyPush = true;
+      }
+    }
+
+    // Resolve circle-vs-circle collisions against all 62 trees (smooth sliding around trunks)
+    for (const c of CIRCLES) {
+      const minD = radius + c.r;
+      const dx = px - c.x;
+      const dz = pz - c.z;
+      const distSq = dx * dx + dz * dz;
+      if (distSq < minD * minD) {
+        const dist = Math.sqrt(distSq);
+        if (dist > 1e-6) {
+          const push = (minD - dist + 0.001) / dist;
+          px += dx * push;
+          pz += dz * push;
+        } else {
+          px += minD + 0.002;
         }
         collided = true;
         anyPush = true;

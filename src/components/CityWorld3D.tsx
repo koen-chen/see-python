@@ -398,7 +398,7 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
       true,
       'centripetal'
     );
-    const trafficSpeedU = 2.45 / cityTrafficPaths.grandLoop.length; // ~2.45 m/s calm city cruising
+    const trafficSpeedU = 1.35 / cityTrafficPaths.grandLoop.length; // ~1.35 m/s serene cruising pace
     const trafficPods: {
       root: THREE.Group;
       phase: number;
@@ -409,7 +409,7 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
 
     void loadAutonomousPodTemplate().then((podTemplate) => {
       if (disposed || !podTemplate) return;
-      const initialPhases = [0.025, 0.358, 0.692];
+      const initialPhases = [0.025, 0.525]; // 2 sleek autonomous pods on opposite halves of the grand loop
       for (const phase of initialPhases) {
         const podRoot = new THREE.Group();
         const podMesh = podTemplate.clone(true);
@@ -429,7 +429,7 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
           depthWrite: false,
         });
         const underglow = new THREE.Mesh(
-          new THREE.PlaneGeometry(0.32, 0.84),
+          new THREE.PlaneGeometry(0.26, 0.68),
           underglowMat
         );
         underglow.rotation.x = -Math.PI / 2;

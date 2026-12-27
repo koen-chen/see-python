@@ -439,47 +439,48 @@ def lamp(x,y):
 
 
 def pod(x,y,forward_neg_y=False):
-    """Sleek human-scale autonomous capsule pod (~0.90m long x 0.32m wide x 0.41m tall).
+    """Compact human-scale autonomous capsule pod (~0.74m long x 0.275m wide x 0.32m tall).
 
     When forward_neg_y=True, length runs along Y with front at -Y (Three.js +Z after Y-up export)
     and tires rest flush at Z=0.000.
     """
-    z0 = -.021 if forward_neg_y else 0.0
+    s = 0.82
+    z0 = -.021 * s if forward_neg_y else 0.0
     layers = [
-        (.074, .735, .254, .064, INK, 1.0),
-        (.109, .825, .292, .032, LED, 1.0),
-        (.169, .902, .314, .112, WHITE, 1.0),
-        (.278, .886, .308, .152, GLASS, .84),
-        (.368, .754, .266, .064, WHITE, .82),
+        (.074*s, .735*s, .254*s, .064*s, INK, 1.0),
+        (.109*s, .825*s, .292*s, .032*s, LED, 1.0),
+        (.169*s, .902*s, .314*s, .112*s, WHITE, 1.0),
+        (.278*s, .886*s, .308*s, .152*s, GLASS, .84),
+        (.368*s, .754*s, .266*s, .064*s, WHITE, .82),
     ]
     for z,length,width,h,c,top in layers:
         w,d = (width,length) if forward_neg_y else (length,width)
         shell(x,y,z+z0,w,d,h,c,.995,top)
-    w_roof,d_roof = (.154,.435) if forward_neg_y else (.435,.154)
-    shell(x,y,.402+z0,w_roof,d_roof,.016,SKY,.96)
+    w_roof,d_roof = (.154*s,.435*s) if forward_neg_y else (.435*s,.154*s)
+    shell(x,y,.402*s+z0,w_roof,d_roof,.016*s,SKY,.96)
     for side in (-1,1):
         # Headlight (HONEY) at front (-Y or -X), taillight (LIT) at rear (+Y or +X)
         if forward_neg_y:
-            box(x,y+side*.442,.186+z0,.118,.018,.028,HONEY if side<0 else LIT)
-            for dy in (-.255,.255):
-                rod((x+.122*side,y+dy,.083+z0),(x+.156*side,y+dy,.083+z0),.062,INK,20)
-                rod((x+.158*side,y+dy,.083+z0),(x+.161*side,y+dy,.083+z0),.037,METAL,20)
+            box(x,y+side*.442*s,.186*s+z0,.118*s,.018*s,.028*s,HONEY if side<0 else LIT)
+            for dy in (-.255*s,.255*s):
+                rod((x+.122*s*side,y+dy,.083*s+z0),(x+.156*s*side,y+dy,.083*s+z0),.062*s,INK,20)
+                rod((x+.158*s*side,y+dy,.083*s+z0),(x+.161*s*side,y+dy,.083*s+z0),.037*s,METAL,20)
                 rot = Quaternion((0,1,0),pi/2)
                 rows = []
                 for j in range(33):
                     a = j*TAU/32
                     rows.append([
-                        Vector((x+.162*side,y+dy,.083+z0))
-                        + rot @ Vector(((.027+.006*cos(b))*cos(a),(.027+.006*cos(b))*sin(a),-.006*sin(b)))
+                        Vector((x+.162*s*side,y+dy,.083*s+z0))
+                        + rot @ Vector(((.027*s+.006*s*cos(b))*cos(a),(.027*s+.006*s*cos(b))*sin(a),-.006*s*sin(b)))
                         for b in [i*TAU/8 for i in range(8)]
                     ])
                 loft(rows,LED,True,False)
         else:
-            box(x+side*.442,y,.186+z0,.018,.118,.028,HONEY if side<0 else LIT)
-            for dx in (-.255,.255):
-                rod((x+dx,y+.122*side,.083+z0),(x+dx,y+.156*side,.083+z0),.062,INK,20)
-                rod((x+dx,y+.158*side,.083+z0),(x+dx,y+.161*side,.083+z0),.037,METAL,20)
-                hoop(x+dx,y+.162*side,.083+z0,.027,.006,LED,vertical=True)
+            box(x+side*.442*s,y,.186*s+z0,.018*s,.118*s,.028*s,HONEY if side<0 else LIT)
+            for dx in (-.255*s,.255*s):
+                rod((x+dx,y+.122*s*side,.083*s+z0),(x+dx,y+.156*s*side,.083*s+z0),.062*s,INK,20)
+                rod((x+dx,y+.158*s*side,.083*s+z0),(x+dx,y+.161*s*side,.083*s+z0),.037*s,METAL,20)
+                hoop(x+dx,y+.162*s*side,.083*s+z0,.027*s,.006*s,LED,vertical=True)
 
 
 def bench(x,y):
@@ -1441,7 +1442,7 @@ def export_autonomous_pod(glb_path):
 
 
 def export_building_colliders(json_path):
-    """Export exact evaluated 2D convex hull polygons for all 19 buildings + Fountain basin in Three.js XZ coords."""
+    """Export exact evaluated 2D colliders for all 19 buildings, Fountain basin, and all trees in Three.js XZ coords."""
     global group
     rng.seed(2718)
     materials.clear()
@@ -1459,47 +1460,74 @@ def export_building_colliders(json_path):
     prev_group = globals().get("group")
     group = col
     try:
+        # Match build_city_and_render's exact deterministic sequence so tree positions match city_diorama.glb 1:1
+        flora.seed(712)
         plan()
+        terrain()
+        lamps = streets(include_static_pods=False)
         buildings()
         parks()
         bpy.context.view_layer.update()
+        landscape(lamps)
+        bpy.context.view_layer.update()
         graph = bpy.context.evaluated_depsgraph_get()
         colliders = []
+        circles = []
         for obj, key in fixtures:
-            if not (isinstance(key, int) or key == "Fountain"):
-                continue
-            ev = obj.evaluated_get(graph)
-            mat = ev.matrix_world
-            world_pts = [mat @ v.co for v in ev.data.vertices]
-            if key == "Fountain":
-                # Keep outer flat plaza walkable; block only the raised fountain basin & crystal (z > 0.06)
-                world_pts = [p for p in world_pts if p.z > 0.06]
-            poly_xy = hull([(p.x, p.y) for p in world_pts])
-            # Convert Blender (x, y) -> Three.js (x, z = -y) and enforce CCW winding in (x, z)
-            pts_xz = [(p[0], -p[1]) for p in poly_xy]
-            signed_area = 0.0
-            for i in range(len(pts_xz)):
-                x1, z1 = pts_xz[i]
-                x2, z2 = pts_xz[(i + 1) % len(pts_xz)]
-                signed_area += x1 * z2 - x2 * z1
-            if signed_area < 0:
-                pts_xz.reverse()
-            # Simplify near-collinear hull vertices (keep polygon compact & fast)
-            compact = []
-            for p in pts_xz:
-                if not compact or math.hypot(p[0] - compact[-1][0], p[1] - compact[-1][1]) > 0.04:
-                    compact.append(p)
-            if len(compact) > 2 and math.hypot(compact[0][0] - compact[-1][0], compact[0][1] - compact[-1][1]) <= 0.04:
-                compact.pop()
-            colliders.append({
-                "id": f"Building_{key:02d}" if isinstance(key, int) else key,
-                "points": [[round(x, 4), round(z, 4)] for x, z in compact],
-            })
+            if isinstance(key, int) or key == "Fountain":
+                ev = obj.evaluated_get(graph)
+                mat = ev.matrix_world
+                world_pts = [mat @ v.co for v in ev.data.vertices]
+                if key == "Fountain":
+                    # Keep outer flat plaza walkable; block only the raised fountain basin & crystal (z > 0.06)
+                    world_pts = [p for p in world_pts if p.z > 0.06]
+                poly_xy = hull([(p.x, p.y) for p in world_pts])
+                # Convert Blender (x, y) -> Three.js (x, z = -y) and enforce CCW winding in (x, z)
+                pts_xz = [(p[0], -p[1]) for p in poly_xy]
+                signed_area = 0.0
+                for i in range(len(pts_xz)):
+                    x1, z1 = pts_xz[i]
+                    x2, z2 = pts_xz[(i + 1) % len(pts_xz)]
+                    signed_area += x1 * z2 - x2 * z1
+                if signed_area < 0:
+                    pts_xz.reverse()
+                compact = []
+                for p in pts_xz:
+                    if not compact or math.hypot(p[0] - compact[-1][0], p[1] - compact[-1][1]) > 0.04:
+                        compact.append(p)
+                if len(compact) > 2 and math.hypot(compact[0][0] - compact[-1][0], compact[0][1] - compact[-1][1]) <= 0.04:
+                    compact.pop()
+                colliders.append({
+                    "id": f"Building_{key:02d}" if isinstance(key, int) else key,
+                    "points": [[round(x, 4), round(z, 4)] for x, z in compact],
+                })
+            elif key == "tree":
+                ev = obj.evaluated_get(graph)
+                mat = ev.matrix_world
+                cx, cy = obj.location.x, obj.location.y
+                # Measure tree radius inside the robot's vertical zone (z <= 0.72m)
+                low_radii = []
+                for v in ev.data.vertices:
+                    p = mat @ v.co
+                    if p.z <= 0.72:
+                        low_radii.append(math.hypot(p.x - cx, p.y - cy))
+                raw_r = max(low_radii) if low_radii else 0.18
+                # Tight solid collision core around trunk, planter, and low pine boughs
+                r = max(0.14, min(0.32, raw_r * 0.78))
+                circles.append({
+                    "id": obj.name,
+                    "x": round(cx, 4),
+                    "z": round(-cy, 4),
+                    "r": round(r, 4),
+                })
         out = Path(json_path).resolve()
         out.parent.mkdir(parents=True, exist_ok=True)
-        out.write_text(json.dumps({"colliders": colliders}, separators=(",", ":")), encoding="utf-8")
-        print(f"Exported {len(colliders)} exact building colliders -> {out}", flush=True)
-        return colliders
+        out.write_text(
+            json.dumps({"colliders": colliders, "circles": circles}, separators=(",", ":")),
+            encoding="utf-8",
+        )
+        print(f"Exported {len(colliders)} building polygons + {len(circles)} tree circles -> {out}", flush=True)
+        return colliders, circles
     finally:
         for obj in list(col.objects):
             mesh = obj.data
