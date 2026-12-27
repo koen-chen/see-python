@@ -1,0 +1,138 @@
+export interface PyRunResult {
+  stdout: string;
+  stderr: string;
+  durationMs: number;
+  ok: boolean;
+}
+
+type PyodideStatus = 'idle' | 'loading' | 'ready' | 'error';
+
+interface PyodideInstance {
+  runPythonAsync: (code: string) => Promise<unknown>;
+  globals: {
+    set: (name: string, value: unknown) => void;
+    delete: (name: string) => void;
+  };
+}
+
+declare global {
+  interface Window {
+    loadPyodide?: (options?: { indexURL?: string }) => Promise<PyodideInstance>;
+  }
+}
+
+const PYODIDE_INDEX = 'https://cdn.jsdelivr.net/pyodide/v0.27.4/full/';
+let pyodidePromise: Promise<PyodideInstance> | null = null;
+let currentStatus: PyodideStatus = 'idle';
+const listeners = new Set<(s: PyodideStatus) => void>();
+
+function setStatus(s: PyodideStatus) {
+  currentStatus = s;
+  for (const fn of listeners) fn(s);
+}
+
+export function getPyodideStatus(): PyodideStatus {
+  return currentStatus;
+}
+
+export function subscribePyodideStatus(fn: (s: PyodideStatus) => void): () => void {
+  listeners.add(fn);
+  return () => listeners.delete(fn);
+}
+
+function loadScript(src: string): Promise<void> {
+  return new Promise((resolve, reject) => {
+    if (document.querySelector(`script[src="${src}"]`)) {
+      resolve();
+      return;
+    }
+    const script = document.createElement('script');
+    script.src = src;
+    script.async = true;
+    script.onload = () => resolve();
+    script.onerror = () => reject(new Error('无法加载 Pyodide 运行时，请检查网络连接。'));
+    document.head.appendChild(script);
+  });
+}
+
+async function ensurePyodide(): Promise<PyodideInstance> {
+  if (pyodidePromise) return pyodidePromise;
+  setStatus('loading');
+  pyodidePromise = (async () => {
+    try {
+      await loadScript(`${PYODIDE_INDEX}pyodide.js`);
+      if (!window.loadPyodide) {
+        throw new Error('Pyodide 加载失败。');
+      }
+      const py = await window.loadPyodide({ indexURL: PYODIDE_INDEX });
+      setStatus('ready');
+      return py;
+    } catch (err) {
+      pyodidePromise = null;
+      setStatus('error');
+      throw err;
+    }
+  })();
+  return pyodidePromise;
+}
+
+export async function runPythonInBrowser(
+  code: string,
+  stdinText = ''
+): Promise<PyRunResult> {
+  const start = performance.now();
+  try {
+    const py = await ensurePyodide();
+    py.globals.set('__user_code__', code);
+    py.globals.set('__user_stdin__', stdinText);
+
+    const raw = (await py.runPythonAsync(`
+import io, sys, traceback, json, builtins
+
+_out = io.StringIO()
+_err = io.StringIO()
+_stdin_lines = __user_stdin__.splitlines()
+_stdin_idx = 0
+
+def _mock_input(prompt=""):
+    global _stdin_idx
+    if prompt:
+        _out.write(str(prompt))
+    if _stdin_idx < len(_stdin_lines):
+        val = _stdin_lines[_stdin_idx]
+        _stdin_idx += 1
+        _out.write(val + "\\n")
+        return val
+    raise EOFError("未提供足够的模拟输入，请在下方「模拟输入」框逐行填写后再运行。")
+
+_old_out, _old_err, _old_in = sys.stdout, sys.stderr, builtins.input
+sys.stdout, sys.stderr, builtins.input = _out, _err, _mock_input
+_ok = True
+try:
+    _ns = {"__name__": "__main__"}
+    exec(compile(__user_code__, "<see-python>", "exec"), _ns)
+except Exception:
+    _ok = False
+    traceback.print_exc(file=_err)
+finally:
+    sys.stdout, sys.stderr, builtins.input = _old_out, _old_err, _old_in
+
+json.dumps({"stdout": _out.getvalue(), "stderr": _err.getvalue(), "ok": _ok}, ensure_ascii=False)
+`)) as string;
+
+    const parsed = JSON.parse(raw) as { stdout: string; stderr: string; ok: boolean };
+    return {
+      stdout: parsed.stdout,
+      stderr: parsed.stderr,
+      ok: parsed.ok,
+      durationMs: Math.round(performance.now() - start),
+    };
+  } catch (err) {
+    return {
+      stdout: '',
+      stderr: err instanceof Error ? err.message : String(err),
+      ok: false,
+      durationMs: Math.round(performance.now() - start),
+    };
+  }
+}
