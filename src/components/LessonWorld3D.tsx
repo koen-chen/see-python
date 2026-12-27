@@ -671,13 +671,13 @@ export const LessonWorld3D: React.FC<LessonWorld3DProps> = ({
 
       if (celebrateTimer > 0) {
         celebrateTimer = Math.max(0, celebrateTimer - dt);
-        robotRig.group.position.y = Math.abs(Math.sin(t * 11)) * 0.45;
-        robotRig.leftArm.rotation.z = 0.7;
-        robotRig.rightArm.rotation.z = -0.7;
+        robotRig.group.position.y = Math.abs(Math.sin(t * 11)) * 0.42;
+        robotRig.leftArm.rotation.z = THREE.MathUtils.lerp(robotRig.leftArm.rotation.z, -2.0, 0.25);
+        robotRig.rightArm.rotation.z = THREE.MathUtils.lerp(robotRig.rightArm.rotation.z, 2.0, 0.25);
       } else {
         robotRig.group.position.y = Math.sin(t * 2.4) * 0.04;
-        robotRig.leftArm.rotation.z *= 0.85;
-        robotRig.rightArm.rotation.z *= 0.85;
+        robotRig.leftArm.rotation.z = THREE.MathUtils.lerp(robotRig.leftArm.rotation.z, -0.26, 0.14);
+        robotRig.rightArm.rotation.z = THREE.MathUtils.lerp(robotRig.rightArm.rotation.z, 0.26, 0.14);
       }
       robotRig.head.rotation.y = Math.sin(t * 1.0) * 0.15;
 

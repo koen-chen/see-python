@@ -159,7 +159,9 @@ export function getAwningTexture(stripeHex = '#e85d2a'): THREE.CanvasTexture {
 }
 
 /**
- * Tactile ceramic-toy 3D Robot Character with rounded bevels, expressive eyes, swinging arms & antenna!
+ * Ultra-minimalist Ceramic Capsule Robot Guide (Concept A):
+ * Pure matte-white porcelain egg torso & rounded capsule head, glossy deep-navy glass visor,
+ * luminous mint-emerald dot eyes, warm orange sphere antenna, and smooth floating pill arms.
  */
 export interface RobotRig {
   group: THREE.Group;
@@ -172,127 +174,123 @@ export interface RobotRig {
 export function createRobotRig(): RobotRig {
   const group = new THREE.Group();
 
-  // Tactile rounded orange-apricot torso
-  const body = new THREE.Mesh(
-    new RoundedBoxGeometry(0.66, 0.56, 0.54, 4, 0.14),
-    new THREE.MeshStandardMaterial({
-      color: 0xff9848,
-      roughness: 0.34,
-      metalness: 0.08,
-    })
-  );
-  body.position.y = 0.46;
+  const ceramicWhite = new THREE.MeshPhysicalMaterial({
+    color: 0xf7f9fc,
+    roughness: 0.28,
+    metalness: 0.02,
+    clearcoat: 0.38,
+    clearcoatRoughness: 0.22,
+  });
+
+  // Smooth revolved egg-capsule torso via LatheGeometry (no clunky boxy feet!)
+  const bodyPoints: THREE.Vector2[] = [];
+  const segs = 22;
+  for (let i = 0; i <= segs; i++) {
+    const t = i / segs; // 0 (bottom) -> 1 (top neck)
+    const angle = (t - 0.5) * Math.PI;
+    // Slight teardrop fullness near bottom-mid, tapering smoothly at base and neck
+    const r = Math.cos(angle) * (0.33 - 0.03 * Math.sin(angle));
+    const y = 0.02 + t * 0.74;
+    bodyPoints.push(new THREE.Vector2(Math.max(0.001, r), y));
+  }
+  const bodyGeo = new THREE.LatheGeometry(bodyPoints, 36);
+  const body = new THREE.Mesh(bodyGeo, ceramicWhite);
   body.castShadow = true;
   body.receiveShadow = true;
   group.add(body);
 
-  // Chest badge LED
-  const chest = new THREE.Mesh(
-    new RoundedBoxGeometry(0.24, 0.14, 0.06, 2, 0.03),
-    new THREE.MeshStandardMaterial({
-      color: 0x10b981,
-      emissive: 0x10b981,
-      emissiveIntensity: 0.45,
-      roughness: 0.2,
-    })
+  // Subtle recessed dark-slate neck seam collar
+  const collar = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.18, 0.2, 0.05, 24),
+    new THREE.MeshStandardMaterial({ color: 0x3b4d63, roughness: 0.5 })
   );
-  chest.position.set(0, 0.48, 0.27);
-  group.add(chest);
+  collar.position.y = 0.76;
+  group.add(collar);
 
-  // Swinging rounded arms
-  const armGeo = new THREE.CapsuleGeometry(0.08, 0.26, 6, 10);
-  const armMat = new THREE.MeshStandardMaterial({ color: 0xf0f4f8, roughness: 0.28 });
-  const leftArm = new THREE.Mesh(armGeo, armMat);
-  leftArm.position.set(-0.42, 0.48, 0);
+  // Smooth angled matte-white pill arms (pivoted cleanly from shoulder!)
+  const armGeo = new THREE.CapsuleGeometry(0.082, 0.24, 10, 18);
+  armGeo.translate(0, -0.12, 0); // pivot at shoulder
+  const leftArm = new THREE.Mesh(armGeo, ceramicWhite);
+  leftArm.position.set(-0.34, 0.64, 0);
+  leftArm.rotation.z = -0.26;
   leftArm.castShadow = true;
-  const rightArm = new THREE.Mesh(armGeo, armMat);
-  rightArm.position.set(0.42, 0.48, 0);
+
+  const rightArm = new THREE.Mesh(armGeo, ceramicWhite);
+  rightArm.position.set(0.34, 0.64, 0);
+  rightArm.rotation.z = 0.26;
   rightArm.castShadow = true;
   group.add(leftArm, rightArm);
 
-  // Head assembly
+  // Sculpted wide-capsule ceramic head assembly
   const head = new THREE.Group();
-  head.position.y = 1.04;
+  head.position.y = 1.07;
 
-  const skull = new THREE.Mesh(
-    new RoundedBoxGeometry(0.88, 0.6, 0.68, 5, 0.18),
-    new THREE.MeshStandardMaterial({
-      color: 0xffffff,
-      roughness: 0.22,
-      metalness: 0.06,
-    })
-  );
+  const skullGeo = new THREE.SphereGeometry(0.36, 36, 26);
+  skullGeo.scale(1.18, 0.88, 0.96);
+  const skull = new THREE.Mesh(skullGeo, ceramicWhite);
   skull.castShadow = true;
   skull.receiveShadow = true;
   head.add(skull);
 
-  // Glossy dark-emerald visor
+  // Recessed glossy dark-navy rounded-pill glass visor
+  const visorBezel = new THREE.Mesh(
+    new RoundedBoxGeometry(0.56, 0.32, 0.16, 5, 0.11),
+    new THREE.MeshStandardMaterial({ color: 0xdce4ee, roughness: 0.35 })
+  );
+  visorBezel.position.set(0, -0.01, 0.255);
+  head.add(visorBezel);
+
   const visor = new THREE.Mesh(
-    new RoundedBoxGeometry(0.7, 0.34, 0.12, 3, 0.08),
-    new THREE.MeshStandardMaterial({
-      color: 0x095c48,
-      emissive: 0x064032,
-      roughness: 0.12,
-      metalness: 0.25,
+    new RoundedBoxGeometry(0.52, 0.285, 0.16, 5, 0.1),
+    new THREE.MeshPhysicalMaterial({
+      color: 0x15243a,
+      roughness: 0.06,
+      metalness: 0.18,
+      clearcoat: 1.0,
+      clearcoatRoughness: 0.05,
     })
   );
-  visor.position.set(0, 0.0, 0.31);
+  visor.position.set(0, -0.01, 0.268);
   head.add(visor);
 
-  // Glowing friendly capsule eyes
-  const eyeGeo = new THREE.CapsuleGeometry(0.055, 0.07, 4, 8);
+  // Luminous mint-emerald circular dot eyes (clean, iconic, friendly!)
+  const eyeGeo = new THREE.SphereGeometry(0.052, 18, 14);
+  eyeGeo.scale(1, 1.04, 0.45);
   const eyeMat = new THREE.MeshStandardMaterial({
-    color: 0xfffef5,
-    emissive: 0xfff8dc,
-    emissiveIntensity: 0.9,
+    color: 0x8ef7d2,
+    emissive: 0x43e6b0,
+    emissiveIntensity: 1.55,
+    roughness: 0.1,
   });
   const lEye = new THREE.Mesh(eyeGeo, eyeMat);
-  lEye.position.set(-0.16, 0.01, 0.37);
+  lEye.position.set(-0.135, -0.005, 0.348);
   const rEye = new THREE.Mesh(eyeGeo, eyeMat);
-  rEye.position.set(0.16, 0.01, 0.37);
+  rEye.position.set(0.135, -0.005, 0.348);
   head.add(lEye, rEye);
 
-  // Side ear pods
-  const earGeo = new THREE.CylinderGeometry(0.11, 0.11, 0.1, 14);
-  earGeo.rotateZ(Math.PI / 2);
-  const earMat = new THREE.MeshStandardMaterial({ color: 0x1e3550, roughness: 0.35 });
-  const lEar = new THREE.Mesh(earGeo, earMat);
-  lEar.position.set(-0.46, 0, 0);
-  const rEar = new THREE.Mesh(earGeo, earMat);
-  rEar.position.set(0.46, 0, 0);
-  head.add(lEar, rEar);
-
-  // Antenna + glowing amber beacon
-  const stem = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.025, 0.035, 0.28, 10),
-    earMat
-  );
-  stem.position.y = 0.42;
+  // Minimal flared white ceramic stem + warm orange sphere antenna tip
+  const stemPts = [
+    new THREE.Vector2(0.055, 0.0),
+    new THREE.Vector2(0.026, 0.045),
+    new THREE.Vector2(0.022, 0.12),
+  ];
+  const stem = new THREE.Mesh(new THREE.LatheGeometry(stemPts, 18), ceramicWhite);
+  stem.position.y = 0.3;
   head.add(stem);
 
   const bulbMat = new THREE.MeshStandardMaterial({
-    color: 0xffb703,
-    emissive: 0xffb703,
-    emissiveIntensity: 0.8,
-    roughness: 0.15,
+    color: 0xf4963f,
+    emissive: 0xe87b1e,
+    emissiveIntensity: 0.28,
+    roughness: 0.24,
+    metalness: 0.04,
   });
-  const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.11, 16, 16), bulbMat);
-  bulb.position.y = 0.6;
+  const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.068, 20, 16), bulbMat);
+  bulb.position.y = 0.455;
   bulb.castShadow = true;
   head.add(bulb);
 
   group.add(head);
-
-  // Rounded dark-navy boots
-  const footGeo = new RoundedBoxGeometry(0.22, 0.16, 0.34, 3, 0.06);
-  const footMat = new THREE.MeshStandardMaterial({ color: 0x182b42, roughness: 0.4 });
-  const lFoot = new THREE.Mesh(footGeo, footMat);
-  lFoot.position.set(-0.18, 0.08, 0.04);
-  lFoot.castShadow = true;
-  const rFoot = new THREE.Mesh(footGeo, footMat);
-  rFoot.position.set(0.18, 0.08, 0.04);
-  rFoot.castShadow = true;
-  group.add(lFoot, rFoot);
 
   return { group, leftArm, rightArm, head, bulbMat };
 }
@@ -368,42 +366,89 @@ export function createCloudMesh(): THREE.Group {
 }
 
 /**
- * Multi-tier lush stylized tree (Monument Valley / Animal Crossing vibe)
+ * Sculpted tactile ceramic-toy tree (smooth rounded multi-sphere canopies matching our ceramic city!)
  */
 export function createStylizedTree(variant: 0 | 1 = 0): THREE.Group {
   const g = new THREE.Group();
   const trunk = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.08, 0.13, 0.5, 8),
-    new THREE.MeshStandardMaterial({ color: 0x8f5b3a, roughness: 0.85 })
+    new THREE.CylinderGeometry(0.065, 0.11, 0.52, 12),
+    new THREE.MeshStandardMaterial({ color: 0x9c6b49, roughness: 0.78 })
   );
-  trunk.position.y = 0.25;
+  trunk.position.y = 0.26;
   trunk.castShadow = true;
   g.add(trunk);
 
   if (variant === 0) {
-    const c1 = new THREE.Mesh(
-      new THREE.ConeGeometry(0.46, 0.78, 8),
-      new THREE.MeshStandardMaterial({ color: 0x2ea87f, roughness: 0.7 })
-    );
-    c1.position.y = 0.76;
-    c1.castShadow = true;
-    const c2 = new THREE.Mesh(
-      new THREE.ConeGeometry(0.34, 0.62, 8),
-      new THREE.MeshStandardMaterial({ color: 0x45c498, roughness: 0.68 })
-    );
-    c2.position.y = 1.18;
-    c2.castShadow = true;
-    g.add(c1, c2);
+    // Tiered rounded puff cypress
+    const mat1 = new THREE.MeshStandardMaterial({ color: 0x2fb386, roughness: 0.58 });
+    const mat2 = new THREE.MeshStandardMaterial({ color: 0x52d1a3, roughness: 0.55 });
+    const p1 = new THREE.Mesh(new THREE.SphereGeometry(0.38, 16, 14), mat1);
+    p1.scale.set(1, 0.85, 1);
+    p1.position.y = 0.72;
+    p1.castShadow = true;
+    const p2 = new THREE.Mesh(new THREE.SphereGeometry(0.27, 16, 14), mat2);
+    p2.position.y = 1.1;
+    p2.castShadow = true;
+    g.add(p1, p2);
   } else {
-    const foliage = new THREE.Mesh(
-      new THREE.IcosahedronGeometry(0.45, 1),
-      new THREE.MeshStandardMaterial({ color: 0x52c788, roughness: 0.72 })
-    );
-    foliage.position.y = 0.82;
-    foliage.castShadow = true;
-    g.add(foliage);
+    // Organic cloud-canopy tree (3 soft overlapping matte spheres)
+    const mat = new THREE.MeshStandardMaterial({ color: 0x54cb92, roughness: 0.6 });
+    const spots: [number, number, number, number][] = [
+      [0, 0.88, 0, 0.36],
+      [-0.22, 0.74, 0.14, 0.26],
+      [0.24, 0.76, -0.1, 0.25],
+    ];
+    for (const [x, y, z, r] of spots) {
+      const puff = new THREE.Mesh(new THREE.SphereGeometry(r, 16, 14), mat);
+      puff.position.set(x, y, z);
+      puff.castShadow = true;
+      g.add(puff);
+    }
   }
   return g;
+}
+
+/**
+ * Miniature Central Plaza Fountain with turquoise water basin & ceramic spire
+ */
+export function createPlazaFountain(): THREE.Group {
+  const f = new THREE.Group();
+  const stone = new THREE.MeshStandardMaterial({ color: 0xf4f7fb, roughness: 0.45 });
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(0.76, 0.12, 14, 32), stone);
+  rim.rotation.x = Math.PI / 2;
+  rim.position.y = 0.16;
+  rim.castShadow = true;
+  f.add(rim);
+
+  const water = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.72, 0.72, 0.12, 28),
+    new THREE.MeshPhysicalMaterial({
+      color: 0x4cc9f0,
+      roughness: 0.08,
+      metalness: 0.1,
+      clearcoat: 1.0,
+    })
+  );
+  water.position.y = 0.12;
+  f.add(water);
+
+  const tier = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.26, 0.46, 18), stone);
+  tier.position.y = 0.32;
+  tier.castShadow = true;
+  f.add(tier);
+
+  const jet = new THREE.Mesh(
+    new THREE.SphereGeometry(0.16, 14, 12),
+    new THREE.MeshStandardMaterial({
+      color: 0xb8f2ff,
+      emissive: 0x67e8f9,
+      emissiveIntensity: 0.4,
+      roughness: 0.15,
+    })
+  );
+  jet.position.y = 0.64;
+  f.add(jet);
+  return f;
 }
 
 /**

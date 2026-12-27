@@ -5,6 +5,7 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 import type { Chapter } from '../types';
 import {
   createCloudMesh,
+  createPlazaFountain,
   createRobotRig,
   createShuttleBusMesh,
   createSkyDome,
@@ -343,9 +344,29 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
     roadMesh.receiveShadow = true;
     scene.add(roadMesh);
 
-    // Cruising 3D Shuttle Bus
+    // Cruising 3D Shuttle Bus + Second Mint Delivery Shuttle (opposite phase)
     const shuttleBus = createShuttleBusMesh();
     scene.add(shuttleBus);
+    const shuttleBus2 = createShuttleBusMesh();
+    shuttleBus2.scale.setScalar(0.84);
+    scene.add(shuttleBus2);
+
+    // Central Park Fountain Landmark on the riverside plaza
+    const fountain = createPlazaFountain();
+    fountain.position.set(-0.6, 0.08, -3.5);
+    scene.add(fountain);
+
+    // Subtle white road lane dashes along the ring road
+    const dashMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.55 });
+    for (let i = 0; i < 42; i++) {
+      const u = i / 42;
+      const pt = busLoopCurve.getPointAt(u);
+      const nextPt = busLoopCurve.getPointAt((u + 0.008) % 1);
+      const dash = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.02, 0.42), dashMat);
+      dash.position.set(pt.x, 0.1, pt.z);
+      dash.lookAt(nextPt.x, 0.1, nextPt.z);
+      scene.add(dash);
+    }
 
     // Stylized Trees & Glowing Streetlamps
     const treeSpots: [number, number, 0 | 1][] = [
@@ -438,11 +459,12 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
     applyThemeRef.current = applyTheme;
     applyTheme(themeRef.current);
 
-    // Dynamic 19-Building Group (High-Craft Rounded Architectural Meshes, ZERO sky Sprite clutter!)
+    // Dynamic 19-Building Group (Architectural Miniature Archetypes: Plinths, Vaults, Pitched Roofs, Stepped Towers & Hub!)
     const buildingsGroup = new THREE.Group();
     scene.add(buildingsGroup);
     const clickableMeshes: THREE.Object3D[] = [];
     let beaconOrb: THREE.Mesh | null = null;
+    let hubRing: THREE.Mesh | null = null;
     const chapterMap = new Map(chapters.map((c) => [c.id, c]));
 
     const buildAllBuildings = () => {
@@ -451,6 +473,7 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
       }
       clickableMeshes.length = 0;
       beaconOrb = null;
+      hubRing = null;
       const isNight = themeRef.current === 'night';
 
       for (const spec of BUILDINGS_3D) {
@@ -467,43 +490,121 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
 
         const pal = DISTRICT_COLORS[spec.district];
         const bGroup = new THREE.Group();
-        bGroup.position.set(spec.x, isSelected ? 0.22 : 0.08, spec.z);
+        bGroup.position.set(spec.x, isSelected ? 0.24 : 0.08, spec.z);
 
-        const bodyGeo = new RoundedBoxGeometry(spec.w, spec.h, spec.d, 4, 0.14);
-        // Every building in the city is a real, vibrant, solid 3D landmark ready to explore!
-        const mat = new THREE.MeshStandardMaterial({
+        const dimProps = { transparent: isDimmed, opacity: isDimmed ? 0.2 : 1 };
+
+        // Grounded pale ceramic foundation plinth
+        const plinth = new THREE.Mesh(
+          new RoundedBoxGeometry(spec.w + 0.24, 0.16, spec.d + 0.24, 3, 0.05),
+          new THREE.MeshStandardMaterial({ color: 0xf6f9fc, roughness: 0.72, ...dimProps })
+        );
+        plinth.position.y = 0.08;
+        plinth.receiveShadow = true;
+        bGroup.add(plinth);
+
+        const bodyGeo = new RoundedBoxGeometry(spec.w, spec.h, spec.d, 5, 0.16);
+        const mat = new THREE.MeshPhysicalMaterial({
           color: pal.main,
-          roughness: isSelected || isLit ? 0.32 : 0.48,
-          metalness: 0.06,
-          transparent: isDimmed,
-          opacity: isDimmed ? 0.2 : 1,
+          roughness: isSelected || isLit ? 0.28 : 0.42,
+          metalness: 0.04,
+          clearcoat: 0.22,
+          clearcoatRoughness: 0.35,
+          ...dimProps,
         });
         const hitTarget = new THREE.Mesh(bodyGeo, mat);
-        hitTarget.position.y = spec.h / 2;
+        hitTarget.position.y = spec.h / 2 + 0.12;
         hitTarget.castShadow = !isDimmed;
         hitTarget.receiveShadow = true;
         bGroup.add(hitTarget);
 
-        // Rounded overhang roof cornice
-        const roof = new THREE.Mesh(
-          new RoundedBoxGeometry(spec.w + 0.18, 0.2, spec.d + 0.18, 3, 0.07),
-          new THREE.MeshStandardMaterial({
-            color: pal.roof,
-            roughness: 0.28,
-            transparent: isDimmed,
-            opacity: isDimmed ? 0.2 : 1,
-          })
+        // Clean architectural horizontal trim band
+        const trim = new THREE.Mesh(
+          new RoundedBoxGeometry(spec.w + 0.08, 0.12, spec.d + 0.08, 3, 0.04),
+          new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.38, ...dimProps })
         );
-        roof.position.y = spec.h + 0.06;
-        roof.castShadow = !isDimmed;
-        bGroup.add(roof);
+        trim.position.y = 0.12 + spec.h * 0.45;
+        bGroup.add(trim);
+
+        // Distinct architectural roof silhouette per building style!
+        const roofMat = new THREE.MeshPhysicalMaterial({
+          color: pal.roof,
+          roughness: 0.26,
+          clearcoat: 0.28,
+          ...dimProps,
+        });
+
+        if (spec.style === 'shop') {
+          // Sloped architectural hip/pyramid roof
+          const pitched = new THREE.Mesh(
+            new THREE.ConeGeometry(Math.max(spec.w, spec.d) * 0.74, 0.65, 4),
+            roofMat
+          );
+          pitched.rotation.y = Math.PI / 4;
+          pitched.position.y = spec.h + 0.44;
+          pitched.castShadow = !isDimmed;
+          bGroup.add(pitched);
+        } else if (spec.style === 'station') {
+          // Curved barrel-vault transit canopy
+          const vault = new THREE.Mesh(
+            new THREE.CylinderGeometry(spec.d * 0.48, spec.d * 0.48, spec.w + 0.12, 20, 1, false, 0, Math.PI),
+            roofMat
+          );
+          vault.rotation.z = Math.PI / 2;
+          vault.rotation.x = -Math.PI / 2;
+          vault.position.y = spec.h + 0.12;
+          vault.castShadow = !isDimmed;
+          bGroup.add(vault);
+        } else if (spec.style === 'tower') {
+          // Stepped modern penthouse setback + rooftop antenna
+          const setback = new THREE.Mesh(
+            new RoundedBoxGeometry(spec.w * 0.68, 0.55, spec.d * 0.68, 4, 0.12),
+            roofMat
+          );
+          setback.position.y = spec.h + 0.38;
+          setback.castShadow = !isDimmed;
+          bGroup.add(setback);
+
+          const mast = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.03, 0.05, 0.55, 8),
+            new THREE.MeshStandardMaterial({ color: 0x22364d, roughness: 0.3, ...dimProps })
+          );
+          mast.position.y = spec.h + 0.9;
+          bGroup.add(mast);
+        } else if (spec.style === 'lamp') {
+          // Lighthouse lantern crown
+          const cap = new THREE.Mesh(
+            new THREE.CylinderGeometry(spec.w * 0.36, spec.w * 0.42, 0.46, 16),
+            new THREE.MeshStandardMaterial({
+              color: 0xfff3c4,
+              emissive: 0xffb703,
+              emissiveIntensity: isNight ? 2.0 : 0.75,
+              roughness: 0.2,
+              ...dimProps,
+            })
+          );
+          cap.position.y = spec.h + 0.34;
+          bGroup.add(cap);
+          const dome = new THREE.Mesh(new THREE.SphereGeometry(spec.w * 0.38, 16, 12, 0, Math.PI * 2, 0, Math.PI / 2), roofMat);
+          dome.position.y = spec.h + 0.56;
+          bGroup.add(dome);
+        } else {
+          // Rounded cornice roof (bakery & hub base)
+          const roof = new THREE.Mesh(
+            new RoundedBoxGeometry(spec.w + 0.2, 0.2, spec.d + 0.2, 4, 0.08),
+            roofMat
+          );
+          roof.position.y = spec.h + 0.18;
+          roof.castShadow = !isDimmed;
+          bGroup.add(roof);
+        }
 
         // Warm recessed doorway + glowing architectural windows
         const door = new THREE.Mesh(
-          new RoundedBoxGeometry(0.36, 0.56, 0.08, 2, 0.04),
-          new THREE.MeshStandardMaterial({ color: 0x22364d, roughness: 0.45 })
+          new RoundedBoxGeometry(0.36, 0.54, 0.08, 2, 0.05),
+          new THREE.MeshStandardMaterial({ color: 0x1e3148, roughness: 0.4, ...dimProps })
         );
-        door.position.set(0, 0.28, spec.d / 2 + 0.01);
+        door.position.set(0, 0.4, spec.d / 2 + 0.01);
         bGroup.add(door);
 
         const windowGlow = isNight || isLit || isSelected || ch.id === 1;
@@ -511,33 +612,42 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
           color: windowGlow ? 0xffe484 : 0xf4f9ff,
           emissive: windowGlow ? 0xffb703 : 0x000000,
           emissiveIntensity: isNight ? 1.9 : isLit ? 0.75 : 0.35,
-          roughness: 0.2,
+          roughness: 0.18,
+          ...dimProps,
         });
-        const rows = spec.h > 2.2 ? [0.5, 0.78] : [0.62];
+        const rows = spec.h > 2.1 ? [0.46, 0.74] : [0.64];
         for (const ry of rows) {
-          for (const wx of [-spec.w * 0.26, spec.w * 0.26]) {
+          for (const wx of [-spec.w * 0.27, spec.w * 0.27]) {
             const win = new THREE.Mesh(
-              new RoundedBoxGeometry(0.28, 0.3, 0.06, 2, 0.03),
+              new RoundedBoxGeometry(0.28, 0.3, 0.06, 2, 0.04),
               winMat
             );
-            win.position.set(wx, spec.h * ry, spec.d / 2 + 0.02);
+            win.position.set(wx, 0.12 + spec.h * ry, spec.d / 2 + 0.02);
             bGroup.add(win);
           }
         }
 
-        // Striped fabric awning on Bakery & Bike Network
+        // Striped fabric awning + cute miniature chimney on Bakery & Bike Network
         if (spec.style === 'bakery') {
           const awning = new THREE.Mesh(
-            new RoundedBoxGeometry(spec.w + 0.08, 0.1, 0.54, 2, 0.03),
+            new RoundedBoxGeometry(spec.w + 0.08, 0.1, 0.56, 2, 0.04),
             new THREE.MeshStandardMaterial({
               map: getAwningTexture(ch.id === 1 ? '#e85d2a' : '#0c8c6c'),
-              roughness: 0.55,
+              roughness: 0.52,
+              ...dimProps,
             })
           );
-          awning.position.set(0, spec.h * 0.52, spec.d / 2 + 0.24);
+          awning.position.set(0, 0.12 + spec.h * 0.5, spec.d / 2 + 0.25);
           awning.rotation.x = 0.34;
-          awning.castShadow = true;
+          awning.castShadow = !isDimmed;
           bGroup.add(awning);
+
+          const chimney = new THREE.Mesh(
+            new RoundedBoxGeometry(0.26, 0.44, 0.26, 2, 0.05),
+            new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.5, ...dimProps })
+          );
+          chimney.position.set(spec.w * 0.28, spec.h + 0.42, -spec.d * 0.22);
+          bGroup.add(chimney);
         }
 
         // Golden floating mastery gem when all 5 episodes in this landmark are explored
@@ -551,18 +661,18 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
               roughness: 0.15,
             })
           );
-          gem.position.y = spec.h + 0.65;
+          gem.position.y = spec.h + 0.95;
           bGroup.add(gem);
         }
 
-        // City Agent Hub spinning golden beacon
+        // City Agent Hub: architectural dome + floating orbital ring + spinning golden beacon
         if (spec.style === 'hub') {
-          const spire = new THREE.Mesh(
-            new THREE.CylinderGeometry(0.05, 0.09, 0.85, 10),
-            new THREE.MeshStandardMaterial({ color: 0x1b2d42, metalness: 0.4, roughness: 0.3 })
+          const hubDome = new THREE.Mesh(
+            new THREE.SphereGeometry(0.75, 24, 16, 0, Math.PI * 2, 0, Math.PI / 2),
+            new THREE.MeshPhysicalMaterial({ color: 0xa698ff, roughness: 0.2, clearcoat: 0.5, ...dimProps })
           );
-          spire.position.y = spec.h + 0.56;
-          bGroup.add(spire);
+          hubDome.position.y = spec.h + 0.26;
+          bGroup.add(hubDome);
 
           const orb = new THREE.Mesh(
             new THREE.OctahedronGeometry(0.34, 0),
@@ -574,17 +684,31 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
               metalness: 0.25,
             })
           );
-          orb.position.y = spec.h + 1.18;
+          orb.position.y = spec.h + 1.48;
           bGroup.add(orb);
           beaconOrb = orb;
+
+          const ring = new THREE.Mesh(
+            new THREE.TorusGeometry(0.62, 0.045, 12, 36),
+            new THREE.MeshStandardMaterial({
+              color: 0x5ad1ae,
+              emissive: 0x10b981,
+              emissiveIntensity: 0.8,
+              roughness: 0.2,
+            })
+          );
+          ring.position.y = spec.h + 1.48;
+          ring.rotation.x = Math.PI / 2.6;
+          bGroup.add(ring);
+          hubRing = ring;
         }
 
         // Glowing ground selection halo
         if (isSelected) {
           const halo = new THREE.Mesh(
             new THREE.RingGeometry(
-              Math.max(spec.w, spec.d) * 0.74,
-              Math.max(spec.w, spec.d) * 0.92,
+              Math.max(spec.w, spec.d) * 0.78,
+              Math.max(spec.w, spec.d) * 0.95,
               36
             ),
             new THREE.MeshBasicMaterial({
@@ -593,7 +717,7 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
             })
           );
           halo.rotation.x = -Math.PI / 2;
-          halo.position.y = -0.1;
+          halo.position.y = -0.04;
           bGroup.add(halo);
         }
 
@@ -786,13 +910,15 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
         }
       }
 
-      // Expressive walking bounce & swinging arms
+      // Expressive ceramic-capsule gliding bounce & swinging pill arms
       if (isWalking) {
-        robotRig.group.position.y = 0.08 + Math.abs(Math.sin(t * 12)) * 0.22;
-        robotRig.leftArm.rotation.x = Math.sin(t * 12) * 0.7;
-        robotRig.rightArm.rotation.x = -Math.sin(t * 12) * 0.7;
+        robotRig.group.position.y = 0.1 + Math.abs(Math.sin(t * 11)) * 0.22;
+        robotRig.group.rotation.z = Math.sin(t * 11) * 0.07;
+        robotRig.leftArm.rotation.x = Math.sin(t * 11) * 0.55;
+        robotRig.rightArm.rotation.x = -Math.sin(t * 11) * 0.55;
       } else {
-        robotRig.group.position.y = 0.08 + Math.sin(t * 2.4) * 0.035;
+        robotRig.group.position.y = 0.08 + Math.sin(t * 2.4) * 0.04;
+        robotRig.group.rotation.z *= 0.86;
         robotRig.leftArm.rotation.x *= 0.85;
         robotRig.rightArm.rotation.x *= 0.85;
         robotRig.head.rotation.y = Math.sin(t * 0.9) * 0.14;
@@ -806,22 +932,31 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
         destRing.scale.set(s, s, 1);
       }
 
-      // 2. Cruise 3D Shuttle Bus smoothly along city ring road!
+      // 2. Cruise twin 3D Shuttle Buses smoothly along city ring road!
       const u = (t * 0.032) % 1;
       const busPos = busLoopCurve.getPointAt(u);
       const busNext = busLoopCurve.getPointAt((u + 0.005) % 1);
       shuttleBus.position.set(busPos.x, 0.08, busPos.z);
       shuttleBus.lookAt(busNext.x, 0.08, busNext.z);
 
+      const u2 = (t * 0.026 + 0.5) % 1;
+      const bus2Pos = busLoopCurve.getPointAt(u2);
+      const bus2Next = busLoopCurve.getPointAt((u2 + 0.005) % 1);
+      shuttleBus2.position.set(bus2Pos.x, 0.08, bus2Pos.z);
+      shuttleBus2.lookAt(bus2Next.x, 0.08, bus2Next.z);
+
       // 3. Drift 3D clouds gently
       for (const cl of clouds) {
         cl.mesh.position.x = ((cl.baseX + t * cl.speed + 24) % 48) - 24;
       }
 
-      // 4. Spin City Agent Spire Beacon
+      // 4. Spin City Agent Spire Beacon + Orbital Ring
       if (beaconOrb) {
         beaconOrb.rotation.y = t * 1.1;
-        beaconOrb.position.y = 3.45 + 1.18 + Math.sin(t * 2.4) * 0.1;
+        beaconOrb.position.y = 3.45 + 1.48 + Math.sin(t * 2.4) * 0.1;
+      }
+      if (hubRing) {
+        hubRing.rotation.z = t * 0.8;
       }
 
       // 5. Smooth camera fly-to
