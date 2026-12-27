@@ -5,6 +5,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js';
 import type { Chapter } from '../types';
 import cityTrafficPaths from '../data/cityTrafficPaths.json';
+import cityColliders from '../data/cityColliders.json';
 import {
   ROBOT_COLLISION_RADIUS,
   findCityPath,
@@ -83,6 +84,45 @@ const STAGE_CAMERA_TARGETS: Record<
   3: { pos: [3.2, 12.2, 13.4], target: [6.4, 0.8, 2.2] },
   4: { pos: [5.5, 13.0, 9.2], target: [9.4, 1.3, -2.8] },
 };
+
+const RIVER_LAMPS: { num: number; x: number; z: number }[] = (
+  cityColliders.circles ?? []
+)
+  .filter((c) => /^RiverLamp_\d{2}$/.test(c.id))
+  .map((c) => ({
+    num: parseInt(c.id.slice(-2), 10),
+    x: c.x,
+    z: c.z,
+  }))
+  .sort((a, b) => a.num - b.num);
+
+function createRiverLampBadgeTexture(num: number): THREE.CanvasTexture {
+  const size = 96;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d')!;
+  const isOdd = num % 2 === 1;
+
+  ctx.beginPath();
+  ctx.arc(size / 2, size / 2, 38, 0, Math.PI * 2);
+  ctx.fillStyle = isOdd ? 'rgba(245, 158, 11, 0.94)' : 'rgba(6, 182, 212, 0.94)';
+  ctx.fill();
+  ctx.lineWidth = 5;
+  ctx.strokeStyle = '#ffffff';
+  ctx.stroke();
+
+  ctx.font = '800 42px ui-monospace, SFMono-Regular, Menlo, monospace';
+  ctx.fillStyle = '#091527';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(String(num), size / 2, size / 2 + 2);
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.needsUpdate = true;
+  return tex;
+}
 
 const STAGE_SIGN_COLORS: Record<number, { bg: string; glow: string; hex: number }> = {
   1: { bg: '#f59e0b', glow: '#fbbf24', hex: 0xf59e0b },
@@ -573,6 +613,7 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
     const signboardsGroup = new THREE.Group();
     scene.add(signboardsGroup);
     const signTextureCache = new Map<string, { texture: THREE.CanvasTexture; aspect: number }>();
+    const riverLampTexCache = new Map<number, THREE.CanvasTexture>();
     const signEntries: {
       chapterId: number;
       spec: BuildingSpec3D;
@@ -732,6 +773,37 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
           gem.position.set(spec.x, spec.h + (isSelected ? 1.45 : 1.05), spec.z);
           overlaysGroup.add(gem);
           masteryGems.push(gem);
+        }
+      }
+
+      // Highlight the 10 riverfront lamps (1,3,5,7,9 West bank; 2,4,6,8,10 East bank) when Chapter 05 is selected!
+      if (selectedRef.current === 5) {
+        for (const rl of RIVER_LAMPS) {
+          let tex = riverLampTexCache.get(rl.num);
+          if (!tex) {
+            tex = createRiverLampBadgeTexture(rl.num);
+            riverLampTexCache.set(rl.num, tex);
+          }
+          const badge = new THREE.Sprite(
+            new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false })
+          );
+          badge.position.set(rl.x, 1.42, rl.z);
+          badge.scale.set(0.36, 0.36, 1);
+          badge.renderOrder = 18;
+          overlaysGroup.add(badge);
+
+          const pool = new THREE.Mesh(
+            new THREE.RingGeometry(0.14, 0.24, 24),
+            new THREE.MeshBasicMaterial({
+              color: rl.num % 2 === 1 ? 0xf59e0b : 0x2be8d8,
+              side: THREE.DoubleSide,
+              transparent: true,
+              opacity: 0.78,
+            })
+          );
+          pool.rotation.x = -Math.PI / 2;
+          pool.position.set(rl.x, 0.045, rl.z);
+          overlaysGroup.add(pool);
         }
       }
     };
@@ -1153,6 +1225,10 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
         entry.texture.dispose();
       }
       signTextureCache.clear();
+      for (const tex of riverLampTexCache.values()) {
+        tex.dispose();
+      }
+      riverLampTexCache.clear();
       stemGeo.dispose();
       dotGeo.dispose();
       controls.dispose();

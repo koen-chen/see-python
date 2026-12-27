@@ -736,14 +736,14 @@ def parks():
 def landscape(lamp_sites):
     occupied = [shape(obj.matrix_world @ v.co for v in obj.data.vertices)
                 for obj,_ in fixtures]
-    def scatter(kind,x,y,angle=0,size=1,species="green"):
+    def scatter(kind,x,y,angle=0,size=1,species="green",z_override=None,custom_name=None):
         if kind==tree:
             tree(size,species)
         elif kind==shrub:
             shrub(0,0,size)
         else:
             kind(0,0)
-        z = .06 if kind==lamp else 0
+        z = (.06 if kind==lamp else 0) if z_override is None else z_override
         poly = shape((x+a*cos(angle)-b*sin(angle),y+a*sin(angle)+b*cos(angle))
                      for a,b,_ in geo.vertices)
         limits = asphalt if kind==lamp else roads
@@ -755,10 +755,38 @@ def landscape(lamp_sites):
             geo.styles.clear()
             return
         occupied.append(poly)
-        obj = geo.finish(kind.__name__.title(),(x,y,z),0)
+        obj = geo.finish(custom_name or kind.__name__.title(),(x,y,z),0)
         obj.rotation_euler.z = angle
         fixtures.append((obj,kind.__name__))
         return True
+
+    # 10 paired riverfront streetlamps (1,3,5,7,9 West bank; 2,4,6,8,10 East bank) controlled by Building_05!
+    river_lamps_placed = 0
+    for idx, y0 in enumerate((-5.2, -2.5, 0.2, 2.9, 5.6)):
+        for side_i, side in enumerate((-1, 1)):
+            lamp_num = idx * 2 + side_i + 1  # 1..10: odd on West bank, even on East bank
+            placed = False
+            for dy in (0.0, 0.25, -0.25, 0.5, -0.5):
+                for dx_extra in (0.0, 0.12, 0.24):
+                    yy = y0 + dy
+                    slope = 1.08 * 0.5 * cos(0.5 * yy - 0.25)
+                    # Normal pointing inward toward the river from this bank
+                    nx = -side
+                    ny = side * slope
+                    inward_angle = math.atan2(ny, nx)
+                    xx = river(yy) + side * (1.28 + dx_extra)
+                    if scatter(
+                        lamp, xx, yy, inward_angle,
+                        z_override=0.0,
+                        custom_name=f"RiverLamp_{lamp_num:02d}",
+                    ):
+                        river_lamps_placed += 1
+                        placed = True
+                        break
+                if placed:
+                    break
+            assert placed, f"Failed to place RiverLamp_{lamp_num:02d} near y={y0}, side={side}"
+    print(f"Riverfront lamps placed: {river_lamps_placed}/10 (odd=West, even=East)", flush=True)
 
     for x,y,angle in lamp_sites:
         if -8<x<-7 and y<-6:
