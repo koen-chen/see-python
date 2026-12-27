@@ -149,3 +149,45 @@ export interface UserProgress {
   solvedQuizzes: number[];
   lastEpisodeId: number | null;
 }
+
+/* Structured Interactive Python 3 Textbook Schema (decoupled from video voiceover scripts) */
+export interface SyntaxCard {
+  syntax: string;
+  meaning: string;
+}
+
+export interface TextbookSection {
+  heading: string;
+  paragraphs?: string[];
+  bullets?: string[];
+  table?: { headers: string[]; rows: string[][] };
+  code?: { code: string; caption?: string; output?: string };
+}
+
+export interface MistakeCompare {
+  title: string;
+  wrongCode: string;
+  rightCode: string;
+  reason: string;
+}
+
+export interface CodingExercise {
+  id: string;
+  title: string;
+  goal: string;
+  starterCode: string;
+  solutionCode: string;
+  expectedOutput: string;
+}
+
+export interface TextbookLesson {
+  episodeId: number;
+  summaryOneLiner: string;
+  cityConnection: string;
+  objectives: string[];
+  syntaxCards: SyntaxCard[];
+  sections: TextbookSection[];
+  mistakes: MistakeCompare[];
+  exercises: CodingExercise[];
+  takeaway: string;
+}

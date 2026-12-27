@@ -876,6 +876,226 @@ button:disabled {
   font-size: var(--text-sm);
 }
 
+/* Structured Interactive Python 3 Textbook Styles */
+.tb-summary {
+  font-size: var(--text-sm);
+  color: var(--ink);
+  line-height: 1.55;
+}
+
+.tb-city-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  font-size: 12.5px;
+  color: var(--emerald-dark);
+  background: var(--emerald-soft);
+  border-radius: 8px;
+  padding: 7px 10px;
+}
+
+.tb-city-note svg {
+  flex-shrink: 0;
+  margin-block-start: 2px;
+}
+
+.tb-subhead {
+  font-size: var(--text-sm);
+  font-weight: 750;
+  color: var(--ink-muted);
+  margin-block-end: 8px;
+}
+
+.tb-syntax-box {
+  background: var(--glass-soft);
+  border-radius: 12px;
+  padding: 12px;
+}
+
+.tb-syntax-list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.tb-syntax-item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-block-end: 7px;
+  border-block-end: 1px dashed var(--line);
+}
+
+.tb-syntax-item:last-child {
+  border-block-end: 0;
+  padding-block-end: 0;
+}
+
+.tb-syntax-item code {
+  font-family: var(--font-mono);
+  font-weight: 700;
+  font-size: 13px;
+  color: var(--persimmon-dark);
+}
+
+.tb-syntax-item span {
+  font-size: 12.5px;
+  color: var(--ink-muted);
+}
+
+.tb-objectives ul,
+.tb-bullets {
+  margin: 0;
+  padding-inline-start: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: var(--text-sm);
+}
+
+.inline-code-out {
+  border-block-start: 1px dashed rgb(255 255 255 / 0.14);
+  padding: 7px 10px;
+  background: rgb(5 10 17 / 0.85);
+}
+
+.inline-code-out span {
+  display: block;
+  font-size: 11px;
+  color: #5ad1ae;
+  margin-block-end: 3px;
+}
+
+.inline-code-out pre {
+  padding: 0;
+  color: #d7f5ec;
+}
+
+/* ❌ vs ✅ Mistake Comparison Cards */
+.mistake-card {
+  background: var(--glass-soft);
+  border-radius: 12px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.mistake-card__title {
+  font-size: var(--text-sm);
+  font-weight: 750;
+}
+
+.mistake-box {
+  border-radius: 9px;
+  padding: 8px 10px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+
+.mistake-box--wrong {
+  background: var(--danger-soft);
+  border-inline-start: 3px solid var(--danger);
+  color: var(--danger);
+}
+
+.mistake-box--right {
+  background: var(--emerald-soft);
+  border-inline-start: 3px solid var(--emerald);
+  color: var(--emerald-dark);
+}
+
+.mistake-box__tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-family: var(--font-sans);
+  font-weight: 750;
+  font-size: 12px;
+  margin-block-end: 4px;
+}
+
+.mistake-box pre {
+  margin: 0;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.mistake-reason {
+  font-size: 12.5px;
+  color: var(--ink-muted);
+}
+
+/* Auto-Checked Coding Exercise Cards */
+.exercise-card {
+  background: var(--glass-soft);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.exercise-card.is-passed {
+  border-color: var(--emerald);
+  background: var(--emerald-soft);
+}
+
+.exercise-card__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.exercise-card__head h2 {
+  font-size: var(--text-sm);
+}
+
+.exercise-pass-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 750;
+  color: var(--emerald-dark);
+  white-space: nowrap;
+}
+
+.exercise-card__goal {
+  font-size: var(--text-sm);
+  color: var(--ink-muted);
+}
+
+.exercise-expected {
+  background: #0d1826;
+  color: #d7f5ec;
+  border-radius: 8px;
+  padding: 8px 10px;
+  font-size: 12px;
+  color-scheme: only dark;
+}
+
+.exercise-expected span {
+  display: block;
+  color: #8ca5bf;
+  margin-block-end: 3px;
+}
+
+.exercise-expected pre {
+  margin: 0;
+  font-family: var(--font-mono);
+}
+
+.solution-fold summary {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--cobalt);
+  cursor: pointer;
+  margin-block-end: 6px;
+}
+
 .hud-drawer-pager {
   display: flex;
   justify-content: space-between;
