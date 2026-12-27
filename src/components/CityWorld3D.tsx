@@ -78,11 +78,11 @@ const STAGE_CAMERA_TARGETS: Record<
   number,
   { pos: [number, number, number]; target: [number, number, number] }
 > = {
-  0: { pos: [-4.5, 19.5, 22.5], target: [0.6, 0.2, 0.3] },
-  1: { pos: [-11.5, 10.5, 13.8], target: [-8.6, 0.5, 3.2] },
-  2: { pos: [-2.8, 12.2, 14.0], target: [1.6, 0.8, 1.2] },
-  3: { pos: [3.2, 12.2, 13.4], target: [6.4, 0.8, 2.2] },
-  4: { pos: [5.5, 13.0, 9.2], target: [9.4, 1.3, -2.8] },
+  0: { pos: [-11.8, 22.8, 25.0], target: [0.4, 0.2, 0.2] },
+  1: { pos: [-14.2, 12.6, 15.2], target: [-8.6, 0.5, 3.2] },
+  2: { pos: [-5.4, 13.8, 15.6], target: [1.4, 0.8, 1.2] },
+  3: { pos: [1.8, 13.8, 15.0], target: [6.4, 0.8, 2.2] },
+  4: { pos: [4.2, 14.5, 11.0], target: [9.4, 1.3, -2.8] },
 };
 
 const RIVER_LAMPS: { num: number; x: number; z: number }[] = (
@@ -523,14 +523,15 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
 
     const scene = new THREE.Scene();
     scene.fog = new THREE.FogExp2(
-      themeRef.current === 'day' ? 0xdbe8f5 : 0x0b152a,
-      0.011
+      themeRef.current === 'day' ? 0xd8e5f0 : 0x0b152a,
+      0.0072
     );
 
     const width = el.clientWidth || window.innerWidth;
     const height = el.clientHeight || window.innerHeight;
-    const camera = new THREE.PerspectiveCamera(36, width / height, 0.1, 200);
-    camera.position.set(-4.5, 19.5, 22.5);
+    // Narrow 30-deg architectural-maquette FOV for crisp isometric Silicon Valley diorama clarity
+    const camera = new THREE.PerspectiveCamera(30, width / height, 0.1, 220);
+    camera.position.set(-11.8, 22.8, 25.0);
 
     const renderer = new THREE.WebGLRenderer({
       antialias: true,
@@ -553,25 +554,25 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
     controls.dampingFactor = 0.065;
     controls.maxPolarAngle = Math.PI / 2.22;
     controls.minPolarAngle = 0.25;
-    controls.minDistance = 7.0;
-    controls.maxDistance = 42;
-    controls.target.set(0.6, 0.2, 0.3);
+    controls.minDistance = 8.0;
+    controls.maxDistance = 48;
+    controls.target.set(0.4, 0.2, 0.2);
 
     const stopFly = () => {
       cameraGoalRef.current = null;
     };
     controls.addEventListener('start', stopFly);
 
-    // Studio Lighting Rig calibrated to match our Blender Cycles renders
-    const hemiLight = new THREE.HemisphereLight(0xf6fbff, 0x99b8d6, 0.98);
+    // Crisp sunlit Silicon Valley architectural maquette lighting rig
+    const hemiLight = new THREE.HemisphereLight(0xf6fbff, 0xa2bc9a, 0.94);
     scene.add(hemiLight);
 
-    const sunLight = new THREE.DirectionalLight(0xfff4e6, 1.65);
-    sunLight.position.set(-10, 22, 16);
+    const sunLight = new THREE.DirectionalLight(0xfff7ec, 1.88);
+    sunLight.position.set(-14, 24, 16);
     sunLight.castShadow = true;
     sunLight.shadow.mapSize.set(2048, 2048);
     sunLight.shadow.camera.near = 2;
-    sunLight.shadow.camera.far = 65;
+    sunLight.shadow.camera.far = 70;
     sunLight.shadow.camera.left = -18;
     sunLight.shadow.camera.right = 18;
     sunLight.shadow.camera.top = 15;
@@ -579,7 +580,7 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
     sunLight.shadow.bias = -0.00035;
     scene.add(sunLight);
 
-    const rimLight = new THREE.DirectionalLight(0x7cd4ff, 0.65);
+    const rimLight = new THREE.DirectionalLight(0xb8dcff, 0.55);
     rimLight.position.set(14, 14, -14);
     scene.add(rimLight);
 
@@ -755,11 +756,11 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
         });
         podRoot.add(podMesh);
 
-        // Subtle cyan under-chassis light pool on the asphalt
+        // Grounded soft contact shadow in Day mode, gentle warm light pool in Night mode
         const underglowMat = new THREE.MeshBasicMaterial({
-          color: 0x2be8d8,
+          color: themeRef.current === 'night' ? 0xffe082 : 0x1a202c,
           transparent: true,
-          opacity: themeRef.current === 'night' ? 0.45 : 0.18,
+          opacity: themeRef.current === 'night' ? 0.30 : 0.22,
           depthWrite: false,
         });
         const underglow = new THREE.Mesh(
@@ -982,28 +983,29 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
     rebuildOverlaysRef.current = rebuildOverlays;
     rebuildOverlays();
 
-    // Apply Day / Night lighting smoothly (Night makes all V7 cyan/mint/amber strips glow!)
+    // Apply Day / Night lighting smoothly (crisp sunlit Silicon Valley maquette in Day, warm lit city in Night)
     const applyTheme = (mode: WorldThemeMode) => {
       updateSkyDome(skyDome, mode);
       const isNight = mode === 'night';
       scene.fog = new THREE.FogExp2(
-        isNight ? 0x0b152a : 0xdbe8f5,
-        isNight ? 0.015 : 0.011
+        isNight ? 0x0b152a : 0xd8e5f0,
+        isNight ? 0.014 : 0.0072
       );
-      hemiLight.intensity = isNight ? 0.34 : 0.98;
+      hemiLight.intensity = isNight ? 0.36 : 0.94;
       hemiLight.color.setHex(isNight ? 0x4568b5 : 0xf6fbff);
-      sunLight.intensity = isNight ? 0.36 : 1.65;
-      sunLight.color.setHex(isNight ? 0x7cb0ff : 0xfff4e6);
-      rimLight.intensity = isNight ? 0.9 : 0.65;
-      scene.environmentIntensity = isNight ? 0.24 : 0.68;
+      sunLight.intensity = isNight ? 0.38 : 1.88;
+      sunLight.color.setHex(isNight ? 0x7cb0ff : 0xfff7ec);
+      rimLight.intensity = isNight ? 0.85 : 0.55;
+      scene.environmentIntensity = isNight ? 0.24 : 0.58;
       (seaPlane.material as THREE.MeshStandardMaterial).color.setHex(
-        isNight ? 0x091326 : 0xd0e2f2
+        isNight ? 0x091326 : 0xcbdbe9
       );
       for (const cl of clouds) {
         cl.mesh.visible = !isNight;
       }
       for (const tp of trafficPods) {
-        tp.underglowMat.opacity = isNight ? 0.45 : 0.18;
+        tp.underglowMat.color.setHex(isNight ? 0xffe082 : 0x1a202c);
+        tp.underglowMat.opacity = isNight ? 0.30 : 0.22;
       }
     };
     applyThemeRef.current = applyTheme;

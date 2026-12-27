@@ -1770,8 +1770,169 @@ def export_traffic_paths(json_path):
     return payload
 
 
+def _make_custom_mat(name, hex_code, roughness=0.52, metallic=0.0, coat=0.0, emission=0.0):
+    mat = bpy.data.materials.new(name)
+    bsdf = next(n for n in mat.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
+    col = linear(hex_code)
+    mat.diffuse_color = bsdf.inputs["Base Color"].default_value = col
+    bsdf.inputs["Roughness"].default_value = roughness
+    bsdf.inputs["Metallic"].default_value = metallic
+    bsdf.inputs["Coat Weight"].default_value = coat
+    if emission > 0:
+        bsdf.inputs["Emission Color"].default_value = col
+        bsdf.inputs["Emission Strength"].default_value = emission
+    return mat
+
+
+def apply_option_a_palette():
+    """Apply Option A (HBO Silicon Valley 2026 bold architectural maquette palette):
+    - Removes glowing cyan curb LEDs in favor of clean concrete curbs & matte charcoal asphalt.
+    - Rich sunlit California park green lawns.
+    - Distinct bold brand/material identity for every single one of the 19 buildings.
+    """
+    global_overrides = {
+        "City." + ROAD: ("373d46", 0.78, 0.0, 0.0, 0.0),
+        "City." + GRASS: ("7dbb4c", 0.86, 0.0, 0.0, 0.0),
+        "City." + LED: ("cfd6de", 0.65, 0.05, 0.0, 0.0),
+        "City." + GLASS: ("3a5c7a", 0.14, 0.25, 0.85, 0.0),
+        "City." + SKY: ("5a9bc4", 0.16, 0.20, 0.75, 0.0),
+        "City." + WHITE: ("f4f5f7", 0.45, 0.02, 0.15, 0.0),
+        "City." + WARM_WHITE: ("f5efe3", 0.52, 0.0, 0.08, 0.0),
+        "City." + METAL: ("b8c0c8", 0.36, 0.45, 0.15, 0.0),
+        "City." + PAVE_WARM: ("dad5ca", 0.74, 0.0, 0.0, 0.0),
+        "City." + PAVE_LIGHT: ("cfd4da", 0.72, 0.0, 0.0, 0.0),
+        "City." + WATER: ("2ba7c4", 0.14, 0.0, 0.6, 0.0),
+    }
+    for mat_name, (hx, rough, met, coat, em) in global_overrides.items():
+        mat = bpy.data.materials.get(mat_name)
+        if not mat:
+            continue
+        bsdf = next(n for n in mat.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
+        col = linear(hx)
+        mat.diffuse_color = bsdf.inputs["Base Color"].default_value = col
+        bsdf.inputs["Roughness"].default_value = rough
+        bsdf.inputs["Metallic"].default_value = met
+        bsdf.inputs["Coat Weight"].default_value = coat
+        bsdf.inputs["Emission Strength"].default_value = em
+
+    palettes = {
+        "Building_01": {
+            WARM_WHITE: ("f6e4b8", 0.58, 0.0, 0.0, 0.0),
+            TERRACOTTA: ("d93829", 0.50, 0.0, 0.05, 0.0),
+        },
+        "Building_02": {
+            WHITE: ("f7f8fa", 0.44, 0.0, 0.12, 0.0),
+            TEAL_SIGN: ("19a95b", 0.42, 0.0, 0.1, 0.0),
+            CORAL: ("f26522", 0.42, 0.0, 0.1, 0.0),
+        },
+        "Building_03": {
+            WARM_WHITE: ("f26522", 0.44, 0.0, 0.12, 0.0),
+            CORAL: ("ffffff", 0.42, 0.0, 0.1, 0.0),
+        },
+        "Building_04": {
+            WHITE: ("323944", 0.48, 0.25, 0.08, 0.0),
+            TERRACOTTA: ("f26522", 0.42, 0.0, 0.1, 0.0),
+            LED: ("ffffff", 0.35, 0.0, 0.1, 0.4),
+        },
+        "Building_05": {
+            WHITE: ("f2f4f7", 0.46, 0.0, 0.1, 0.0),
+            TEAL_SIGN: ("d93829", 0.44, 0.0, 0.1, 0.0),
+            LED: ("f5b82e", 0.35, 0.0, 0.1, 0.35),
+        },
+        "Building_06": {
+            WARM_WHITE: ("d8dde3", 0.45, 0.2, 0.1, 0.0),
+            CORAL: ("f4b728", 0.38, 0.0, 0.15, 0.0),
+            LED: ("f4b728", 0.38, 0.0, 0.15, 0.0),
+        },
+        "Building_07": {
+            WARM_WHITE: ("f4b728", 0.40, 0.0, 0.15, 0.0),
+            CORAL: ("2b323b", 0.50, 0.15, 0.0, 0.0),
+        },
+        "Building_08": {
+            WARM_WHITE: ("e2d5c1", 0.62, 0.0, 0.0, 0.0),
+            TEAL_SIGN: ("2563eb", 0.40, 0.0, 0.15, 0.0),
+        },
+        "Building_09": {
+            WARM_WHITE: ("2563eb", 0.44, 0.0, 0.12, 0.0),
+            SKY: ("f7f9fc", 0.32, 0.05, 0.25, 0.0),
+            CORAL: ("f26522", 0.44, 0.0, 0.1, 0.0),
+        },
+        "Building_10": {
+            WARM_WHITE: ("d9483b", 0.52, 0.0, 0.06, 0.0),
+            TEAL_SIGN: ("f5f6f8", 0.44, 0.0, 0.1, 0.0),
+        },
+        "Building_11": {
+            WHITE: ("1f242c", 0.52, 0.18, 0.05, 0.0),
+            METAL: ("2d343f", 0.46, 0.30, 0.08, 0.0),
+            TERRACOTTA: ("f26522", 0.42, 0.0, 0.1, 0.0),
+            GLASS: ("253a4e", 0.14, 0.25, 0.85, 0.0),
+        },
+        "Building_12": {
+            WHITE: ("e9edf2", 0.50, 0.0, 0.08, 0.0),
+            TEAL_SIGN: ("19b974", 0.38, 0.0, 0.15, 0.0),
+            SKY: ("26c982", 0.25, 0.1, 0.4, 0.0),
+        },
+        "Building_13": {
+            WARM_WHITE: ("e8dcc8", 0.58, 0.0, 0.0, 0.0),
+            OAK: ("7a4b2a", 0.56, 0.08, 0.05, 0.0),
+            TERRACOTTA: ("c84b31", 0.48, 0.0, 0.05, 0.0),
+        },
+        "Building_14": {
+            SKY: ("f4b728", 0.40, 0.0, 0.12, 0.0),
+            TEAL_SIGN: ("19a95b", 0.42, 0.0, 0.1, 0.0),
+        },
+        "Building_15": {
+            WHITE: ("343c48", 0.48, 0.25, 0.08, 0.0),
+            TEAL_SIGN: ("22c55e", 0.35, 0.0, 0.1, 0.45),
+            GOLD: ("3b82f6", 0.35, 0.0, 0.1, 0.45),
+        },
+        "Building_16": {
+            WHITE: ("e6ebf0", 0.44, 0.15, 0.12, 0.0),
+            GLASS: ("1d4ed8", 0.18, 0.1, 0.6, 0.55),
+            CORAL: ("e11d48", 0.35, 0.0, 0.1, 0.5),
+            MINT: ("38bdf8", 0.25, 0.0, 0.1, 0.8),
+            LED: ("facc15", 0.25, 0.0, 0.1, 0.8),
+        },
+        "Building_17": {
+            WARM_WHITE: ("eceae4", 0.54, 0.0, 0.06, 0.0),
+            SKY: ("2563eb", 0.35, 0.0, 0.2, 0.0),
+            TEAL_SIGN: ("16a34a", 0.35, 0.0, 0.2, 0.0),
+            MINT: ("f4b728", 0.35, 0.0, 0.2, 0.0),
+            CORAL: ("dc2626", 0.35, 0.0, 0.2, 0.0),
+        },
+        "Building_18": {
+            WARM_WHITE: ("f7f8fa", 0.44, 0.0, 0.12, 0.0),
+            SKY: ("2563eb", 0.22, 0.1, 0.5, 0.0),
+            TEAL_SIGN: ("2563eb", 0.35, 0.0, 0.15, 0.0),
+        },
+        "Building_19": {
+            WHITE: ("e8ecf0", 0.42, 0.18, 0.15, 0.0),
+            WARM_WHITE: ("262d38", 0.46, 0.25, 0.1, 0.0),
+            TEAL_SIGN: ("dc2626", 0.38, 0.0, 0.15, 0.0),
+            LED: ("dc2626", 0.36, 0.0, 0.15, 0.35),
+            GOLD: ("f4b728", 0.32, 0.35, 0.2, 0.0),
+        },
+        "Autonomous pods": {
+            WHITE: ("f4b728", 0.34, 0.02, 0.35, 0.0),
+            LED: ("262d38", 0.45, 0.1, 0.0, 0.0),
+            GLASS: ("25384c", 0.12, 0.2, 0.9, 0.0),
+        },
+    }
+    for obj_name, mapping in palettes.items():
+        obj = bpy.data.objects.get(obj_name)
+        if not obj or not obj.data:
+            continue
+        for idx, slot in enumerate(obj.data.materials):
+            if not slot:
+                continue
+            for code_key, spec in mapping.items():
+                if slot.name == "City." + code_key:
+                    obj.data.materials[idx] = _make_custom_mat(f"{obj_name}.{code_key}", *spec)
+                    break
+
+
 def export_autonomous_pod(glb_path):
-    """Build and export a single refined standalone autonomous pod centered at origin facing -Y (+Z in Three.js)."""
+    """Build and export a single bright yellow Option A passenger shuttle centered at origin facing -Y (+Z in Three.js)."""
     global group
     materials.clear()
     pod_col = bpy.data.collections.get("AutonomousPodExport")
@@ -1791,6 +1952,20 @@ def export_autonomous_pod(glb_path):
         geo.__init__()
         pod(0.0, 0.0, forward_neg_y=True)
         obj = geo.finish("AutonomousPod", (0, 0, 0), bevel=.001)
+        # Apply iconic bright yellow Option A shuttle livery!
+        pod_livery = {
+            WHITE: ("f4b728", 0.34, 0.02, 0.35, 0.0),
+            LED: ("262d38", 0.45, 0.10, 0.0, 0.0),
+            GLASS: ("25384c", 0.12, 0.20, 0.90, 0.0),
+            SKY: ("d8dde4", 0.36, 0.20, 0.20, 0.0),
+        }
+        for idx, slot in enumerate(obj.data.materials):
+            if not slot:
+                continue
+            for code_key, spec in pod_livery.items():
+                if slot.name == "City." + code_key:
+                    obj.data.materials[idx] = _make_custom_mat(f"AutonomousPod.{code_key}", *spec)
+                    break
         bpy.context.view_layer.update()
         # Report exact evaluated dimensions
         graph = bpy.context.evaluated_depsgraph_get()
@@ -1973,6 +2148,7 @@ def build_city_and_render(glb_path=None, overview_png=None, closeup_png=None, in
     bpy.context.view_layer.update()
     landscape(lamps)
     audit()
+    apply_option_a_palette()
     if colliders_json_path:
         _write_colliders_from_fixtures(colliders_json_path)
     plants = [o for o,k in fixtures if k in ("tree","shrub","flowers")]
