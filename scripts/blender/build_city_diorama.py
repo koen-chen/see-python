@@ -1440,6 +1440,77 @@ def export_autonomous_pod(glb_path):
             group = prev_group
 
 
+def export_building_colliders(json_path):
+    """Export exact evaluated 2D convex hull polygons for all 19 buildings + Fountain basin in Three.js XZ coords."""
+    global group
+    rng.seed(2718)
+    materials.clear()
+    col = bpy.data.collections.get("ColliderExtract")
+    if col:
+        for obj in list(col.objects):
+            mesh = obj.data
+            bpy.data.objects.remove(obj, do_unlink=True)
+            if not mesh.users:
+                bpy.data.meshes.remove(mesh)
+    else:
+        col = bpy.data.collections.new("ColliderExtract")
+        bpy.context.scene.collection.children.link(col)
+
+    prev_group = globals().get("group")
+    group = col
+    try:
+        plan()
+        buildings()
+        parks()
+        bpy.context.view_layer.update()
+        graph = bpy.context.evaluated_depsgraph_get()
+        colliders = []
+        for obj, key in fixtures:
+            if not (isinstance(key, int) or key == "Fountain"):
+                continue
+            ev = obj.evaluated_get(graph)
+            mat = ev.matrix_world
+            world_pts = [mat @ v.co for v in ev.data.vertices]
+            if key == "Fountain":
+                # Keep outer flat plaza walkable; block only the raised fountain basin & crystal (z > 0.06)
+                world_pts = [p for p in world_pts if p.z > 0.06]
+            poly_xy = hull([(p.x, p.y) for p in world_pts])
+            # Convert Blender (x, y) -> Three.js (x, z = -y) and enforce CCW winding in (x, z)
+            pts_xz = [(p[0], -p[1]) for p in poly_xy]
+            signed_area = 0.0
+            for i in range(len(pts_xz)):
+                x1, z1 = pts_xz[i]
+                x2, z2 = pts_xz[(i + 1) % len(pts_xz)]
+                signed_area += x1 * z2 - x2 * z1
+            if signed_area < 0:
+                pts_xz.reverse()
+            # Simplify near-collinear hull vertices (keep polygon compact & fast)
+            compact = []
+            for p in pts_xz:
+                if not compact or math.hypot(p[0] - compact[-1][0], p[1] - compact[-1][1]) > 0.04:
+                    compact.append(p)
+            if len(compact) > 2 and math.hypot(compact[0][0] - compact[-1][0], compact[0][1] - compact[-1][1]) <= 0.04:
+                compact.pop()
+            colliders.append({
+                "id": f"Building_{key:02d}" if isinstance(key, int) else key,
+                "points": [[round(x, 4), round(z, 4)] for x, z in compact],
+            })
+        out = Path(json_path).resolve()
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text(json.dumps({"colliders": colliders}, separators=(",", ":")), encoding="utf-8")
+        print(f"Exported {len(colliders)} exact building colliders -> {out}", flush=True)
+        return colliders
+    finally:
+        for obj in list(col.objects):
+            mesh = obj.data
+            bpy.data.objects.remove(obj, do_unlink=True)
+            if not mesh.users:
+                bpy.data.meshes.remove(mesh)
+        bpy.data.collections.remove(col)
+        if prev_group is not None:
+            group = prev_group
+
+
 def build_city_and_render(glb_path=None, overview_png=None, closeup_png=None, include_static_pods=True):
     """Rebuild only this generator's collection. Export is opt-in."""
     global group

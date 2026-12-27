@@ -6,6 +6,12 @@ import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js';
 import type { Chapter } from '../types';
 import cityTrafficPaths from '../data/cityTrafficPaths.json';
 import {
+  ROBOT_COLLISION_RADIUS,
+  findCityPath,
+  moveRobotWithCollision,
+  resolveRobotCollision,
+} from '../lib/cityCollision';
+import {
   createCloudMesh,
   createRobotRig,
   createSkyDome,
@@ -143,7 +149,9 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
   const onEnterRef = useRef(onEnterChapter);
 
   const cameraGoalRef = useRef<{ pos: THREE.Vector3; target: THREE.Vector3 } | null>(null);
-  const robotGoalRef = useRef<THREE.Vector3 | null>(null);
+  const robotPathRef = useRef<{ x: number; z: number }[]>([]);
+  const navigateRobotToRef = useRef<((gx: number, gz: number) => void) | null>(null);
+  const selectionFromWalkRef = useRef(false);
   const rebuildOverlaysRef = useRef<(() => void) | null>(null);
   const applyThemeRef = useRef<((m: WorldThemeMode) => void) | null>(null);
 
@@ -176,10 +184,16 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
 
   // Move ceramic robot & smoothly frame building when selection changes
   useEffect(() => {
+    const fromWalk = selectionFromWalkRef.current;
+    selectionFromWalkRef.current = false;
     const spec = BUILDINGS_3D.find((b) => b.chapterId === selectedChapterId);
-    if (spec) {
-      const standZ = Math.min(7.8, spec.z + spec.d * 0.5 + 0.85);
-      robotGoalRef.current = new THREE.Vector3(spec.x, 0.04, standZ);
+    if (spec && !fromWalk) {
+      const stand = resolveRobotCollision(
+        spec.x,
+        Math.min(7.8, spec.z + spec.d * 0.5 + 0.85),
+        ROBOT_COLLISION_RADIUS + 0.14
+      );
+      navigateRobotToRef.current?.(stand.x, stand.z);
       if (activeStageFilter === null) {
         cameraGoalRef.current = {
           pos: new THREE.Vector3(spec.x - 4.2, 11.2, spec.z + 12.2),
@@ -549,11 +563,21 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
     const robotRoot = new THREE.Group();
     const initSpec =
       BUILDINGS_3D.find((b) => b.chapterId === selectedRef.current) ?? BUILDINGS_3D[0];
-    robotRoot.position.set(
+    const initStand = resolveRobotCollision(
       initSpec.x,
-      0,
-      Math.min(7.8, initSpec.z + initSpec.d * 0.5 + 0.72)
+      Math.min(7.8, initSpec.z + initSpec.d * 0.5 + 0.78),
+      ROBOT_COLLISION_RADIUS + 0.14
     );
+    robotRoot.position.set(initStand.x, 0, initStand.z);
+
+    navigateRobotToRef.current = (gx: number, gz: number) => {
+      robotPathRef.current = findCityPath(
+        robotRoot.position.x,
+        robotRoot.position.z,
+        gx,
+        gz
+      );
+    };
 
     const robotRig = createRobotRig();
     robotRig.group.scale.setScalar(0.34);
@@ -602,7 +626,7 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
       const k = e.key.toLowerCase();
       if (['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(k)) {
         pressedKeys.add(k);
-        robotGoalRef.current = null;
+        robotPathRef.current = [];
         cameraGoalRef.current = null;
       } else if (k === 'e' || k === 'enter') {
         onEnterRef.current(selectedRef.current);
@@ -659,16 +683,22 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
         return;
       }
 
-      // Click on open ground -> glide ceramic robot there!
+      // Click on open ground -> glide ceramic robot around buildings to that spot!
       const groundHits = raycaster.intersectObject(walkPlane, false);
       if (groundHits.length > 0) {
         const pt = groundHits[0].point;
-        robotGoalRef.current = new THREE.Vector3(
-          THREE.MathUtils.clamp(pt.x, -12.4, 12.4),
-          0.04,
-          THREE.MathUtils.clamp(pt.z, -8.4, 8.4)
+        const safeDest = resolveRobotCollision(
+          pt.x,
+          pt.z,
+          ROBOT_COLLISION_RADIUS + 0.06
         );
-        destRing.position.set(robotGoalRef.current.x, 0.09, robotGoalRef.current.z);
+        robotPathRef.current = findCityPath(
+          robotRoot.position.x,
+          robotRoot.position.z,
+          safeDest.x,
+          safeDest.z
+        );
+        destRing.position.set(safeDest.x, 0.09, safeDest.z);
         (destRing.material as THREE.MeshBasicMaterial).opacity = 0.9;
       }
     };
@@ -718,27 +748,40 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
         let diff = targetYaw - robotRoot.rotation.y;
         while (diff > Math.PI) diff -= Math.PI * 2;
         while (diff < -Math.PI) diff += Math.PI * 2;
-        robotRoot.rotation.y += diff * 0.16;
+        robotRoot.rotation.y += diff * 0.12;
       };
 
+      const WASD_SPEED = 2.1; // Calm, controllable human-scale hovering pace
+      const CLICK_GLIDE_SPEED = 2.35;
+
       if (moveVec.lengthSq() > 0.001) {
-        isGliding = true;
-        moveVec.normalize().multiplyScalar(5.8 * dt);
-        robotRoot.position.x = THREE.MathUtils.clamp(
-          robotRoot.position.x + moveVec.x,
-          -12.4,
-          12.4
+        moveVec.normalize().multiplyScalar(WASD_SPEED * dt);
+        const prevX = robotRoot.position.x;
+        const prevZ = robotRoot.position.z;
+        const resolved = moveRobotWithCollision(
+          prevX,
+          prevZ,
+          prevX + moveVec.x,
+          prevZ + moveVec.z,
+          ROBOT_COLLISION_RADIUS
         );
-        robotRoot.position.z = THREE.MathUtils.clamp(
-          robotRoot.position.z + moveVec.z,
-          -8.4,
-          8.4
-        );
-        steerTowards(Math.atan2(moveVec.x, moveVec.z));
+        robotRoot.position.x = resolved.x;
+        robotRoot.position.z = resolved.z;
+
+        const movedX = resolved.x - prevX;
+        const movedZ = resolved.z - prevZ;
+        const movedDist = Math.hypot(movedX, movedZ);
+        if (movedDist > 0.002) {
+          isGliding = true;
+          steerTowards(Math.atan2(movedX, movedZ));
+        } else {
+          // Blocked straight-on by a building: face desired direction without leaning forward
+          steerTowards(Math.atan2(moveVec.x, moveVec.z));
+        }
 
         controls.target.lerp(
           new THREE.Vector3(robotRoot.position.x, 0.55, robotRoot.position.z),
-          0.08
+          0.075
         );
 
         let nearest: BuildingSpec3D | null = null;
@@ -754,26 +797,53 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
           }
         }
         if (nearest && nearest.chapterId !== selectedRef.current) {
+          selectionFromWalkRef.current = true;
           onSelectRef.current(nearest.chapterId);
         }
-      } else if (robotGoalRef.current) {
-        const dx = robotGoalRef.current.x - robotRoot.position.x;
-        const dz = robotGoalRef.current.z - robotRoot.position.z;
+      } else if (robotPathRef.current.length > 0) {
+        const nextWp = robotPathRef.current[0];
+        const dx = nextWp.x - robotRoot.position.x;
+        const dz = nextWp.z - robotRoot.position.z;
         const dist = Math.hypot(dx, dz);
-        if (dist > 0.12) {
-          isGliding = true;
-          const step = Math.min(dist, 6.4 * dt);
-          robotRoot.position.x += (dx / dist) * step;
-          robotRoot.position.z += (dz / dist) * step;
-          steerTowards(Math.atan2(dx, dz));
+        const isFinalWp = robotPathRef.current.length === 1;
+        const arriveThreshold = isFinalWp ? 0.1 : 0.22;
+
+        if (dist > arriveThreshold) {
+          // Gentle ease-out deceleration when approaching final destination
+          const speed = isFinalWp
+            ? Math.min(CLICK_GLIDE_SPEED, Math.max(0.65, dist * 2.8))
+            : CLICK_GLIDE_SPEED;
+          const step = Math.min(dist, speed * dt);
+          const prevX = robotRoot.position.x;
+          const prevZ = robotRoot.position.z;
+          const resolved = moveRobotWithCollision(
+            prevX,
+            prevZ,
+            prevX + (dx / dist) * step,
+            prevZ + (dz / dist) * step,
+            ROBOT_COLLISION_RADIUS
+          );
+          robotRoot.position.x = resolved.x;
+          robotRoot.position.z = resolved.z;
+
+          const movedX = resolved.x - prevX;
+          const movedZ = resolved.z - prevZ;
+          const movedDist = Math.hypot(movedX, movedZ);
+          if (movedDist > step * 0.15) {
+            isGliding = true;
+            steerTowards(Math.atan2(movedX, movedZ));
+          } else {
+            // Physically blocked by a building wall -> stop cleanly
+            robotPathRef.current = [];
+          }
         } else {
-          robotGoalRef.current = null;
+          robotPathRef.current.shift();
         }
       }
 
       // Silky aerodynamic floating hover & forward-lean glide (NO footstep bouncing or marching!)
       const hoverWave = Math.sin(t * 2.8);
-      const targetHoverY = (isGliding ? 0.18 : 0.145) + hoverWave * 0.032;
+      const targetHoverY = (isGliding ? 0.175 : 0.145) + hoverWave * 0.03;
       robotRig.group.position.y = THREE.MathUtils.lerp(
         robotRig.group.position.y,
         targetHoverY,
@@ -782,7 +852,7 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
       // Aerodynamic forward tilt while gliding, upright when hovering
       robotRig.group.rotation.x = THREE.MathUtils.lerp(
         robotRig.group.rotation.x,
-        isGliding ? 0.22 : 0,
+        isGliding ? 0.16 : 0,
         0.12
       );
       robotRig.group.rotation.z = THREE.MathUtils.lerp(
