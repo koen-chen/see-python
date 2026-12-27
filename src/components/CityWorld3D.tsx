@@ -532,7 +532,7 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
 
     void loadAutonomousPodTemplate().then((podTemplate) => {
       if (disposed || !podTemplate) return;
-      const initialPhases = [0.025, 0.525]; // 2 sleek autonomous pods on opposite halves of the grand loop
+      const initialPhases = [0.025]; // 1 passenger-scale autonomous shuttle cruising the full city loop
       for (const phase of initialPhases) {
         const podRoot = new THREE.Group();
         const podMesh = podTemplate.clone(true);
@@ -552,7 +552,7 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
           depthWrite: false,
         });
         const underglow = new THREE.Mesh(
-          new THREE.PlaneGeometry(0.26, 0.68),
+          new THREE.PlaneGeometry(0.33, 0.88),
           underglowMat
         );
         underglow.rotation.x = -Math.PI / 2;

@@ -439,48 +439,54 @@ def lamp(x,y):
 
 
 def pod(x,y,forward_neg_y=False):
-    """Compact human-scale autonomous capsule pod (~0.74m long x 0.275m wide x 0.32m tall).
+    """Passenger-capable futuristic autonomous shuttle (~0.96m L x 0.34m W x 0.505m H).
 
-    When forward_neg_y=True, length runs along Y with front at -Y (Three.js +Z after Y-up export)
-    and tires rest flush at Z=0.000.
+    Tall panoramic cabin comfortably accommodates a 0.52m human-scale passenger (clearly
+    larger than the 0.47m x 0.30m bicycles) while staying cleanly inside a 0.44m traffic lane.
+    When forward_neg_y=True, front is at -Y (Three.js +Z after Y-up export) and tires touch Z=0.000.
     """
-    s = 0.82
-    z0 = -.021 * s if forward_neg_y else 0.0
+    z0 = -.012 if forward_neg_y else 0.0
     layers = [
-        (.074*s, .735*s, .254*s, .064*s, INK, 1.0),
-        (.109*s, .825*s, .292*s, .032*s, LED, 1.0),
-        (.169*s, .902*s, .314*s, .112*s, WHITE, 1.0),
-        (.278*s, .886*s, .308*s, .152*s, GLASS, .84),
-        (.368*s, .754*s, .266*s, .064*s, WHITE, .82),
+        (.064, .78, .262, .064, INK, 1.0),      # dark lower chassis
+        (.102, .88, .302, .030, LED, 1.0),      # glowing cyan sill band
+        (.168, .96, .322, .118, WHITE, 1.0),    # pearl-white lower body
+        (.326, .93, .312, .212, GLASS, .90),    # tall panoramic passenger cabin
+        (.456, .82, .278, .062, WHITE, .88),    # aerodynamic ceramic roof
     ]
     for z,length,width,h,c,top in layers:
         w,d = (width,length) if forward_neg_y else (length,width)
-        shell(x,y,z+z0,w,d,h,c,.995,top)
-    w_roof,d_roof = (.154*s,.435*s) if forward_neg_y else (.435*s,.154*s)
-    shell(x,y,.402*s+z0,w_roof,d_roof,.016*s,SKY,.96)
+        shell(x,y,z+z0,w,d,h,c,.96,top)
+    # Roof sensor / panoramic skylight module (top ~0.505m)
+    w_roof,d_roof = (.162,.48) if forward_neg_y else (.48,.162)
+    shell(x,y,.496+z0,w_roof,d_roof,.022,SKY,.92)
+    # Subtle side door pillars framing the tall passenger cabin
     for side in (-1,1):
-        # Headlight (HONEY) at front (-Y or -X), taillight (LIT) at rear (+Y or +X)
         if forward_neg_y:
-            box(x,y+side*.442*s,.186*s+z0,.118*s,.018*s,.028*s,HONEY if side<0 else LIT)
-            for dy in (-.255*s,.255*s):
-                rod((x+.122*s*side,y+dy,.083*s+z0),(x+.156*s*side,y+dy,.083*s+z0),.062*s,INK,20)
-                rod((x+.158*s*side,y+dy,.083*s+z0),(x+.161*s*side,y+dy,.083*s+z0),.037*s,METAL,20)
+            for dy in (-.18,.18):
+                box(x+side*.151,y+dy,.326+z0,.014,.026,.195,WHITE)
+            # Headlight (HONEY) at front (-Y), taillight (LIT) at rear (+Y)
+            box(x,y+side*.472,.182+z0,.145,.018,.032,HONEY if side<0 else LIT)
+            for dy in (-.285,.285):
+                rod((x+.124*side,y+dy,.080+z0),(x+.162*side,y+dy,.080+z0),.068,INK,20)
+                rod((x+.164*side,y+dy,.080+z0),(x+.167*side,y+dy,.080+z0),.040,METAL,20)
                 rot = Quaternion((0,1,0),pi/2)
                 rows = []
                 for j in range(33):
                     a = j*TAU/32
                     rows.append([
-                        Vector((x+.162*s*side,y+dy,.083*s+z0))
-                        + rot @ Vector(((.027*s+.006*s*cos(b))*cos(a),(.027*s+.006*s*cos(b))*sin(a),-.006*s*sin(b)))
+                        Vector((x+.168*side,y+dy,.080+z0))
+                        + rot @ Vector(((.030+.006*cos(b))*cos(a),(.030+.006*cos(b))*sin(a),-.006*sin(b)))
                         for b in [i*TAU/8 for i in range(8)]
                     ])
                 loft(rows,LED,True,False)
         else:
-            box(x+side*.442*s,y,.186*s+z0,.018*s,.118*s,.028*s,HONEY if side<0 else LIT)
-            for dx in (-.255*s,.255*s):
-                rod((x+dx,y+.122*s*side,.083*s+z0),(x+dx,y+.156*s*side,.083*s+z0),.062*s,INK,20)
-                rod((x+dx,y+.158*s*side,.083*s+z0),(x+dx,y+.161*s*side,.083*s+z0),.037*s,METAL,20)
-                hoop(x+dx,y+.162*s*side,.083*s+z0,.027*s,.006*s,LED,vertical=True)
+            for dx in (-.18,.18):
+                box(x+dx,y+side*.151,.326+z0,.026,.014,.195,WHITE)
+            box(x+side*.472,y,.182+z0,.018,.145,.032,HONEY if side<0 else LIT)
+            for dx in (-.285,.285):
+                rod((x+dx,y+.124*side,.080+z0),(x+dx,y+.162*side,.080+z0),.068,INK,20)
+                rod((x+dx,y+.164*side,.080+z0),(x+dx,y+.167*side,.080+z0),.040,METAL,20)
+                hoop(x+dx,y+.168*side,.080+z0,.030,.006,LED,vertical=True)
 
 
 def bench(x,y):
