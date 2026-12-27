@@ -292,6 +292,7 @@ print("剩余货值:", price * stock)`);
         chapter={chapter}
         textbook={textbook}
         curGuide={guidedSteps[guideStepIdx] ?? guidedSteps[0]}
+        guideStepIdx={guideStepIdx}
         boardMode={boardMode}
         boardOpen={boardOpen}
         themeMode={themeMode}

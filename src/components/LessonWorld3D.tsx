@@ -19,6 +19,7 @@ import {
   updateSkyDome,
   type WorldThemeMode,
 } from '../lib/threeHelpers';
+import { buildChapterScene3D } from '../lib/chapterScenes3D';
 
 export type SpatialBoardMode = 'syntax' | 'mistakes' | 'practice';
 
@@ -30,6 +31,7 @@ export interface LessonWorld3DProps {
   chapter: Chapter;
   textbook?: TextbookLesson;
   curGuide?: GuidedStep;
+  guideStepIdx: number;
   boardMode: SpatialBoardMode;
   boardOpen: boolean;
   themeMode: WorldThemeMode;
@@ -60,6 +62,7 @@ export const LessonWorld3D: React.FC<LessonWorld3DProps> = ({
   chapter,
   textbook,
   curGuide,
+  guideStepIdx,
   boardMode,
   boardOpen,
   themeMode,
@@ -81,6 +84,7 @@ export const LessonWorld3D: React.FC<LessonWorld3DProps> = ({
     chapter,
     textbook,
     curGuide,
+    guideStepIdx,
     boardMode,
     boardOpen,
     themeMode,
@@ -94,6 +98,7 @@ export const LessonWorld3D: React.FC<LessonWorld3DProps> = ({
     chapter,
     textbook,
     curGuide,
+    guideStepIdx,
     boardMode,
     boardOpen,
     themeMode,
@@ -110,6 +115,7 @@ export const LessonWorld3D: React.FC<LessonWorld3DProps> = ({
     liveRun,
     chapter.id,
     curGuide?.id,
+    guideStepIdx,
     boardMode,
     themeMode,
   ]);
@@ -146,21 +152,23 @@ export const LessonWorld3D: React.FC<LessonWorld3DProps> = ({
       const h = el.clientHeight || window.innerHeight;
       const aspect = w / Math.max(1, h);
       const isNarrow = w < 1220;
-      const camZ = isNarrow ? 14.6 : 12.6;
-      const halfH = camZ * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+      // ~40° high-angle tabletop diorama view so front & back depth rows NEVER occlude each other!
+      const camY = isNarrow ? 10.2 : 9.2;
+      const camZ = isNarrow ? 11.8 : 10.5;
+      const camDist = Math.hypot(camY - 0.45, camZ);
+      const halfH = camDist * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
       const halfW = halfH * aspect;
 
       // Center the 3D diorama cleanly inside whichever viewport region is unobstructed!
       let shiftX = 0;
       if (w > 900) {
-        const leftW = propsRef.current.boardOpen ? Math.min(460, w * 0.34) + 18 : 0;
+        const leftW = propsRef.current.boardOpen ? Math.min(470, w * 0.34) + 18 : 0;
         const rightW = propsRef.current.rightPanelOpen ? Math.min(380, w * 0.3) + 18 : 0;
-        // Positive target shift moves 3D scene left; negative moves 3D scene right
-        shiftX = ((rightW - leftW) / w) * halfW * 0.85;
+        shiftX = ((rightW - leftW) / w) * halfW * 0.78;
       }
       return {
-        pos: new THREE.Vector3(shiftX, isNarrow ? 4.9 : 4.55, camZ),
-        target: new THREE.Vector3(shiftX, 1.15, -0.35),
+        pos: new THREE.Vector3(shiftX, camY, camZ),
+        target: new THREE.Vector3(shiftX, 0.45, 0.15),
       };
     };
 
@@ -190,10 +198,10 @@ export const LessonWorld3D: React.FC<LessonWorld3DProps> = ({
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
     controls.dampingFactor = 0.07;
-    controls.maxPolarAngle = Math.PI / 2.08;
-    controls.minPolarAngle = 0.25;
-    controls.minDistance = 5.5;
-    controls.maxDistance = 20;
+    controls.maxPolarAngle = Math.PI / 2.25;
+    controls.minPolarAngle = 0.22;
+    controls.minDistance = 6.5;
+    controls.maxDistance = 24;
     controls.target.copy(initCam.target);
 
     resetCamRef.current = () => {
@@ -216,9 +224,9 @@ export const LessonWorld3D: React.FC<LessonWorld3DProps> = ({
     rim.position.set(-8, 6, -9);
     scene.add(rim);
 
-    // Sculpted Floating Diorama Studio Stage Plinth
+    // Sculpted Floating Diorama Studio Stage Plinth (Generous 7.2 radius for multi-layer depth clarity)
     const plinthTop = new THREE.Mesh(
-      new THREE.CylinderGeometry(6.6, 6.9, 0.42, 48),
+      new THREE.CylinderGeometry(7.2, 7.5, 0.42, 48),
       new THREE.MeshStandardMaterial({ color: 0xf8fbfe, roughness: 0.78 })
     );
     plinthTop.position.y = -0.21;
@@ -226,7 +234,7 @@ export const LessonWorld3D: React.FC<LessonWorld3DProps> = ({
     scene.add(plinthTop);
 
     const plinthBase = new THREE.Mesh(
-      new THREE.CylinderGeometry(6.4, 5.5, 0.85, 48),
+      new THREE.CylinderGeometry(7.0, 6.0, 0.85, 48),
       new THREE.MeshStandardMaterial({ color: 0xbfd0df, roughness: 0.88 })
     );
     plinthBase.position.y = -0.82;
@@ -239,10 +247,10 @@ export const LessonWorld3D: React.FC<LessonWorld3DProps> = ({
     scene.add(dynamicGroup);
 
     const robotRig = createRobotRig();
-    robotRig.group.position.set(-3.15, 0, 1.55);
-    robotRig.group.rotation.y = 0.72;
+    robotRig.group.position.set(-3.95, 0, 2.05);
+    robotRig.group.rotation.y = 0.75;
     robotRig.group.userData = {
-      inspectTip: '嗨！点 3D 托盘、绿色变量块或橙色数值块，我会直接告诉你背后的 Python 语法！',
+      inspectTip: '嗨！点 3D 场景里的任意物体，我会直接告诉你它背后的 Python 知识点！',
     };
     scene.add(robotRig.group);
 
@@ -313,33 +321,34 @@ export const LessonWorld3D: React.FC<LessonWorld3DProps> = ({
         chapter: ch,
         textbook: tb,
         curGuide,
+        guideStepIdx: gStepIdx,
         boardMode: bm,
       } = propsRef.current;
 
-      // Architectural Backdrop Wall + Striped Awning (Ch01) or Landmark Frame
+      // Low architectural backdrop wall + striped awning (Ch01) kept low so 40° camera never clips behind it
       if (ch.id === 1) {
         const wall = new THREE.Mesh(
-          new RoundedBoxGeometry(7.6, 2.7, 0.28, 3, 0.1),
+          new RoundedBoxGeometry(8.2, 1.9, 0.26, 3, 0.1),
           new THREE.MeshStandardMaterial({ color: 0xfff3e6, roughness: 0.85 })
         );
-        wall.position.set(0, 1.35, -3.45);
+        wall.position.set(0, 0.95, -3.75);
         wall.receiveShadow = true;
         backdropGroup.add(wall);
 
         const awning = new THREE.Mesh(
-          new RoundedBoxGeometry(7.8, 0.16, 1.15, 3, 0.05),
+          new RoundedBoxGeometry(8.4, 0.15, 1.05, 3, 0.05),
           new THREE.MeshStandardMaterial({
             map: getAwningTexture('#e85d2a'),
             roughness: 0.55,
           })
         );
-        awning.position.set(0, 2.55, -2.85);
-        awning.rotation.x = 0.26;
+        awning.position.set(0, 1.88, -3.22);
+        awning.rotation.x = 0.24;
         awning.castShadow = true;
         backdropGroup.add(awning);
       }
 
-      // Robot Mentor Live Speech Bubble anchored right above the 3D Robot!
+      // Robot Mentor Live Speech Bubble anchored cleanly above the 3D Robot!
       let robotQuote =
         clickedInspectTip ??
         curGuide?.robotSay ??
@@ -366,7 +375,7 @@ export const LessonWorld3D: React.FC<LessonWorld3DProps> = ({
         `<div class="robot-bubble__tag">机器人导师</div><div class="robot-bubble__text">${escapeHtml(robotQuote)}</div>`,
         'spatial-robot-bubble'
       );
-      speechNode.position.set(-3.15, 2.05, 1.55);
+      speechNode.position.set(-3.95, 2.08, 2.05);
       dynamicGroup.add(speechNode);
 
       // Helper: Tactile wooden bakery tray + bump-mapped 3D Pineapple Buns
@@ -400,7 +409,7 @@ export const LessonWorld3D: React.FC<LessonWorld3DProps> = ({
             : `<span>柜台实物：<strong>${clamped}</strong> 个菠萝包</span>`,
           'spatial-chip spatial-chip--tray'
         );
-        trayTag.position.set(x, 0.85, z + 0.95);
+        trayTag.position.set(x, 0.55, z + 1.15);
         dynamicGroup.add(trayTag);
       };
 
@@ -418,15 +427,15 @@ export const LessonWorld3D: React.FC<LessonWorld3DProps> = ({
               ? countVar.numericValue
               : 6;
 
-          addBakeryTray(0, 2.0, bunCount, false);
+          addBakeryTray(0.2, 2.65, bunCount, false);
 
           liveVars.slice(0, 4).forEach((v, idx) => {
-            const zPos = -1.45 + idx * 1.05;
+            const zPos = -2.15 + idx * 1.25;
             const varBlock = new THREE.Mesh(
               new RoundedBoxGeometry(1.32, 0.64, 0.76, 4, 0.14),
               new THREE.MeshStandardMaterial({ color: 0x0c8c6c, roughness: 0.28 })
             );
-            varBlock.position.set(-1.85, 0.4, zPos);
+            varBlock.position.set(-1.95, 0.4, zPos);
             varBlock.castShadow = true;
             varBlock.userData = {
               inspectTip: `你刚刚在代码里创建的变量「${v.name}」，当前正指向 ${v.value}（${v.pyType}）！`,
@@ -438,14 +447,14 @@ export const LessonWorld3D: React.FC<LessonWorld3DProps> = ({
               `<code>${escapeHtml(v.name)}</code><span>变量名</span>`,
               'spatial-chip spatial-chip--var'
             );
-            vTag.position.set(-1.85, 1.12, zPos);
+            vTag.position.set(-1.95, 1.12, zPos);
             dynamicGroup.add(vTag);
 
             const valBlock = new THREE.Mesh(
               new RoundedBoxGeometry(1.42, 0.74, 0.8, 4, 0.14),
               new THREE.MeshStandardMaterial({ color: 0xe85d2a, roughness: 0.28 })
             );
-            valBlock.position.set(1.85, 0.45, zPos);
+            valBlock.position.set(2.05, 0.45, zPos);
             valBlock.castShadow = true;
             valBlock.userData = {
               inspectTip: `这是 Python 实时算出的值 ${v.value}，数据类型为 ${v.pyType}！`,
@@ -457,15 +466,15 @@ export const LessonWorld3D: React.FC<LessonWorld3DProps> = ({
               `<code>${escapeHtml(v.value)}</code><span>${escapeHtml(v.pyType)}</span>`,
               'spatial-chip spatial-chip--val'
             );
-            valTag.position.set(1.85, 1.2, zPos);
+            valTag.position.set(2.05, 1.2, zPos);
             dynamicGroup.add(valTag);
 
             dynamicGroup.add(
               createCurvedBeam(
-                new THREE.Vector3(-1.12, 0.58, zPos),
-                new THREE.Vector3(1.08, 0.58, zPos),
+                new THREE.Vector3(-1.22, 0.58, zPos),
+                new THREE.Vector3(1.25, 0.58, zPos),
                 0x10b981,
-                0.7
+                0.65
               )
             );
           });
@@ -475,15 +484,15 @@ export const LessonWorld3D: React.FC<LessonWorld3DProps> = ({
 
         const bunCount = curStep?.bunsOnTray ?? 6;
         const hideTray = curStep?.showPhoto === false;
-        addBakeryTray(0, 2.0, bunCount, hideTray);
+        addBakeryTray(0.2, 2.65, bunCount, hideTray);
 
         const valPositions = new Map<string, THREE.Vector3>();
         const vals = curStep?.values ?? [];
         const vars = curStep?.vars ?? [];
 
         vals.forEach((val, i) => {
-          const z = vals.length === 1 ? -0.35 : -1.45 + i * 1.4;
-          const x = vars.length > 0 ? 1.85 : -1.25 + i * 1.65;
+          const z = vals.length === 1 ? -0.65 : -2.1 + i * 1.55;
+          const x = vars.length > 0 ? 2.05 : -1.25 + i * 1.75;
           const isDim = val.highlight === 'dim';
           const box = new THREE.Mesh(
             new RoundedBoxGeometry(1.36, 0.74, 0.8, 4, 0.14),
@@ -501,18 +510,18 @@ export const LessonWorld3D: React.FC<LessonWorld3DProps> = ({
           };
           interactiveObjects.push(box);
           dynamicGroup.add(box);
-          valPositions.set(val.id, new THREE.Vector3(x - 0.72, 0.58, z));
+          valPositions.set(val.id, new THREE.Vector3(x - 0.75, 0.58, z));
 
           const valTag = makeSpatialNode(
             `<code>${escapeHtml(val.value)}${val.unit ? ` ${escapeHtml(val.unit)}` : ''}</code><span>${escapeHtml(val.pyType)}${val.label ? ` · ${escapeHtml(val.label)}` : ''}</span>`,
             `spatial-chip spatial-chip--val ${isDim ? 'is-dim' : ''}`
           );
-          valTag.position.set(x, 1.22, z);
+          valTag.position.set(x, 1.24, z);
           dynamicGroup.add(valTag);
         });
 
         vars.forEach((v, i) => {
-          const z = vars.length === 1 ? -0.35 : -1.45 + i * 1.4;
+          const z = vars.length === 1 ? -0.65 : -2.1 + i * 1.55;
           const isStale = v.highlight === 'stale';
           const block = new THREE.Mesh(
             new RoundedBoxGeometry(1.34, 0.64, 0.76, 4, 0.14),
@@ -521,7 +530,7 @@ export const LessonWorld3D: React.FC<LessonWorld3DProps> = ({
               roughness: 0.28,
             })
           );
-          block.position.set(-1.85, 0.4, z);
+          block.position.set(-1.95, 0.4, z);
           block.castShadow = true;
           block.userData = {
             inspectTip: `绿色方块是变量名「${v.name}」：它像标签一样指向右边的值；命名不能以数字开头、严格区分大小写！`,
@@ -533,17 +542,17 @@ export const LessonWorld3D: React.FC<LessonWorld3DProps> = ({
             `<code>${escapeHtml(v.name)}</code><span>${escapeHtml(v.badge || '变量名')}</span>`,
             `spatial-chip ${isStale ? 'spatial-chip--warn' : 'spatial-chip--var'}`
           );
-          vTag.position.set(-1.85, 1.14, z);
+          vTag.position.set(-1.95, 1.16, z);
           dynamicGroup.add(vTag);
 
           const targetPos = valPositions.get(v.targetId);
           if (targetPos) {
             dynamicGroup.add(
               createCurvedBeam(
-                new THREE.Vector3(-1.12, 0.58, z),
+                new THREE.Vector3(-1.22, 0.58, z),
                 targetPos,
                 isStale ? 0xe85d2a : 0x10b981,
-                0.72
+                0.68
               )
             );
           }
@@ -559,7 +568,7 @@ export const LessonWorld3D: React.FC<LessonWorld3DProps> = ({
         const candBVal = 10 * (6 - sold);
         const caught = candAVal !== realVal;
 
-        addBakeryTray(0, 2.0, realStock, false);
+        addBakeryTray(0, 2.55, realStock, false);
 
         const counterA = new THREE.Mesh(
           new RoundedBoxGeometry(2.5, 1.4, 1.45, 4, 0.16),
@@ -568,7 +577,7 @@ export const LessonWorld3D: React.FC<LessonWorld3DProps> = ({
             roughness: 0.35,
           })
         );
-        counterA.position.set(-2.45, 0.7, -1.1);
+        counterA.position.set(-2.45, 0.7, -1.25);
         counterA.castShadow = true;
         dynamicGroup.add(counterA);
 
@@ -576,14 +585,14 @@ export const LessonWorld3D: React.FC<LessonWorld3DProps> = ({
           `<code>甲：${candAVal} 元</code><span>${caught ? '❌ 反例抓现形（写反初值）' : 'price=6, stock=10'}</span>`,
           `spatial-chip ${caught ? 'spatial-chip--danger' : 'spatial-chip--warn'}`
         );
-        tagA.position.set(-2.45, 1.95, -1.1);
+        tagA.position.set(-2.45, 1.98, -1.25);
         dynamicGroup.add(tagA);
 
         const counterB = new THREE.Mesh(
           new RoundedBoxGeometry(2.5, 1.4, 1.45, 4, 0.16),
           new THREE.MeshStandardMaterial({ color: 0x0c8c6c, roughness: 0.32 })
         );
-        counterB.position.set(2.45, 0.7, -1.1);
+        counterB.position.set(2.45, 0.7, -1.25);
         counterB.castShadow = true;
         dynamicGroup.add(counterB);
 
@@ -591,78 +600,37 @@ export const LessonWorld3D: React.FC<LessonWorld3DProps> = ({
           `<code>乙：${candBVal} 元</code><span>${caught ? '✅ 通过反例验收' : 'price=10, stock=6'}</span>`,
           'spatial-chip spatial-chip--var'
         );
-        tagB.position.set(2.45, 1.95, -1.1);
+        tagB.position.set(2.45, 1.98, -1.25);
         dynamicGroup.add(tagB);
 
         if (caught) celebrateTimer = 1.6;
         return;
       }
 
-      // MODE 3: District Live 3D Stage (Ch02–19)
-      const colorMap: Record<number, number> = {
-        1: 0xec6838,
-        2: 0x2f74e6,
-        3: 0x119977,
-        4: 0x6454eb,
-      };
-      const baseColor = colorMap[ch.stageId] ?? 0x2f74e6;
+      // MODE 3: Bespoke Concept-Matched 3D Pedagogical Scenes for ALL Chapters 02–19!
+      buildChapterScene3D({
+        chapter: ch,
+        guideStepIdx: gStepIdx,
+        liveRun: run,
+        dynamicGroup,
+        interactiveObjects,
+        makeSpatialNode,
+        escapeHtml,
+      });
 
-      if (ch.engine === 'loop-stepper') {
-        const litCount = run?.ok
-          ? Math.min(8, run.stdout.trim().split('\n').filter(Boolean).length)
-          : 4;
-        for (let i = 0; i < 8; i++) {
-          const lx = -3.15 + i * 0.9;
-          const pole = new THREE.Mesh(
-            new THREE.CylinderGeometry(0.05, 0.06, 1.85, 10),
-            new THREE.MeshStandardMaterial({ color: 0x1e3550, roughness: 0.4 })
-          );
-          pole.position.set(lx, 0.92, -1.1);
-          pole.castShadow = true;
-          dynamicGroup.add(pole);
-
-          const isOn = i < litCount;
-          const bulb = new THREE.Mesh(
-            new THREE.SphereGeometry(0.2, 16, 16),
-            new THREE.MeshStandardMaterial({
-              color: isOn ? 0xffe484 : 0xcad6e2,
-              emissive: isOn ? 0xffa800 : 0x000000,
-              emissiveIntensity: 1.4,
-              roughness: 0.2,
-            })
-          );
-          bulb.position.set(lx, 1.95, -1.1);
-          dynamicGroup.add(bulb);
-        }
-      } else {
-        const landmark = new THREE.Mesh(
-          new RoundedBoxGeometry(2.8, 1.55, 1.8, 4, 0.18),
-          new THREE.MeshStandardMaterial({ color: baseColor, roughness: 0.35 })
-        );
-        landmark.position.set(0, 0.78, -1.35);
-        landmark.castShadow = true;
-        dynamicGroup.add(landmark);
-
-        const lmTag = makeSpatialNode(
-          `<code>${escapeHtml(ch.zone)}</code><span>${escapeHtml(ch.workFile)}</span>`,
-          'spatial-chip spatial-chip--tray'
-        );
-        lmTag.position.set(0, 2.0, -1.35);
-        dynamicGroup.add(lmTag);
-      }
-
+      // If the learner also ran live Python code in the auxiliary console, show live variable cubes cleanly in the front row!
       const vars = run?.ok ? run.vars.slice(0, 4) : [];
       if (vars.length > 0) {
         vars.forEach((v, idx) => {
           const x = -2.4 + idx * 1.65;
           const cube = new THREE.Mesh(
-            new RoundedBoxGeometry(1.15, 0.68, 0.82, 4, 0.14),
+            new RoundedBoxGeometry(1.15, 0.62, 0.78, 4, 0.14),
             new THREE.MeshStandardMaterial({ color: 0x0c8c6c, roughness: 0.3 })
           );
-          cube.position.set(x, 0.36, 1.55);
+          cube.position.set(x, 0.34, 3.1);
           cube.castShadow = true;
           cube.userData = {
-            inspectTip: `实时变量 ${v.name} = ${v.value}（类型：${v.pyType}）。试着改写右侧代码再点运行！`,
+            inspectTip: `实时变量 ${v.name} = ${v.value}（类型：${v.pyType}）。试着改写代码再点运行！`,
           };
           interactiveObjects.push(cube);
           dynamicGroup.add(cube);
@@ -671,7 +639,7 @@ export const LessonWorld3D: React.FC<LessonWorld3DProps> = ({
             `<code>${escapeHtml(v.name)} = ${escapeHtml(v.value)}</code><span>${escapeHtml(v.pyType)}</span>`,
             'spatial-chip spatial-chip--var'
           );
-          vNode.position.set(x, 1.18, 1.55);
+          vNode.position.set(x, 1.05, 3.1);
           dynamicGroup.add(vNode);
         });
         celebrateTimer = 1.0;
