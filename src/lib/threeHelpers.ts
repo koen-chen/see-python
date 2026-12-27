@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 
 export type WorldThemeMode = 'day' | 'night';
 
@@ -169,10 +170,35 @@ export interface RobotRig {
   rightArm: THREE.Object3D;
   head: THREE.Object3D;
   bulbMat: THREE.MeshStandardMaterial;
+  armRestZ: { left: number; right: number };
+}
+
+let cachedRobotGltfPromise: Promise<THREE.Group | null> | null = null;
+
+function loadBlenderRobotTemplate(): Promise<THREE.Group | null> {
+  if (!cachedRobotGltfPromise) {
+    cachedRobotGltfPromise = new Promise((resolve) => {
+      const loader = new GLTFLoader();
+      const url = './models/ceramic_robot.glb';
+      loader.load(
+        url,
+        (gltf) => {
+          resolve(gltf.scene);
+        },
+        undefined,
+        () => {
+          resolve(null);
+        }
+      );
+    });
+  }
+  return cachedRobotGltfPromise;
 }
 
 export function createRobotRig(): RobotRig {
   const group = new THREE.Group();
+  const fallbackGroup = new THREE.Group();
+  group.add(fallbackGroup);
 
   const ceramicWhite = new THREE.MeshPhysicalMaterial({
     color: 0xf7f9fc,
@@ -182,101 +208,42 @@ export function createRobotRig(): RobotRig {
     clearcoatRoughness: 0.22,
   });
 
-  // Smooth revolved egg-capsule torso via LatheGeometry (no clunky boxy feet!)
+  // Procedural fallback (shown only for the ~50ms while ceramic_robot.glb loads)
   const bodyPoints: THREE.Vector2[] = [];
   const segs = 22;
   for (let i = 0; i <= segs; i++) {
-    const t = i / segs; // 0 (bottom) -> 1 (top neck)
+    const t = i / segs;
     const angle = (t - 0.5) * Math.PI;
-    // Slight teardrop fullness near bottom-mid, tapering smoothly at base and neck
     const r = Math.cos(angle) * (0.33 - 0.03 * Math.sin(angle));
     const y = 0.02 + t * 0.74;
     bodyPoints.push(new THREE.Vector2(Math.max(0.001, r), y));
   }
-  const bodyGeo = new THREE.LatheGeometry(bodyPoints, 36);
-  const body = new THREE.Mesh(bodyGeo, ceramicWhite);
+  const body = new THREE.Mesh(new THREE.LatheGeometry(bodyPoints, 32), ceramicWhite);
   body.castShadow = true;
   body.receiveShadow = true;
-  group.add(body);
+  fallbackGroup.add(body);
 
-  // Subtle recessed dark-slate neck seam collar
-  const collar = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.18, 0.2, 0.05, 24),
-    new THREE.MeshStandardMaterial({ color: 0x3b4d63, roughness: 0.5 })
-  );
-  collar.position.y = 0.76;
-  group.add(collar);
-
-  // Smooth angled matte-white pill arms (pivoted cleanly from shoulder!)
   const armGeo = new THREE.CapsuleGeometry(0.082, 0.24, 10, 18);
-  armGeo.translate(0, -0.12, 0); // pivot at shoulder
+  armGeo.translate(0, -0.12, 0);
   const leftArm = new THREE.Mesh(armGeo, ceramicWhite);
-  leftArm.position.set(-0.34, 0.64, 0);
-  leftArm.rotation.z = -0.26;
+  leftArm.position.set(0.34, 0.64, 0);
+  leftArm.rotation.z = 0.26;
   leftArm.castShadow = true;
 
   const rightArm = new THREE.Mesh(armGeo, ceramicWhite);
-  rightArm.position.set(0.34, 0.64, 0);
-  rightArm.rotation.z = 0.26;
+  rightArm.position.set(-0.34, 0.64, 0);
+  rightArm.rotation.z = -0.26;
   rightArm.castShadow = true;
-  group.add(leftArm, rightArm);
+  fallbackGroup.add(leftArm, rightArm);
 
-  // Sculpted wide-capsule ceramic head assembly
   const head = new THREE.Group();
   head.position.y = 1.07;
 
-  const skullGeo = new THREE.SphereGeometry(0.36, 36, 26);
+  const skullGeo = new THREE.SphereGeometry(0.36, 32, 22);
   skullGeo.scale(1.18, 0.88, 0.96);
   const skull = new THREE.Mesh(skullGeo, ceramicWhite);
   skull.castShadow = true;
-  skull.receiveShadow = true;
   head.add(skull);
-
-  // Recessed glossy dark-navy rounded-pill glass visor
-  const visorBezel = new THREE.Mesh(
-    new RoundedBoxGeometry(0.56, 0.32, 0.16, 5, 0.11),
-    new THREE.MeshStandardMaterial({ color: 0xdce4ee, roughness: 0.35 })
-  );
-  visorBezel.position.set(0, -0.01, 0.255);
-  head.add(visorBezel);
-
-  const visor = new THREE.Mesh(
-    new RoundedBoxGeometry(0.52, 0.285, 0.16, 5, 0.1),
-    new THREE.MeshPhysicalMaterial({
-      color: 0x15243a,
-      roughness: 0.06,
-      metalness: 0.18,
-      clearcoat: 1.0,
-      clearcoatRoughness: 0.05,
-    })
-  );
-  visor.position.set(0, -0.01, 0.268);
-  head.add(visor);
-
-  // Luminous mint-emerald circular dot eyes (clean, iconic, friendly!)
-  const eyeGeo = new THREE.SphereGeometry(0.052, 18, 14);
-  eyeGeo.scale(1, 1.04, 0.45);
-  const eyeMat = new THREE.MeshStandardMaterial({
-    color: 0x8ef7d2,
-    emissive: 0x43e6b0,
-    emissiveIntensity: 1.55,
-    roughness: 0.1,
-  });
-  const lEye = new THREE.Mesh(eyeGeo, eyeMat);
-  lEye.position.set(-0.135, -0.005, 0.348);
-  const rEye = new THREE.Mesh(eyeGeo, eyeMat);
-  rEye.position.set(0.135, -0.005, 0.348);
-  head.add(lEye, rEye);
-
-  // Minimal flared white ceramic stem + warm orange sphere antenna tip
-  const stemPts = [
-    new THREE.Vector2(0.055, 0.0),
-    new THREE.Vector2(0.026, 0.045),
-    new THREE.Vector2(0.022, 0.12),
-  ];
-  const stem = new THREE.Mesh(new THREE.LatheGeometry(stemPts, 18), ceramicWhite);
-  stem.position.y = 0.3;
-  head.add(stem);
 
   const bulbMat = new THREE.MeshStandardMaterial({
     color: 0xf4963f,
@@ -285,14 +252,52 @@ export function createRobotRig(): RobotRig {
     roughness: 0.24,
     metalness: 0.04,
   });
-  const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.068, 20, 16), bulbMat);
-  bulb.position.y = 0.455;
-  bulb.castShadow = true;
-  head.add(bulb);
+  fallbackGroup.add(head);
 
-  group.add(head);
+  const rig: RobotRig = {
+    group,
+    leftArm,
+    rightArm,
+    head,
+    bulbMat,
+    armRestZ: { left: 0.26, right: -0.26 },
+  };
 
-  return { group, leftArm, rightArm, head, bulbMat };
+  // Seamlessly swap in our studio-grade Blender ceramic_robot.glb once loaded!
+  void loadBlenderRobotTemplate().then((template) => {
+    if (!template) return;
+    const model = template.clone(true);
+    model.traverse((obj) => {
+      if ((obj as THREE.Mesh).isMesh) {
+        const mesh = obj as THREE.Mesh;
+        mesh.castShadow = true;
+        mesh.receiveShadow = true;
+      }
+    });
+
+    const glbHead = model.getObjectByName('Head');
+    const glbLeftArm = model.getObjectByName('LeftArm');
+    const glbRightArm = model.getObjectByName('RightArm');
+    const glbBulb = model.getObjectByName('AntennaBulb') as THREE.Mesh | undefined;
+
+    group.remove(fallbackGroup);
+    group.add(model);
+
+    if (glbHead) rig.head = glbHead;
+    if (glbLeftArm) {
+      rig.leftArm = glbLeftArm;
+      rig.armRestZ.left = glbLeftArm.rotation.z;
+    }
+    if (glbRightArm) {
+      rig.rightArm = glbRightArm;
+      rig.armRestZ.right = glbRightArm.rotation.z;
+    }
+    if (glbBulb && glbBulb.material instanceof THREE.MeshStandardMaterial) {
+      rig.bulbMat = glbBulb.material;
+    }
+  });
+
+  return rig;
 }
 
 /**
