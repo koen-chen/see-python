@@ -84,6 +84,129 @@ const STAGE_CAMERA_TARGETS: Record<
   4: { pos: [5.5, 13.0, 9.2], target: [9.4, 1.3, -2.8] },
 };
 
+const STAGE_SIGN_COLORS: Record<number, { bg: string; glow: string; hex: number }> = {
+  1: { bg: '#f59e0b', glow: '#fbbf24', hex: 0xf59e0b },
+  2: { bg: '#06b6d4', glow: '#2be8d8', hex: 0x06b6d4 },
+  3: { bg: '#8b5cf6', glow: '#a78bfa', hex: 0x8b5cf6 },
+  4: { bg: '#10b981', glow: '#4ef5bc', hex: 0x10b981 },
+};
+
+function createBuildingSignTexture(
+  chapterId: number,
+  zoneName: string,
+  stageId: number,
+  opts: { isNight: boolean; isSelected: boolean; isStageMatch: boolean; isLit: boolean }
+): { texture: THREE.CanvasTexture; aspect: number } {
+  const numText = String(chapterId).padStart(2, '0');
+  const labelText = opts.isLit ? `${zoneName} ★` : zoneName;
+  const stagePalette = STAGE_SIGN_COLORS[stageId] ?? STAGE_SIGN_COLORS[1];
+
+  const height = 136;
+  const measureCanvas = document.createElement('canvas');
+  const mctx = measureCanvas.getContext('2d');
+  const font = '700 44px "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif';
+  let textW = labelText.length * 44;
+  if (mctx) {
+    mctx.font = font;
+    textW = Math.ceil(mctx.measureText(labelText).width);
+  }
+  const badgeW = 78;
+  const padX = 24;
+  const gap = 18;
+  const pillW = padX + badgeW + gap + textW + padX + 8;
+  const width = Math.max(320, pillW + 24);
+
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext('2d')!;
+
+  const rx = (width - pillW) / 2;
+  const ry = 16;
+  const rh = height - 32;
+  const radius = rh / 2;
+
+  const roundRect = (x: number, y: number, w: number, h: number, r: number) => {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.lineTo(x + w - r, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+    ctx.lineTo(x + w, y + h - r);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    ctx.lineTo(x + r, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+    ctx.lineTo(x, y + r);
+    ctx.quadraticCurveTo(x, y, x + r, y);
+    ctx.closePath();
+  };
+
+  // Soft outer glow & shadow
+  ctx.save();
+  ctx.shadowColor = opts.isSelected
+    ? 'rgba(43, 232, 216, 0.72)'
+    : opts.isNight
+      ? 'rgba(6, 182, 212, 0.45)'
+      : 'rgba(15, 23, 42, 0.35)';
+  ctx.shadowBlur = opts.isSelected ? 18 : 12;
+  ctx.shadowOffsetY = 3;
+
+  // Frosted dark-sapphire architectural glass plaque (crisp contrast over bright white roofs & night sky)
+  roundRect(rx, ry, pillW, rh, radius);
+  const bgGrad = ctx.createLinearGradient(rx, ry, rx, ry + rh);
+  if (opts.isSelected) {
+    bgGrad.addColorStop(0, 'rgba(12, 36, 62, 0.96)');
+    bgGrad.addColorStop(1, 'rgba(8, 25, 46, 0.96)');
+  } else if (opts.isNight) {
+    bgGrad.addColorStop(0, 'rgba(10, 22, 44, 0.93)');
+    bgGrad.addColorStop(1, 'rgba(7, 16, 34, 0.93)');
+  } else {
+    bgGrad.addColorStop(0, 'rgba(18, 33, 56, 0.88)');
+    bgGrad.addColorStop(1, 'rgba(12, 24, 44, 0.88)');
+  }
+  ctx.fillStyle = bgGrad;
+  ctx.fill();
+  ctx.restore();
+
+  // Crisp luminous border
+  roundRect(rx, ry, pillW, rh, radius);
+  ctx.lineWidth = opts.isSelected ? 5 : opts.isStageMatch ? 4 : 2.5;
+  ctx.strokeStyle = opts.isSelected
+    ? '#2be8d8'
+    : opts.isStageMatch
+      ? '#ff9e44'
+      : opts.isNight
+        ? stagePalette.glow
+        : 'rgba(148, 226, 255, 0.65)';
+  ctx.stroke();
+
+  // Left numbered badge pill (01..19)
+  const bx = rx + 16;
+  const by = ry + 16;
+  const bh = rh - 32;
+  roundRect(bx, by, badgeW, bh, bh / 2);
+  ctx.fillStyle = opts.isSelected ? '#2be8d8' : stagePalette.bg;
+  ctx.fill();
+
+  ctx.font = '800 38px ui-monospace, SFMono-Regular, Menlo, monospace';
+  ctx.fillStyle = opts.isSelected ? '#072235' : '#0b1426';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(numText, bx + badgeW / 2, by + bh / 2 + 1);
+
+  // Building name label
+  ctx.font = font;
+  ctx.fillStyle = opts.isSelected ? '#ffffff' : '#f1f7ff';
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(labelText, bx + badgeW + gap, ry + rh / 2 + 2);
+
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.anisotropy = 4;
+  texture.needsUpdate = true;
+  return { texture, aspect: width / height };
+}
+
 let cachedCityGltfPromise: Promise<THREE.Group | null> | null = null;
 let cachedPodGltfPromise: Promise<THREE.Group | null> | null = null;
 
@@ -446,6 +569,53 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
       }
     });
 
+    // Persistent holographic architectural signboards (01..19 + building name) above every building!
+    const signboardsGroup = new THREE.Group();
+    scene.add(signboardsGroup);
+    const signTextureCache = new Map<string, { texture: THREE.CanvasTexture; aspect: number }>();
+    const signEntries: {
+      chapterId: number;
+      spec: BuildingSpec3D;
+      sprite: THREE.Sprite;
+      stemMat: THREE.MeshBasicMaterial;
+      dotMat: THREE.MeshBasicMaterial;
+    }[] = [];
+
+    const stemGeo = new THREE.CylinderGeometry(0.013, 0.013, 0.44, 8);
+    const dotGeo = new THREE.SphereGeometry(0.04, 10, 10);
+
+    for (const spec of BUILDINGS_3D) {
+      const ch = chapterMap.get(spec.chapterId);
+      if (!ch) continue;
+      const stageColor = (STAGE_SIGN_COLORS[ch.stageId] ?? STAGE_SIGN_COLORS[1]).hex;
+
+      const stemMat = new THREE.MeshBasicMaterial({
+        color: stageColor,
+        transparent: true,
+        opacity: 0.72,
+      });
+      const stem = new THREE.Mesh(stemGeo, stemMat);
+      stem.position.set(spec.x, spec.h + 0.18, spec.z);
+      signboardsGroup.add(stem);
+
+      const dotMat = new THREE.MeshBasicMaterial({ color: stageColor });
+      const dot = new THREE.Mesh(dotGeo, dotMat);
+      dot.position.set(spec.x, spec.h - 0.02, spec.z);
+      signboardsGroup.add(dot);
+
+      const spriteMat = new THREE.SpriteMaterial({
+        transparent: true,
+        depthWrite: false,
+      });
+      const sprite = new THREE.Sprite(spriteMat);
+      sprite.position.set(spec.x, spec.h + 0.58, spec.z);
+      sprite.userData = { chapterId: spec.chapterId };
+      signboardsGroup.add(sprite);
+      clickableMeshes.push(sprite);
+
+      signEntries.push({ chapterId: spec.chapterId, spec, sprite, stemMat, dotMat });
+    }
+
     const rebuildOverlays = () => {
       while (overlaysGroup.children.length) {
         overlaysGroup.remove(overlaysGroup.children[0]);
@@ -466,6 +636,43 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
         const isStageMatch =
           filterRef.current !== null && ch.stageId === filterRef.current;
 
+        // Update cached signboard sprite texture & highlight state
+        const signEntry = signEntries.find((s) => s.chapterId === ch.id);
+        if (signEntry) {
+          const cacheKey = `${ch.id}_${isNight ? 'n' : 'd'}_${isSelected ? 1 : 0}_${isStageMatch ? 1 : 0}_${isLit ? 1 : 0}`;
+          let cached = signTextureCache.get(cacheKey);
+          if (!cached) {
+            cached = createBuildingSignTexture(ch.id, ch.zone, ch.stageId, {
+              isNight,
+              isSelected,
+              isStageMatch,
+              isLit,
+            });
+            signTextureCache.set(cacheKey, cached);
+          }
+          const mat = signEntry.sprite.material as THREE.SpriteMaterial;
+          mat.map = cached.texture;
+          mat.needsUpdate = true;
+
+          const baseH = isSelected ? 0.52 : 0.43;
+          signEntry.sprite.scale.set(baseH * cached.aspect, baseH, 1);
+          signEntry.sprite.position.set(
+            spec.x,
+            spec.h + (isSelected ? 0.64 : 0.58),
+            spec.z
+          );
+          signEntry.sprite.renderOrder = isSelected ? 20 : 10;
+
+          const accentHex = isSelected
+            ? 0x2be8d8
+            : isStageMatch
+              ? 0xff9e44
+              : (STAGE_SIGN_COLORS[ch.stageId] ?? STAGE_SIGN_COLORS[1]).hex;
+          signEntry.stemMat.color.setHex(accentHex);
+          signEntry.stemMat.opacity = isSelected ? 0.96 : 0.68;
+          signEntry.dotMat.color.setHex(accentHex);
+        }
+
         const radius = Math.max(spec.w, spec.d) * 0.62;
 
         if (isSelected) {
@@ -484,9 +691,9 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
           overlaysGroup.add(halo);
           activeHalo = halo;
 
-          // Subtle vertical selection pointer crystal floating above selected building
+          // Subtle vertical selection pointer crystal floating cleanly above signboard
           const marker = new THREE.Mesh(
-            new THREE.OctahedronGeometry(0.24, 0),
+            new THREE.OctahedronGeometry(0.22, 0),
             new THREE.MeshStandardMaterial({
               color: 0x2be8d8,
               emissive: 0x10d4c4,
@@ -494,7 +701,7 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
               roughness: 0.15,
             })
           );
-          marker.position.set(spec.x, spec.h + 0.72, spec.z);
+          marker.position.set(spec.x, spec.h + 1.12, spec.z);
           overlaysGroup.add(marker);
           masteryGems.push(marker);
         } else if (isStageMatch) {
@@ -514,7 +721,7 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
 
         if (isLit) {
           const gem = new THREE.Mesh(
-            new THREE.OctahedronGeometry(0.26, 0),
+            new THREE.OctahedronGeometry(0.22, 0),
             new THREE.MeshStandardMaterial({
               color: 0xffd166,
               emissive: 0xffa600,
@@ -522,7 +729,7 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
               roughness: 0.15,
             })
           );
-          gem.position.set(spec.x, spec.h + 0.85, spec.z);
+          gem.position.set(spec.x, spec.h + (isSelected ? 1.45 : 1.05), spec.z);
           overlaysGroup.add(gem);
           masteryGems.push(gem);
         }
@@ -942,6 +1149,12 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
       renderer.domElement.removeEventListener('pointermove', onPointerMove);
       renderer.domElement.removeEventListener('pointerdown', onPointerDown);
       renderer.domElement.removeEventListener('pointerup', onPointerUp);
+      for (const entry of signTextureCache.values()) {
+        entry.texture.dispose();
+      }
+      signTextureCache.clear();
+      stemGeo.dispose();
+      dotGeo.dispose();
       controls.dispose();
       pmrem.dispose();
       renderer.dispose();
