@@ -1786,25 +1786,26 @@ def _make_custom_mat(name, hex_code, roughness=0.52, metallic=0.0, coat=0.0, emi
 
 def apply_option_a_palette():
     """Apply Option A (HBO Silicon Valley 2026 bold architectural maquette palette):
+    - Uses direct `materials[code]` object identity so Blender `.001` suffixes can never break overrides.
     - Removes glowing cyan curb LEDs in favor of clean concrete curbs & matte charcoal asphalt.
     - Rich sunlit California park green lawns.
     - Distinct bold brand/material identity for every single one of the 19 buildings.
     """
     global_overrides = {
-        "City." + ROAD: ("373d46", 0.78, 0.0, 0.0, 0.0),
-        "City." + GRASS: ("7dbb4c", 0.86, 0.0, 0.0, 0.0),
-        "City." + LED: ("cfd6de", 0.65, 0.05, 0.0, 0.0),
-        "City." + GLASS: ("3a5c7a", 0.14, 0.25, 0.85, 0.0),
-        "City." + SKY: ("5a9bc4", 0.16, 0.20, 0.75, 0.0),
-        "City." + WHITE: ("f4f5f7", 0.45, 0.02, 0.15, 0.0),
-        "City." + WARM_WHITE: ("f5efe3", 0.52, 0.0, 0.08, 0.0),
-        "City." + METAL: ("b8c0c8", 0.36, 0.45, 0.15, 0.0),
-        "City." + PAVE_WARM: ("dad5ca", 0.74, 0.0, 0.0, 0.0),
-        "City." + PAVE_LIGHT: ("cfd4da", 0.72, 0.0, 0.0, 0.0),
-        "City." + WATER: ("2ba7c4", 0.14, 0.0, 0.6, 0.0),
+        ROAD: ("373d46", 0.78, 0.0, 0.0, 0.0),
+        GRASS: ("7dbb4c", 0.86, 0.0, 0.0, 0.0),
+        LED: ("cfd6de", 0.65, 0.05, 0.0, 0.0),
+        GLASS: ("3a5c7a", 0.14, 0.25, 0.85, 0.0),
+        SKY: ("5a9bc4", 0.16, 0.20, 0.75, 0.0),
+        WHITE: ("f4f5f7", 0.45, 0.02, 0.15, 0.0),
+        WARM_WHITE: ("f5efe3", 0.52, 0.0, 0.08, 0.0),
+        METAL: ("b8c0c8", 0.36, 0.45, 0.15, 0.0),
+        PAVE_WARM: ("dad5ca", 0.74, 0.0, 0.0, 0.0),
+        PAVE_LIGHT: ("cfd4da", 0.72, 0.0, 0.0, 0.0),
+        WATER: ("2ba7c4", 0.14, 0.0, 0.6, 0.0),
     }
-    for mat_name, (hx, rough, met, coat, em) in global_overrides.items():
-        mat = bpy.data.materials.get(mat_name)
+    for code, (hx, rough, met, coat, em) in global_overrides.items():
+        mat = materials.get(code)
         if not mat:
             continue
         bsdf = next(n for n in mat.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
@@ -1926,7 +1927,7 @@ def apply_option_a_palette():
             if not slot:
                 continue
             for code_key, spec in mapping.items():
-                if slot.name == "City." + code_key:
+                if slot == materials.get(code_key):
                     obj.data.materials[idx] = _make_custom_mat(f"{obj_name}.{code_key}", *spec)
                     break
 
@@ -1963,7 +1964,7 @@ def export_autonomous_pod(glb_path):
             if not slot:
                 continue
             for code_key, spec in pod_livery.items():
-                if slot.name == "City." + code_key:
+                if slot == materials.get(code_key):
                     obj.data.materials[idx] = _make_custom_mat(f"AutonomousPod.{code_key}", *spec)
                     break
         bpy.context.view_layer.update()
