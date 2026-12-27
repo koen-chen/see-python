@@ -1,7 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { BookOpen, Map as MapIcon, Search } from 'lucide-react';
+import { BookOpen, Compass, Moon, Search, Sun } from 'lucide-react';
 import rawCurriculum from './data/curriculum.json';
 import type { CurriculumData, UserProgress } from './types';
+import type { WorldThemeMode } from './lib/threeHelpers';
 import { loadProgress, saveProgress } from './lib/storage';
 import { CityMapHome } from './components/CityMapHome';
 import { LessonStudio } from './components/LessonStudio';
@@ -23,23 +24,14 @@ export const App: React.FC = () => {
     parseHashEpisodeId()
   );
   const [progress, setProgress] = useState<UserProgress>(() => loadProgress());
+  const [themeMode, setThemeMode] = useState<WorldThemeMode>('day');
   const [cheatSheetOpen, setCheatSheetOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
-  const [scrolled, setScrolled] = useState(false);
 
   useEffect(() => {
-    const onHashChange = () => {
-      setActiveEpisodeId(parseHashEpisodeId());
-    };
-    const onScroll = () => {
-      setScrolled(window.scrollY > 12);
-    };
+    const onHashChange = () => setActiveEpisodeId(parseHashEpisodeId());
     window.addEventListener('hashchange', onHashChange);
-    window.addEventListener('scroll', onScroll, { passive: true });
-    return () => {
-      window.removeEventListener('hashchange', onHashChange);
-      window.removeEventListener('scroll', onScroll);
-    };
+    return () => window.removeEventListener('hashchange', onHashChange);
   }, []);
 
   useEffect(() => {
@@ -72,16 +64,15 @@ export const App: React.FC = () => {
 
   useEffect(() => {
     if (activeEpisode) {
-      document.title = `${activeEpisode.code} ${activeEpisode.title} | 看见 Python`;
+      document.title = `${activeEpisode.code} ${activeEpisode.title} | 看见 Python · 漫游一座城`;
     } else {
-      document.title = '看见 Python · 和机器人一起建一座城';
+      document.title = '看见 Python · 和机器人漫游一座城';
     }
   }, [activeEpisode]);
 
   const navigateHome = useCallback(() => {
     window.location.hash = '#/';
     setActiveEpisodeId(null);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
   }, []);
 
   const selectEpisode = useCallback((episodeId: number) => {
@@ -89,7 +80,6 @@ export const App: React.FC = () => {
     window.location.hash = `#/ep/${code}`;
     setActiveEpisodeId(episodeId);
     setProgress((prev) => ({ ...prev, lastEpisodeId: episodeId }));
-    window.scrollTo({ top: 0, behavior: 'smooth' });
   }, []);
 
   const toggleComplete = useCallback((episodeId: number) => {
@@ -105,82 +95,74 @@ export const App: React.FC = () => {
   const solveQuiz = useCallback((episodeId: number) => {
     setProgress((prev) => {
       if (prev.solvedQuizzes.includes(episodeId)) return prev;
-      return {
-        ...prev,
-        solvedQuizzes: [...prev.solvedQuizzes, episodeId],
-      };
+      return { ...prev, solvedQuizzes: [...prev.solvedQuizzes, episodeId] };
     });
   }, []);
 
-  const pct = Math.round(
-    (progress.completedEpisodes.length / curriculum.totalEpisodes) * 100
-  );
-
   return (
-    <div className="app-shell">
-      <a href="#main-content" className="skip-link visually-hidden">
-        跳至主内容
-      </a>
+    <div className={`game-viewport game-viewport--${themeMode}`}>
+      {/* Slim Floating Game Top HUD */}
+      <header className="game-topbar">
+        <button type="button" className="game-brand" onClick={navigateHome}>
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <polygon points="12,2 22,7.5 12,13 2,7.5" fill="#FFB375" />
+            <polygon points="2,7.5 12,13 12,22 2,16.5" fill="#EC6838" />
+            <polygon points="22,7.5 22,16.5 12,22 12,13" fill="#119977" />
+          </svg>
+          <span className="game-brand__name">看见 Python</span>
+          <span className="game-brand__sub">和机器人漫游一座城</span>
+        </button>
 
-      <header className={`site-header ${scrolled ? 'is-scrolled' : ''}`}>
-        <div className="site-header__inner">
-          <button type="button" className="brand-btn" onClick={navigateHome}>
-            <svg
-              width="24"
-              height="24"
-              viewBox="0 0 24 24"
-              fill="none"
-              aria-hidden="true"
-            >
-              <polygon points="12,2 22,7.5 12,13 2,7.5" fill="#FFA866" />
-              <polygon points="2,7.5 12,13 12,22 2,16.5" fill="#E85D2A" />
-              <polygon points="22,7.5 22,16.5 12,22 12,13" fill="#0C8C6C" />
-            </svg>
-            <span className="brand-name">看见 Python</span>
-          </button>
-
-          <nav className="site-nav" aria-label="主导航">
-            <button
-              type="button"
-              className={`nav-btn ${!activeEpisode ? 'is-active' : ''}`}
-              onClick={navigateHome}
-            >
-              <MapIcon size={15} aria-hidden="true" />
-              城市沙盘
+        <nav className="game-hud-actions" aria-label="主功能控制">
+          {activeEpisode && (
+            <button type="button" className="hud-pill-btn" onClick={navigateHome}>
+              <Compass size={15} aria-hidden="true" />
+              返回 3D 城市
             </button>
-            <button
-              type="button"
-              className="nav-btn"
-              onClick={() => setSearchOpen(true)}
-            >
-              <Search size={15} aria-hidden="true" />
-              搜索 95 集
-            </button>
-            <button
-              type="button"
-              className="nav-btn"
-              onClick={() => setCheatSheetOpen(true)}
-            >
-              <BookOpen size={15} aria-hidden="true" />
-              报错速查
-            </button>
-          </nav>
-
-          <div
-            className="progress-meter"
-            title={`已点亮 ${progress.completedEpisodes.length} / 95 集`}
+          )}
+          <button
+            type="button"
+            className="hud-pill-btn"
+            onClick={() => setSearchOpen(true)}
           >
-            <span className="progress-meter__track">
-              <span style={{ inlineSize: `${pct}%` }} />
-            </span>
-            <span className="progress-meter__text">
-              {progress.completedEpisodes.length}/95
-            </span>
+            <Search size={15} aria-hidden="true" />
+            探索 95 站
+          </button>
+          <button
+            type="button"
+            className="hud-pill-btn"
+            onClick={() => setCheatSheetOpen(true)}
+          >
+            <BookOpen size={15} aria-hidden="true" />
+            报错图鉴
+          </button>
+          <button
+            type="button"
+            className="hud-pill-btn"
+            onClick={() => setThemeMode((m) => (m === 'day' ? 'night' : 'day'))}
+            aria-label={themeMode === 'day' ? '切换至城市夜景模式' : '切换至晴朗白昼模式'}
+            title={themeMode === 'day' ? '切换夜景灯光' : '切换晴朗白昼'}
+          >
+            {themeMode === 'day' ? (
+              <>
+                <Moon size={15} aria-hidden="true" />
+                夜景
+              </>
+            ) : (
+              <>
+                <Sun size={15} aria-hidden="true" />
+                白昼
+              </>
+            )}
+          </button>
+          <div className="hud-progress-badge" title="已探索进度">
+            已探索 <strong>{progress.completedEpisodes.length}</strong>/95
           </div>
-        </div>
+        </nav>
       </header>
 
-      <main id="main-content" tabIndex={-1} className="site-main">
+      {/* Full-Screen 100dvh 3D Game World (Overworld OR Lesson Stage) */}
+      <main className="game-stage-root">
         {activeEpisode && activeChapter ? (
           <LessonStudio
             chapter={activeChapter}
@@ -189,6 +171,7 @@ export const App: React.FC = () => {
             isCompleted={progress.completedEpisodes.includes(activeEpisode.id)}
             isQuizSolved={progress.solvedQuizzes.includes(activeEpisode.id)}
             totalEpisodes={curriculum.totalEpisodes}
+            themeMode={themeMode}
             onNavigateHome={navigateHome}
             onSelectEpisode={selectEpisode}
             onToggleComplete={toggleComplete}
@@ -198,19 +181,11 @@ export const App: React.FC = () => {
           <CityMapHome
             data={curriculum}
             progress={progress}
+            themeMode={themeMode}
             onSelectEpisode={selectEpisode}
-            onOpenSearch={() => setSearchOpen(true)}
-            onOpenCheatSheet={() => setCheatSheetOpen(true)}
           />
         )}
       </main>
-
-      <footer className="site-footer">
-        <div className="site-footer__inner">
-          <span>看见 Python · 和机器人一起建一座城（19 章 · 95 集）</span>
-          <span>Pyodide 浏览器直跑 Python 3 · 学习进度本地保存</span>
-        </div>
-      </footer>
 
       <CheatSheetDialog
         open={cheatSheetOpen}

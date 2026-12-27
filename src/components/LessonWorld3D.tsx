@@ -1,43 +1,61 @@
 import React, { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
-import { RotateCcw } from 'lucide-react';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import type { Chapter, VisualStep } from '../types';
 import type { PyRunResult } from '../lib/pyodideRunner';
 import {
   createCurvedBeam,
   createPineappleBunMesh,
-  createRobotMesh,
+  createRobotRig,
+  createSkyDome,
   createTextSprite,
+  getAwningTexture,
   hasWebGLSupport,
+  setupCinemaRenderer,
+  updateSkyDome,
+  type WorldThemeMode,
 } from '../lib/threeHelpers';
 
-export interface World3DState {
+export interface LessonWorld3DProps {
   mode: 'bakery-step' | 'bakery-qa' | 'district-live';
   step?: VisualStep;
   qaSold?: number;
   liveRun?: PyRunResult | null;
   chapter: Chapter;
+  themeMode: WorldThemeMode;
+  resetSignal: number;
 }
 
-export const LessonWorld3D: React.FC<World3DState> = ({
+export const LessonWorld3D: React.FC<LessonWorld3DProps> = ({
   mode,
   step,
   qaSold = 0,
   liveRun,
   chapter,
+  themeMode,
+  resetSignal,
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const [webglOk] = useState(() => hasWebGLSupport());
   const rebuildRef = useRef<(() => void) | null>(null);
+  const applyThemeRef = useRef<((m: WorldThemeMode) => void) | null>(null);
   const resetCamRef = useRef<(() => void) | null>(null);
 
-  const propsRef = useRef({ mode, step, qaSold, liveRun, chapter });
-  propsRef.current = { mode, step, qaSold, liveRun, chapter };
+  const propsRef = useRef({ mode, step, qaSold, liveRun, chapter, themeMode });
+  propsRef.current = { mode, step, qaSold, liveRun, chapter, themeMode };
 
   useEffect(() => {
     rebuildRef.current?.();
   }, [mode, step, qaSold, liveRun, chapter.id]);
+
+  useEffect(() => {
+    applyThemeRef.current?.(themeMode);
+  }, [themeMode]);
+
+  useEffect(() => {
+    if (resetSignal > 0) resetCamRef.current?.();
+  }, [resetSignal]);
 
   useEffect(() => {
     if (!webglOk) return;
@@ -45,81 +63,133 @@ export const LessonWorld3D: React.FC<World3DState> = ({
     if (!el) return;
 
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0xf0f5fa);
+    scene.fog = new THREE.FogExp2(themeRefValue(propsRef.current.themeMode), 0.02);
 
-    const width = el.clientWidth || 680;
-    const height = el.clientHeight || 360;
-    const camera = new THREE.PerspectiveCamera(38, width / height, 0.1, 80);
-    camera.position.set(0, 5.2, 8.6);
+    const width = el.clientWidth || window.innerWidth;
+    const height = el.clientHeight || window.innerHeight;
+    const camera = new THREE.PerspectiveCamera(38, width / height, 0.1, 140);
+    camera.position.set(0.2, 5.4, 9.6);
 
-    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    const renderer = new THREE.WebGLRenderer({
+      antialias: true,
+      powerPreference: 'high-performance',
+    });
     renderer.setSize(width, height);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    const pmrem = setupCinemaRenderer(renderer, scene);
+
     el.innerHTML = '';
     el.appendChild(renderer.domElement);
 
+    const skyDome = createSkyDome(propsRef.current.themeMode);
+    scene.add(skyDome);
+
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
-    controls.dampingFactor = 0.08;
-    controls.maxPolarAngle = Math.PI / 2.15;
-    controls.minDistance = 4.5;
-    controls.maxDistance = 16;
-    controls.target.set(0, 0.9, 0);
+    controls.dampingFactor = 0.07;
+    controls.maxPolarAngle = Math.PI / 2.12;
+    controls.minPolarAngle = 0.25;
+    controls.minDistance = 4.8;
+    controls.maxDistance = 19;
+    controls.target.set(0, 0.9, 0.2);
 
     resetCamRef.current = () => {
-      camera.position.set(0, 5.2, 8.6);
-      controls.target.set(0, 0.9, 0);
+      camera.position.set(0.2, 5.4, 9.6);
+      controls.target.set(0, 0.9, 0.2);
     };
 
-    const hemi = new THREE.HemisphereLight(0xffffff, 0xcadbed, 1.0);
+    const hemi = new THREE.HemisphereLight(0xffffff, 0xa8c8e8, 0.95);
     scene.add(hemi);
 
-    const sun = new THREE.DirectionalLight(0xfff7ea, 1.3);
-    sun.position.set(5, 10, 7);
+    const sun = new THREE.DirectionalLight(0xfff4e0, 1.5);
+    sun.position.set(6, 12, 9);
     sun.castShadow = true;
-    sun.shadow.mapSize.set(1024, 1024);
+    sun.shadow.mapSize.set(2048, 2048);
+    sun.shadow.bias = -0.0004;
     scene.add(sun);
 
-    // Architectural studio floor plinth
-    const floor = new THREE.Mesh(
-      new THREE.CylinderGeometry(5.8, 6.1, 0.35, 36),
-      new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.85 })
-    );
-    floor.position.y = -0.18;
-    floor.receiveShadow = true;
-    scene.add(floor);
+    const rim = new THREE.DirectionalLight(0x74aeff, 0.5);
+    rim.position.set(-8, 6, -9);
+    scene.add(rim);
 
-    const grid = new THREE.GridHelper(18, 18, 0xc8d8e6, 0xe1ebf3);
-    grid.position.y = -0.36;
-    scene.add(grid);
+    // Sculpted Floating Diorama Studio Stage Plinth
+    const plinthTop = new THREE.Mesh(
+      new THREE.CylinderGeometry(6.4, 6.7, 0.42, 48),
+      new THREE.MeshStandardMaterial({ color: 0xf8fbfe, roughness: 0.78 })
+    );
+    plinthTop.position.y = -0.21;
+    plinthTop.receiveShadow = true;
+    scene.add(plinthTop);
+
+    const plinthBase = new THREE.Mesh(
+      new THREE.CylinderGeometry(6.2, 5.4, 0.85, 48),
+      new THREE.MeshStandardMaterial({ color: 0xbfd0df, roughness: 0.88 })
+    );
+    plinthBase.position.y = -0.82;
+    scene.add(plinthBase);
+
+    // Subtle striped bakery wall backdrop for Chapter 1!
+    const backdropGroup = new THREE.Group();
+    scene.add(backdropGroup);
 
     const dynamicGroup = new THREE.Group();
     scene.add(dynamicGroup);
 
-    const robot = createRobotMesh();
-    robot.position.set(-3.6, 0, 1.5);
-    robot.rotation.y = 0.65;
-    scene.add(robot);
+    const robotRig = createRobotRig();
+    robotRig.group.position.set(-3.7, 0, 1.9);
+    robotRig.group.rotation.y = 0.6;
+    scene.add(robotRig.group);
 
     let celebrateTimer = 0;
 
+    const applyTheme = (m: WorldThemeMode) => {
+      updateSkyDome(skyDome, m);
+      const isNight = m === 'night';
+      scene.fog = new THREE.FogExp2(isNight ? 0x101c36 : 0xe4eff9, 0.018);
+      hemi.intensity = isNight ? 0.45 : 0.95;
+      sun.intensity = isNight ? 0.5 : 1.5;
+      scene.environmentIntensity = isNight ? 0.35 : 0.65;
+    };
+    applyThemeRef.current = applyTheme;
+    applyTheme(propsRef.current.themeMode);
+
     const rebuildScene = () => {
-      while (dynamicGroup.children.length) {
-        dynamicGroup.remove(dynamicGroup.children[0]);
-      }
+      while (dynamicGroup.children.length) dynamicGroup.remove(dynamicGroup.children[0]);
+      while (backdropGroup.children.length) backdropGroup.remove(backdropGroup.children[0]);
 
       const { mode: m, step: curStep, qaSold: sold, liveRun: run, chapter: ch } =
         propsRef.current;
 
-      // Helper: build a 3D wooden bakery tray with N pineapple buns
-      const addBakeryTray = (x: number, z: number, count: number, dimAll = false) => {
-        const tray = new THREE.Mesh(
-          new THREE.BoxGeometry(2.7, 0.14, 1.7),
-          new THREE.MeshStandardMaterial({ color: 0xd99b66, roughness: 0.75 })
+      // Chapter 1 architectural bakery awning arch in background
+      if (ch.id === 1) {
+        const wall = new THREE.Mesh(
+          new RoundedBoxGeometry(7.2, 2.8, 0.3, 3, 0.1),
+          new THREE.MeshStandardMaterial({ color: 0xfff3e6, roughness: 0.85 })
         );
-        tray.position.set(x, 0.08, z);
+        wall.position.set(0, 1.4, -3.5);
+        wall.receiveShadow = true;
+        backdropGroup.add(wall);
+
+        const awning = new THREE.Mesh(
+          new RoundedBoxGeometry(7.4, 0.16, 1.1, 3, 0.05),
+          new THREE.MeshStandardMaterial({
+            map: getAwningTexture('#e85d2a'),
+            roughness: 0.55,
+          })
+        );
+        awning.position.set(0, 2.65, -2.9);
+        awning.rotation.x = 0.25;
+        awning.castShadow = true;
+        backdropGroup.add(awning);
+      }
+
+      // Helper: Tactile wooden bakery counter tray with bump-mapped 3D Pineapple Buns
+      const addBakeryTray = (x: number, z: number, count: number, hideAll = false) => {
+        const tray = new THREE.Mesh(
+          new RoundedBoxGeometry(2.9, 0.18, 1.85, 3, 0.06),
+          new THREE.MeshStandardMaterial({ color: 0xd99b62, roughness: 0.65 })
+        );
+        tray.position.set(x, 0.09, z);
         tray.receiveShadow = true;
         tray.castShadow = true;
         dynamicGroup.add(tray);
@@ -129,20 +199,19 @@ export const LessonWorld3D: React.FC<World3DState> = ({
           const bun = createPineappleBunMesh();
           const col = i % 3;
           const row = Math.floor(i / 3);
-          bun.position.set(x - 0.82 + col * 0.82, 0.14, z - 0.4 + row * 0.8);
-          if (i >= clamped || dimAll) {
+          bun.position.set(x - 0.86 + col * 0.86, 0.16, z - 0.42 + row * 0.84);
+          if (i >= clamped || hideAll) {
             bun.scale.setScalar(0.001);
           }
           dynamicGroup.add(bun);
         }
       };
 
-      // MODE 1: Live Python Run overrides Bakery Step when user runs their own code!
+      // MODE 1: Bakery Step / Live Python Override
       if (m === 'bakery-step') {
         const liveVars = run?.ok && run.vars.length > 0 ? run.vars : null;
 
         if (liveVars) {
-          // Real Python code drives the 3D Bakery!
           const stockVar = liveVars.find((v) => v.name === 'stock');
           const countVar = liveVars.find((v) => v.name === 'count');
           const bunCount =
@@ -152,25 +221,15 @@ export const LessonWorld3D: React.FC<World3DState> = ({
               ? countVar.numericValue
               : 6;
 
-          addBakeryTray(0, 1.85, bunCount, false);
-
-          const liveBadge = createTextSprite('你的 Python 代码正在驱动 3D 场景', {
-            bg: '#e3f7f1',
-            color: '#076b52',
-            border: '#0c8c6c',
-            fontSize: 28,
-            scale: 1.4,
-          });
-          liveBadge.position.set(0, 3.15, -1.2);
-          dynamicGroup.add(liveBadge);
+          addBakeryTray(0, 2.1, bunCount, false);
 
           liveVars.slice(0, 4).forEach((v, idx) => {
-            const zPos = -1.6 + idx * 1.1;
+            const zPos = -1.6 + idx * 1.15;
             const varBlock = new THREE.Mesh(
-              new THREE.BoxGeometry(1.4, 0.65, 0.72),
-              new THREE.MeshStandardMaterial({ color: 0x0c8c6c, roughness: 0.35 })
+              new RoundedBoxGeometry(1.45, 0.7, 0.78, 4, 0.14),
+              new THREE.MeshStandardMaterial({ color: 0x0c8c6c, roughness: 0.28 })
             );
-            varBlock.position.set(-2.1, 0.42, zPos);
+            varBlock.position.set(-2.2, 0.44, zPos);
             varBlock.castShadow = true;
             dynamicGroup.add(varBlock);
 
@@ -181,14 +240,14 @@ export const LessonWorld3D: React.FC<World3DState> = ({
               fontSize: 32,
               scale: 1.05,
             });
-            vLabel.position.set(-2.1, 1.28, zPos);
+            vLabel.position.set(-2.2, 1.32, zPos);
             dynamicGroup.add(vLabel);
 
             const valBlock = new THREE.Mesh(
-              new THREE.BoxGeometry(1.5, 0.75, 0.75),
-              new THREE.MeshStandardMaterial({ color: 0xe85d2a, roughness: 0.35 })
+              new RoundedBoxGeometry(1.55, 0.82, 0.82, 4, 0.14),
+              new THREE.MeshStandardMaterial({ color: 0xe85d2a, roughness: 0.28 })
             );
-            valBlock.position.set(2.1, 0.48, zPos);
+            valBlock.position.set(2.2, 0.5, zPos);
             valBlock.castShadow = true;
             dynamicGroup.add(valBlock);
 
@@ -200,47 +259,47 @@ export const LessonWorld3D: React.FC<World3DState> = ({
               subtitle: v.pyType,
               scale: 1.15,
             });
-            valLabel.position.set(2.1, 1.45, zPos);
+            valLabel.position.set(2.2, 1.5, zPos);
             dynamicGroup.add(valLabel);
 
-            const beam = createCurvedBeam(
-              new THREE.Vector3(-1.3, 0.55, zPos),
-              new THREE.Vector3(1.25, 0.55, zPos),
-              0x0c8c6c,
-              0.65
+            dynamicGroup.add(
+              createCurvedBeam(
+                new THREE.Vector3(-1.38, 0.62, zPos),
+                new THREE.Vector3(1.32, 0.62, zPos),
+                0x10b981,
+                0.72
+              )
             );
-            dynamicGroup.add(beam);
           });
-          celebrateTimer = 1.0;
+          celebrateTimer = 1.1;
           return;
         }
 
-        // Step-by-step animated 3D Bakery state
         const bunCount = curStep?.bunsOnTray ?? 6;
         const hideTray = curStep?.showPhoto === false;
-        addBakeryTray(0, 1.9, bunCount, hideTray);
+        addBakeryTray(0, 2.1, bunCount, hideTray);
 
         const valPositions = new Map<string, THREE.Vector3>();
         const vals = curStep?.values ?? [];
         const vars = curStep?.vars ?? [];
 
         vals.forEach((val, i) => {
-          const z = vals.length === 1 ? -0.4 : -1.5 + i * 1.45;
-          const x = vars.length > 0 ? 2.15 : -1.4 + i * 1.9;
+          const z = vals.length === 1 ? -0.4 : -1.55 + i * 1.48;
+          const x = vars.length > 0 ? 2.2 : -1.4 + i * 1.95;
           const isDim = val.highlight === 'dim';
           const box = new THREE.Mesh(
-            new THREE.BoxGeometry(1.35, 0.78, 0.8),
+            new RoundedBoxGeometry(1.45, 0.82, 0.84, 4, 0.14),
             new THREE.MeshStandardMaterial({
               color: isDim ? 0xcad6e2 : 0xe85d2a,
-              roughness: 0.4,
+              roughness: 0.3,
               transparent: isDim,
-              opacity: isDim ? 0.45 : 1,
+              opacity: isDim ? 0.42 : 1,
             })
           );
-          box.position.set(x, 0.48, z);
+          box.position.set(x, 0.5, z);
           box.castShadow = !isDim;
           dynamicGroup.add(box);
-          valPositions.set(val.id, new THREE.Vector3(x - 0.75, 0.58, z));
+          valPositions.set(val.id, new THREE.Vector3(x - 0.82, 0.62, z));
 
           const label = createTextSprite(
             `${val.value}${val.unit ? ` ${val.unit}` : ''}`,
@@ -253,21 +312,21 @@ export const LessonWorld3D: React.FC<World3DState> = ({
               scale: 1.15,
             }
           );
-          label.position.set(x, 1.5, z);
+          label.position.set(x, 1.56, z);
           dynamicGroup.add(label);
         });
 
         vars.forEach((v, i) => {
-          const z = vars.length === 1 ? -0.4 : -1.5 + i * 1.45;
+          const z = vars.length === 1 ? -0.4 : -1.55 + i * 1.48;
           const isStale = v.highlight === 'stale';
           const block = new THREE.Mesh(
-            new THREE.BoxGeometry(1.35, 0.65, 0.74),
+            new RoundedBoxGeometry(1.42, 0.7, 0.78, 4, 0.14),
             new THREE.MeshStandardMaterial({
               color: isStale ? 0xe85d2a : 0x0c8c6c,
-              roughness: 0.35,
+              roughness: 0.28,
             })
           );
-          block.position.set(-2.15, 0.42, z);
+          block.position.set(-2.2, 0.44, z);
           block.castShadow = true;
           dynamicGroup.add(block);
 
@@ -279,24 +338,25 @@ export const LessonWorld3D: React.FC<World3DState> = ({
             subtitle: v.badge,
             scale: 1.1,
           });
-          label.position.set(-2.15, 1.4, z);
+          label.position.set(-2.2, 1.45, z);
           dynamicGroup.add(label);
 
           const targetPos = valPositions.get(v.targetId);
           if (targetPos) {
-            const beam = createCurvedBeam(
-              new THREE.Vector3(-1.42, 0.58, z),
-              targetPos,
-              isStale ? 0xe85d2a : 0x0c8c6c,
-              0.72
+            dynamicGroup.add(
+              createCurvedBeam(
+                new THREE.Vector3(-1.42, 0.62, z),
+                targetPos,
+                isStale ? 0xe85d2a : 0x10b981,
+                0.76
+              )
             );
-            dynamicGroup.add(beam);
           }
         });
         return;
       }
 
-      // MODE 2: Episode 005 — 3D Dual-Counter AI QA Arena!
+      // MODE 2: Episode 005 Dual-Counter AI QA Arena
       if (m === 'bakery-qa') {
         const realStock = 6 - sold;
         const realVal = realStock * 10;
@@ -304,8 +364,7 @@ export const LessonWorld3D: React.FC<World3DState> = ({
         const candBVal = 10 * (6 - sold);
         const caught = candAVal !== realVal;
 
-        // Center front reality tray
-        addBakeryTray(0, 1.9, realStock, false);
+        addBakeryTray(0, 2.05, realStock, false);
         const realLabel = createTextSprite(`真实盘子：${realVal} 元`, {
           bg: '#fff0e5',
           color: '#c24115',
@@ -314,18 +373,17 @@ export const LessonWorld3D: React.FC<World3DState> = ({
           subtitle: `剩 ${realStock} 个 × 10 元`,
           scale: 1.25,
         });
-        realLabel.position.set(0, 1.55, 1.9);
+        realLabel.position.set(0, 1.55, 2.05);
         dynamicGroup.add(realLabel);
 
-        // Left Counter A (Buggy)
         const counterA = new THREE.Mesh(
-          new THREE.BoxGeometry(2.4, 1.35, 1.4),
+          new RoundedBoxGeometry(2.5, 1.45, 1.45, 4, 0.16),
           new THREE.MeshStandardMaterial({
             color: caught ? 0xc42828 : 0xf5a524,
-            roughness: 0.45,
+            roughness: 0.35,
           })
         );
-        counterA.position.set(-2.45, 0.68, -1.1);
+        counterA.position.set(-2.5, 0.72, -1.2);
         counterA.castShadow = true;
         dynamicGroup.add(counterA);
 
@@ -337,18 +395,14 @@ export const LessonWorld3D: React.FC<World3DState> = ({
           subtitle: caught ? '反例抓现形！' : '暂时蒙混过关',
           scale: 1.25,
         });
-        labelA.position.set(-2.45, 2.25, -1.1);
+        labelA.position.set(-2.5, 2.35, -1.2);
         dynamicGroup.add(labelA);
 
-        // Right Counter B (Correct)
         const counterB = new THREE.Mesh(
-          new THREE.BoxGeometry(2.4, 1.35, 1.4),
-          new THREE.MeshStandardMaterial({
-            color: 0x0c8c6c,
-            roughness: 0.4,
-          })
+          new RoundedBoxGeometry(2.5, 1.45, 1.45, 4, 0.16),
+          new THREE.MeshStandardMaterial({ color: 0x0c8c6c, roughness: 0.32 })
         );
-        counterB.position.set(2.45, 0.68, -1.1);
+        counterB.position.set(2.5, 0.72, -1.2);
         counterB.castShadow = true;
         dynamicGroup.add(counterB);
 
@@ -360,55 +414,55 @@ export const LessonWorld3D: React.FC<World3DState> = ({
           subtitle: caught ? '验收通过 ✓' : '符合初始 60 元',
           scale: 1.25,
         });
-        labelB.position.set(2.45, 2.25, -1.1);
+        labelB.position.set(2.5, 2.35, -1.2);
         dynamicGroup.add(labelB);
 
         if (caught) celebrateTimer = 1.6;
         return;
       }
 
-      // MODE 3: Ch02–Ch19 — 3D District Diorama + Live Python Variable Holograms!
+      // MODE 3: District Live 3D Stage (Ch02–19)
       const colorMap: Record<number, number> = {
-        1: 0xe85d2a,
-        2: 0x276be0,
-        3: 0x0c8c6c,
-        4: 0x5b4be7,
+        1: 0xec6838,
+        2: 0x2f74e6,
+        3: 0x119977,
+        4: 0x6454eb,
       };
-      const baseColor = colorMap[ch.stageId] ?? 0x276be0;
+      const baseColor = colorMap[ch.stageId] ?? 0x2f74e6;
 
       if (ch.engine === 'loop-stepper') {
-        // 3D Streetlight Row! Lights up according to stdout line count when user runs Python!
         const litCount = run?.ok
           ? Math.min(8, run.stdout.trim().split('\n').filter(Boolean).length)
           : 4;
         for (let i = 0; i < 8; i++) {
           const lx = -3.15 + i * 0.9;
           const pole = new THREE.Mesh(
-            new THREE.CylinderGeometry(0.05, 0.06, 1.8, 8),
-            new THREE.MeshStandardMaterial({ color: 0x132338 })
+            new THREE.CylinderGeometry(0.05, 0.06, 1.9, 10),
+            new THREE.MeshStandardMaterial({ color: 0x1e3550, roughness: 0.4 })
           );
-          pole.position.set(lx, 0.9, -1.1);
+          pole.position.set(lx, 0.95, -1.2);
+          pole.castShadow = true;
           dynamicGroup.add(pole);
 
           const isOn = i < litCount;
           const bulb = new THREE.Mesh(
-            new THREE.SphereGeometry(0.18, 12, 12),
+            new THREE.SphereGeometry(0.2, 16, 16),
             new THREE.MeshStandardMaterial({
-              color: isOn ? 0xffe066 : 0xcad6e2,
-              emissive: isOn ? 0xf5a524 : 0x000000,
-              emissiveIntensity: 0.9,
+              color: isOn ? 0xffe484 : 0xcad6e2,
+              emissive: isOn ? 0xffa800 : 0x000000,
+              emissiveIntensity: 1.4,
+              roughness: 0.2,
             })
           );
-          bulb.position.set(lx, 1.88, -1.1);
+          bulb.position.set(lx, 1.98, -1.2);
           dynamicGroup.add(bulb);
         }
       } else {
-        // District landmark centerpiece block
         const landmark = new THREE.Mesh(
-          new THREE.BoxGeometry(2.6, 1.5, 1.8),
-          new THREE.MeshStandardMaterial({ color: baseColor, roughness: 0.45 })
+          new RoundedBoxGeometry(2.8, 1.65, 1.9, 4, 0.18),
+          new THREE.MeshStandardMaterial({ color: baseColor, roughness: 0.35 })
         );
-        landmark.position.set(0, 0.75, -1.35);
+        landmark.position.set(0, 0.82, -1.4);
         landmark.castShadow = true;
         dynamicGroup.add(landmark);
 
@@ -420,20 +474,19 @@ export const LessonWorld3D: React.FC<World3DState> = ({
           subtitle: ch.workFile,
           scale: 1.25,
         });
-        roofLabel.position.set(0, 2.35, -1.35);
+        roofLabel.position.set(0, 2.5, -1.4);
         dynamicGroup.add(roofLabel);
       }
 
-      // Live Python Variable Cubes from real Pyodide execution
       const vars = run?.ok ? run.vars.slice(0, 4) : [];
       if (vars.length > 0) {
         vars.forEach((v, idx) => {
           const x = -2.4 + idx * 1.65;
           const cube = new THREE.Mesh(
-            new THREE.BoxGeometry(1.1, 0.65, 0.8),
-            new THREE.MeshStandardMaterial({ color: 0x0c8c6c, roughness: 0.35 })
+            new RoundedBoxGeometry(1.15, 0.7, 0.84, 4, 0.14),
+            new THREE.MeshStandardMaterial({ color: 0x0c8c6c, roughness: 0.3 })
           );
-          cube.position.set(x, 0.35, 1.4);
+          cube.position.set(x, 0.38, 1.5);
           cube.castShadow = true;
           dynamicGroup.add(cube);
 
@@ -445,20 +498,10 @@ export const LessonWorld3D: React.FC<World3DState> = ({
             subtitle: v.pyType,
             scale: 1.15,
           });
-          spr.position.set(x, 1.28, 1.4);
+          spr.position.set(x, 1.38, 1.5);
           dynamicGroup.add(spr);
         });
         celebrateTimer = 1.0;
-      } else {
-        const promptSprite = createTextSprite('点击下方「运行代码」让 3D 场景实时响应', {
-          bg: '#ffffff',
-          color: '#132338',
-          border: '#276be0',
-          fontSize: 28,
-          scale: 1.35,
-        });
-        promptSprite.position.set(0, 1.05, 1.5);
-        dynamicGroup.add(promptSprite);
       }
     };
 
@@ -480,16 +523,20 @@ export const LessonWorld3D: React.FC<World3DState> = ({
     const clock = new THREE.Clock();
     const animate = () => {
       animId = window.requestAnimationFrame(animate);
-      const dt = clock.getDelta();
+      const dt = Math.min(0.05, clock.getDelta());
       const t = clock.getElapsedTime();
 
       if (celebrateTimer > 0) {
         celebrateTimer = Math.max(0, celebrateTimer - dt);
-        robot.position.y = Math.abs(Math.sin(t * 11)) * 0.45;
+        robotRig.group.position.y = Math.abs(Math.sin(t * 11)) * 0.45;
+        robotRig.leftArm.rotation.z = 0.7;
+        robotRig.rightArm.rotation.z = -0.7;
       } else {
-        robot.position.y = Math.sin(t * 2.5) * 0.04;
+        robotRig.group.position.y = Math.sin(t * 2.4) * 0.04;
+        robotRig.leftArm.rotation.z *= 0.85;
+        robotRig.rightArm.rotation.z *= 0.85;
       }
-      robot.rotation.y = 0.65 + Math.sin(t * 1.1) * 0.16;
+      robotRig.head.rotation.y = Math.sin(t * 1.0) * 0.15;
 
       controls.update();
       renderer.render(scene, camera);
@@ -500,6 +547,7 @@ export const LessonWorld3D: React.FC<World3DState> = ({
       window.cancelAnimationFrame(animId);
       ro.disconnect();
       controls.dispose();
+      pmrem.dispose();
       renderer.dispose();
     };
   }, [webglOk]);
@@ -507,25 +555,16 @@ export const LessonWorld3D: React.FC<World3DState> = ({
   if (!webglOk) return null;
 
   return (
-    <div className="lesson-world3d-wrap">
+    <div className="fullscreen-world3d">
       <div
         ref={containerRef}
-        className="lesson-world3d-canvas"
-        aria-label="可拖拽旋转的 3D Python 教学互动世界"
+        className="fullscreen-world3d__canvas"
+        aria-label="全屏可拖拽旋转的 3D Python 教学世界"
       />
-      <div className="world3d-hud-bottom">
-        <span className="world3d-hint">
-          可拖拽旋转 3D 场景 · 运行你的 Python 代码可实时改变画面
-        </span>
-        <button
-          type="button"
-          className="hud-reset-btn"
-          onClick={() => resetCamRef.current?.()}
-        >
-          <RotateCcw size={13} aria-hidden="true" />
-          复位视角
-        </button>
-      </div>
     </div>
   );
 };
+
+function themeRefValue(m: WorldThemeMode): number {
+  return m === 'night' ? 0x101c36 : 0xe4eff9;
+}
