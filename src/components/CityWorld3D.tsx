@@ -48,13 +48,13 @@ const BUILDINGS_3D: BuildingSpec3D[] = [
   // Stage 1: West Smart Market & Drone Logistics
   { chapterId: 1, x: -9.57, z: 4.985, w: 2.12, d: 1.99, h: 1.78, district: 1 },
   { chapterId: 2, x: -7.288, z: 5.323, w: 1.95, d: 1.9, h: 1.39, district: 1 },
-  { chapterId: 3, x: -8.613, z: 3.107, w: 1.45, d: 1.36, h: 1.4, district: 1 },
+  { chapterId: 3, x: -8.613, z: 3.107, w: 1.45, d: 1.36, h: 1.31, district: 1 },
   { chapterId: 4, x: -10.421, z: -0.658, w: 1.5, d: 1.27, h: 1.17, district: 1 },
 
   // Stage 2: River Beacon, Autonomous Transit & Civic Core
   { chapterId: 5, x: -2.22, z: 2.16, w: 1.16, d: 1.16, h: 3.76, district: 2 },
   { chapterId: 6, x: 2.397, z: 5.032, w: 2.17, d: 2.56, h: 1.88, district: 2 },
-  { chapterId: 7, x: 4.379, z: 5.644, w: 1.57, d: 1.14, h: 1.38, district: 2 },
+  { chapterId: 7, x: 4.379, z: 5.644, w: 1.57, d: 1.14, h: 1.27, district: 2 },
   { chapterId: 8, x: 4.187, z: -5.026, w: 2.06, d: 1.76, h: 1.89, district: 2 },
   { chapterId: 9, x: -0.16, z: -3.795, w: 2.08, d: 2.08, h: 1.94, district: 2 },
 
@@ -63,7 +63,7 @@ const BUILDINGS_3D: BuildingSpec3D[] = [
   { chapterId: 11, x: 8.14, z: 3.02, w: 1.83, d: 1.54, h: 2.02, district: 3 },
   { chapterId: 12, x: 10.199, z: 3.838, w: 1.63, d: 1.76, h: 2.15, district: 3 },
   { chapterId: 13, x: 2.36, z: -1.04, w: 1.66, d: 1.4, h: 1.68, district: 3 },
-  { chapterId: 14, x: 6.522, z: 5.138, w: 1.96, d: 1.56, h: 1.36, district: 3 },
+  { chapterId: 14, x: 6.522, z: 5.138, w: 1.96, d: 1.56, h: 1.17, district: 3 },
 
   // Stage 4: Data Monoliths, Broadcast Tower, Analytics & AI Hub
   { chapterId: 15, x: 10.26, z: -2.54, w: 1.65, d: 1.57, h: 2.22, district: 4 },

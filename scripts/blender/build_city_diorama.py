@@ -484,13 +484,13 @@ def pod(x,y,forward_neg_y=False):
 
 
 def bench(x,y):
-    # Sleek futuristic floating white-ceramic & titanium smart bench with cyan underglow
-    shell(x,y+.085,.095,.56,.16,.15,INK,.85)
-    shell(x,y+.085,.176,.64,.195,.022,LED,.88)
-    shell(x,y+.085,.226,.88,.275,.072,WHITE,.94)
-    shell(x,y+.205,.365,.84,.052,.095,WHITE,.92)
-    for dx in (-.29,.29):
-        rod((x+dx,y+.17,.245),(x+dx,y+.205,.355),.022,METAL)
+    # Human-scale floating white-ceramic & titanium smart bench (0.56m L x 0.15m seat H x 0.265m back H)
+    shell(x,y+.055,.058,.36,.105,.098,INK,.85)
+    shell(x,y+.055,.111,.42,.128,.015,LED,.88)
+    shell(x,y+.055,.142,.56,.182,.045,WHITE,.94)
+    shell(x,y+.132,.236,.53,.036,.064,WHITE,.92)
+    for dx in (-.185,.185):
+        rod((x+dx,y+.108,.154),(x+dx,y+.132,.228),.014,METAL)
 
 
 @lru_cache(maxsize=2)
@@ -522,23 +522,24 @@ def foliage(x,y,z,r,h,color,level=2):
 
 
 def flowers(x,y):
-    shell(x,y,.097,1.067,.262,.172,METAL,.48)
-    shell(x,y,.182,1.032,.237,.036,WALK,.42)
-    shell(x,y,.203,.981,.187,.022,MULCH)
+    # Human-scale architectural planter box (0.68m L x 0.18m D x 0.13m box H, blossoms ~0.22m < 0.32m car)
+    shell(x,y,.058,.68,.182,.108,METAL,.48)
+    shell(x,y,.114,.655,.166,.024,WALK,.42)
+    shell(x,y,.128,.622,.132,.015,MULCH)
     for j in range(13):
-        a = x-.447+j*.074
-        b = y+flora.uniform(-.045,.045)
-        foliage(a,b,.242,.101,flora.uniform(.062,.103),flora.choice(PINE[1:]+BEECH[1:3]))
+        a = x-.285+j*.0475
+        b = y+flora.uniform(-.028,.028)
+        foliage(a,b,.152,.064,flora.uniform(.04,.065),flora.choice(PINE[1:]+BEECH[1:3]))
         if j%3==1:
             continue
         for k in range(2):
-            cx,cy = a+.035*k,b+.032*(-1)**k
-            z = flora.uniform(.315,.376)
-            rod((a,b,.253),(cx,cy,z),.005,PINE[2],4)
+            cx,cy = a+.022*k,b+.02*(-1)**k
+            z = flora.uniform(.195,.234)
+            rod((a,b,.16),(cx,cy,z),.0035,PINE[2],4)
             for m in range(4):
                 t=m*pi/2+.3*j
-                foliage(cx+.016*cos(t),cy+.016*sin(t),z,.016,.011,BLOSSOM[2+j%2],1)
-            foliage(cx,cy,z+.009,.011,.009,GINKGO[2],1)
+                foliage(cx+.011*cos(t),cy+.011*sin(t),z,.011,.008,BLOSSOM[2+j%2],1)
+            foliage(cx,cy,z+.006,.008,.006,GINKGO[2],1)
 
 
 def compass():
@@ -893,19 +894,27 @@ def shops(i):
         shell(0,0,1.323,1.564,1.24,.036,LED,.824)
         for dx in (-.512,.512):
             box(dx,-.609,.717,.051,.141,.892,WHITE)
-        for z in (.316,.565,.814):
-            shell(0,-.685,z,.961,.235,.048,OAK,.5)
-            box(0,-.641,z+.177,.853,.039,.023,HONEY)
-            for j in range(5):
-                x=(j-2)*.178
-                ball(x,-.713,z+.087,.079,"e69729",.069)
-                for a in (-.029,.029):
-                    rod((x+a,-.781,z+.113),(x+a,-.72,z+.15),.008,CREAM)
-                rod((x-.053,-.758,z+.129),(x+.053,-.758,z+.129),.008,CREAM)
-        hoop(-.461,-.774,1.427,.198,.027,LIT,vertical=True)
-        ball(-.461,-.774,1.421,.118,"ffa138",.087)
-        for dx in (-.045,0,.045):
-            rod((-.461+dx,-.883,1.39),(-.461+dx,-.86,1.467),.01,HONEY)
+        # Human-scale futuristic bakery display counter (top ~0.29m, well below 0.32m car height!)
+        shell(0,-.695,.085,.92,.24,.17,WHITE,.55,.97)
+        shell(0,-.695,.176,.93,.246,.016,LED,.55)
+        shell(0,-.695,.195,.91,.235,.022,OAK,.48)
+        for row_idx,(ty,tz) in enumerate(((-.745,.214),(-.662,.254))):
+            shell(0,ty,tz,.84,.082,.014,OAK,.45)
+            for j in range(7):
+                x=(j-3)*.112
+                ball(x,ty,tz+.022,.027,"e69729",.021)
+                for a in (-.01,.01):
+                    rod((x+a,ty-.023,tz+.031),(x+a,ty-.002,tz+.043),.0035,CREAM,6)
+                rod((x-.018,ty-.015,tz+.036),(x+.018,ty-.015,tz+.036),.0035,CREAM,6)
+        # Sleek low vitrine canopy bar & warm bakery spotlight strip
+        shell(0,-.695,.302,.88,.21,.012,SKY,.45)
+        box(0,-.655,.292,.82,.018,.012,HONEY)
+        for dx in (-.42,.42):
+            rod((dx,-.785,.202),(dx,-.785,.298),.008,METAL,8)
+        hoop(-.461,-.774,1.427,.168,.023,LIT,vertical=True)
+        ball(-.461,-.774,1.422,.096,"ffa138",.072)
+        for dx in (-.036,0,.036):
+            rod((-.461+dx,-.865,1.396),(-.461+dx,-.845,1.458),.008,HONEY)
     elif i==2:
         # Chamfered plan with a recessed scan gate.
         for z,w,d,h,c in [(.093,1.459,1.126,.186,WHITE),(.634,1.403,1.088,.905,GLASS),
@@ -918,23 +927,31 @@ def shops(i):
             box(j*.102,0,1.382,.036,.403 if j%2 else .296,.017,MINT)
         for x in (-.43,.43):
             box(x,-.551,.659,.027,.031,.846,MINT)
-        for j,x in enumerate((-.382,0,.382)):
-            shell(x,-.711,.196,.359,.31,.363,WHITE,.83,.907)
-            shell(x,-.711,.363,.341,.295,.039,MINT)
-            for k in range(6):
-                ball(x-.091+k%3*.091,-.763+k//3*.102,.414,.056,(RED,GOLD,LIME)[j])
-            box(x,-.863,.221,.161,.031,.058,GLASS)
+        # Human-scale low market fruit stalls (counter ~0.205m, fruit peak ~0.26m < 0.32m car!)
+        for j,x in enumerate((-.37,0,.37)):
+            shell(x,-.705,.094,.325,.235,.186,WHITE,.78,.93)
+            shell(x,-.705,.194,.312,.224,.02,MINT,.78)
+            box(x,-.824,.112,.132,.018,.038,GLASS)
+            for r_idx in range(3):
+                for c_idx in range(4):
+                    fx = x + (c_idx - 1.5) * .054
+                    fy = -.762 + r_idx * .054
+                    ball(fx,fy,.219,.021,(RED,GOLD,LIME)[j],n=10)
+            for c_idx in range(2):
+                fx = x + (c_idx - .5) * .058
+                ball(fx,-.708,.244,.021,(RED,GOLD,LIME)[j],n=10)
     elif i==3:
         shell(0,0,.074,1.132,.925,.146,METAL)
         for x in (-.43,.43):
             rod((x*.62,.227,.109),(x,.112,1.25),.046,WHITE)
-        wing(1.211,1.049,1.142,WHITE,.165)
-        shell(0,-.173,.34,.845,.448,.472,WHITE,.729,.73)
-        shell(0,-.173,.59,.713,.337,.048,LED)
-        shell(0,-.167,.871,.464,.061,.431,SKY)
+        wing(1.211,1.049,1.05,WHITE,.155)
+        # Human-scale service desk counter (top ~0.30m) + eye-level holographic screen
+        shell(0,-.173,.188,.82,.38,.276,WHITE,.729,.84)
+        shell(0,-.173,.332,.74,.31,.03,LED)
+        shell(0,-.167,.585,.46,.05,.38,SKY)
         for j in range(4):
-            box(-.04,-.209,.782+j*.064,.31-j*.043,.024,.022,LED)
-        hoop(0,-.177,.677,.132,.014,MINT)
+            box(-.035,-.198,.485+j*.056,.31-j*.043,.02,.018,LED)
+        hoop(0,-.177,.395,.118,.012,MINT)
     elif i==4:
         shell(0,0,.655,1.772,1.114,1.281,METAL,.49,.804)
         shell(0,0,1.304,1.639,1.151,.153,WHITE)
@@ -947,9 +964,10 @@ def shops(i):
         for x in (-.136,.136):
             box(x,0,1.467,.069,.461,.024,LED)
         box(0,0,1.468,.264,.078,.022,LED)
-        for x,z in ((.35,.144),(.646,.144),(.476,.414)):
-            shell(x,-.741,z,.282,.252,.263,WHITE,.38)
-            box(x,-.875,z,.164,.019,.034,LIT)
+        # Realistic human-scale delivery parcels (0.16m boxes, stack height ~0.28m * 0.792 = 0.22m)
+        for x,z in ((.36,.078),(.55,.078),(.45,.218)):
+            shell(x,-.715,z,.165,.148,.142,WHITE,.36)
+            box(x,-.792,z,.096,.014,.022,LIT)
     else:
         for z,r,h,c,top in [(.14,.437,.28,METAL,.424),(1.328,.395,2.23,WHITE,.191),
                             (2.481,.323,.19,GLASS,.356),(2.61,.394,.08,LED,.366)]:
@@ -983,39 +1001,43 @@ def transit(i):
         shell(0,-1.001,.723,1.669,.623,.094,WHITE)
         box(0,-1.307,.691,1.403,.033,.032,LED)
     elif i==7:
-        wing(1.344,.846,1.019,WHITE,.094)
-        shell(0,.189,.547,1.123,.106,1.068,SKY)
-        shell(-.136,-.018,.297,.764,.292,.101,METAL)
-        for x in (-.415,.164):
-            cyl(x,0,.139,.037,.278,INK)
-        box(.47,-.254,.548,.255,.067,.918,GLASS)
+        wing(1.344,.846,.92,WHITE,.088)
+        shell(0,.189,.495,1.123,.106,.965,SKY)
+        # Human-scale bus-stop bench (seat top ~0.155m, cleanly below 0.32m car!)
+        shell(-.136,-.018,.138,.64,.195,.046,METAL,.75)
+        for x in (-.355,.085):
+            cyl(x,-.018,.062,.024,.124,INK)
+        box(.47,-.244,.462,.235,.058,.78,GLASS)
         for k in range(5):
-            box(.47,-.303,.529+.083*k,.17,.022,.035,LED if k%2 else HONEY)
-        rod((-.491,.12,.717),(.278,.12,.868),.016,LED)
+            box(.47,-.286,.442+.072*k,.155,.018,.028,LED if k%2 else HONEY)
+        rod((-.491,.12,.64),(.278,.12,.765),.014,LED)
         for k in range(5):
-            ball(-.491+k*.19,.111,.717+k*.037,.035,MINT)
+            ball(-.491+k*.19,.111,.64+k*.031,.03,MINT)
     else:
-        wing(1.715,1.162,1.002,SKY,.168)
-        for x in (-.69,.69):
-            rod((x*.82,.32,.054),(x,.21,1.143),.042,WHITE)
-        shell(0,0,.066,1.571,1.013,.129,INK)
-        box(0,-.49,.129,1.224,.046,.038,MINT)
+        # Human-scale shared smart e-bike station: 3 true-to-scale bicycles (~0.47m L x 0.30m H, wheel Ø 0.20m)
+        wing(1.66,1.08,.84,SKY,.145)
+        for x in (-.66,.66):
+            rod((x*.82,.29,.042),(x,.19,.955),.036,WHITE)
+        shell(0,0,.032,1.56,.96,.064,INK,.45)
+        box(0,-.465,.064,1.24,.036,.024,MINT)
         for j in range(-5,6):
             t=j/6
-            rod((.857*t,.11*t*t-.541*(1-.24*t*t),1.089+.168*t*t),
-                (.857*t,.11*t*t+.541*(1-.24*t*t),1.204+.168*t*t),.012,METAL)
-        for x in (-.38,.344):
-            hoop(x,0,.14,.263,.017,MINT)
-        for x,y in ((-.38,-.246),(.344,-.092)):
-            for dx in (-.217,.217):
-                hoop(x+dx,y,.264,.145,.02,IRON,vertical=True)
-            box(x,y,.326,.165,.057,.054,MINT)
-            for a,b in [((-.217,.264),(-.045,.467)),((-.217,.264),(0,.251)),
-                        ((0,.251),(.16,.467)),((0,.251),(-.075,.55)),
-                        ((-.045,.467),(.16,.467)),((.217,.264),(.12,.593))]:
-                rod((x+a[0],y,a[1]),(x+b[0],y,b[1]),.019,METAL)
-            box(x-.075,y,.559,.134,.084,.042,IRON)
-            box(x+.12,y,.599,.046,.165,.036,IRON)
+            rod((.83*t,.10*t*t-.50*(1-.24*t*t),.915+.145*t*t),
+                (.83*t,.10*t*t+.50*(1-.24*t*t),1.015+.145*t*t),.01,METAL)
+        for x,y in ((-.50,-.12),(0,.04),(.50,-.12)):
+            hoop(x,y,.07,.165,.012,MINT)
+            # True-to-scale bicycle resting on 0.064m charging pad:
+            # Wheel radius 0.088m (tire 0.011m -> Ø 0.198m), wheelbase 0.27m -> total L 0.468m, handlebar H 0.295m above pad
+            wy = .163
+            for dx in (-.135,.135):
+                hoop(x+dx,y,wy,.088,.011,IRON,vertical=True)
+            box(x,y,wy+.038,.095,.034,.032,MINT)
+            for a,b in [((-.135,wy),(-.028,wy+.124)),((-.135,wy),(0,wy-.008)),
+                        ((0,wy-.008),(.098,wy+.124)),((0,wy-.008),(-.046,wy+.175)),
+                        ((-.028,wy+.124),(.098,wy+.124)),((.135,wy),(.074,wy+.202))]:
+                rod((x+a[0],y,a[1]),(x+b[0],y,b[1]),.011,METAL,8)
+            box(x-.046,y,wy+.181,.082,.048,.022,IRON)
+            box(x+.074,y,wy+.206,.028,.105,.02,IRON)
 
 
 def observatory():
