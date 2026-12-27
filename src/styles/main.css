@@ -1193,6 +1193,23 @@ button:disabled {
   pointer-events: none;
 }
 
+.world-loading-pill {
+  position: fixed;
+  inset-block-start: 50%;
+  inset-inline-start: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 25;
+  background: rgb(15 27 44 / 0.86);
+  color: #e6f9f6;
+  backdrop-filter: blur(12px);
+  border: 1px solid rgb(43 232 216 / 0.4);
+  border-radius: 999px;
+  padding: 10px 20px;
+  font-size: 14px;
+  font-weight: 700;
+  pointer-events: none;
+}
+
 .world-hover-pill span {
   font-size: 12px;
   color: #a9c0d6;
