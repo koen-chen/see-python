@@ -246,7 +246,39 @@ function riverCenterXThree(zThree: number): number {
   return 0.76 * Math.sin(0.395 * yBlender + 0.2);
 }
 
-function createRiverBoatMesh(): { group: THREE.Group; wake: THREE.Mesh } {
+function createRadialGlowTexture(
+  innerColor: string,
+  midColor: string
+): THREE.CanvasTexture {
+  const size = 128;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d')!;
+  const grad = ctx.createRadialGradient(
+    size / 2,
+    size / 2,
+    0,
+    size / 2,
+    size / 2,
+    size / 2
+  );
+  grad.addColorStop(0, innerColor);
+  grad.addColorStop(0.32, midColor);
+  grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, size, size);
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+function createRiverBoatMesh(): {
+  group: THREE.Group;
+  wake: THREE.Mesh;
+  nightGlow: THREE.Group;
+} {
   const boat = new THREE.Group();
   const hullMat = new THREE.MeshPhysicalMaterial({
     color: 0xfaf5ec,
@@ -319,7 +351,34 @@ function createRiverBoatMesh(): { group: THREE.Group; wake: THREE.Mesh } {
   wake.position.set(0, 0.006, -0.34);
   boat.add(wake);
 
-  return { group: boat, wake };
+  // Nighttime cabin halo + bow searchlight beam across the water
+  const nightGlow = new THREE.Group();
+  const bowBeam = new THREE.Mesh(
+    new THREE.CircleGeometry(0.42, 20, -Math.PI / 3, (Math.PI * 2) / 3),
+    new THREE.MeshBasicMaterial({
+      color: 0xffe4a0,
+      transparent: true,
+      opacity: 0.34,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+    })
+  );
+  bowBeam.rotation.x = -Math.PI / 2;
+  bowBeam.rotation.z = -Math.PI / 2;
+  bowBeam.position.set(0, 0.014, 0.44);
+  nightGlow.add(bowBeam);
+
+  const bowLamp = new THREE.Mesh(
+    new THREE.SphereGeometry(0.026, 10, 10),
+    new THREE.MeshBasicMaterial({ color: 0xfff3c4 })
+  );
+  bowLamp.position.set(0, 0.095, 0.43);
+  nightGlow.add(bowLamp);
+  nightGlow.visible = false;
+  boat.add(nightGlow);
+
+  return { group: boat, wake, nightGlow };
 }
 
 function createDeliveryDroneMesh(accentHex: number): {
@@ -652,38 +711,264 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
       clickableMeshes.push(hb);
     }
 
-    // Load our V7 Blender Futuristic Smart-City GLB!
+    // Load our V13 19-Building Bespoke Blender City GLB + Night Illumination Registry
     const cityHolder = new THREE.Group();
     scene.add(cityHolder);
     let disposed = false;
 
+    const WARM_BUILDINGS = new Set([1, 3, 5, 6, 7, 8, 9, 13]);
+    type NightEmissiveRec = {
+      mat: THREE.MeshStandardMaterial;
+      baseIntensity: number;
+      kind: 'lamp' | 'lampAccent' | 'building' | 'fountain' | 'compass';
+    };
+    type NightGlassRec = {
+      mat: THREE.MeshStandardMaterial;
+      warm: boolean;
+    };
+    const nightEmissives: NightEmissiveRec[] = [];
+    const nightGlasses: NightGlassRec[] = [];
+
+    // Dedicated Night-Mode lighting group (streetlamp halos/pools, building doorway & signboard glows, landmark PointLights)
+    const nightLightsGroup = new THREE.Group();
+    nightLightsGroup.visible = themeRef.current === 'night';
+    scene.add(nightLightsGroup);
+
+    const glowTexWarm = createRadialGlowTexture(
+      'rgba(255, 244, 198, 1)',
+      'rgba(255, 196, 86, 0.48)'
+    );
+    const glowTexCyan = createRadialGlowTexture(
+      'rgba(210, 255, 250, 0.95)',
+      'rgba(56, 224, 245, 0.44)'
+    );
+    const glowTexIndigo = createRadialGlowTexture(
+      'rgba(218, 224, 255, 0.95)',
+      'rgba(116, 132, 255, 0.45)'
+    );
+    const glowTexCoral = createRadialGlowTexture(
+      'rgba(255, 220, 200, 0.95)',
+      'rgba(255, 108, 72, 0.46)'
+    );
+    const nightPoolGeo = new THREE.CircleGeometry(1, 24);
+    const nightPoolMats: THREE.Material[] = [];
+
+    const addNightPool = (
+      x: number,
+      z: number,
+      radius: number,
+      tex: THREE.CanvasTexture,
+      opacity = 0.52,
+      y = 0.034
+    ) => {
+      const m = new THREE.MeshBasicMaterial({
+        map: tex,
+        transparent: true,
+        opacity,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      });
+      nightPoolMats.push(m);
+      const disc = new THREE.Mesh(nightPoolGeo, m);
+      disc.rotation.x = -Math.PI / 2;
+      disc.position.set(x, y, z);
+      disc.scale.setScalar(radius);
+      nightLightsGroup.add(disc);
+    };
+
+    const addNightHalo = (
+      x: number,
+      y: number,
+      z: number,
+      scale: number,
+      tex: THREE.CanvasTexture,
+      opacity = 0.92
+    ) => {
+      const m = new THREE.SpriteMaterial({
+        map: tex,
+        transparent: true,
+        opacity,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      });
+      nightPoolMats.push(m);
+      const sp = new THREE.Sprite(m);
+      sp.position.set(x, y, z);
+      sp.scale.set(scale, scale, 1);
+      sp.renderOrder = 12;
+      nightLightsGroup.add(sp);
+    };
+
+    // 1) All 10 Riverfront Streetlamps (RiverLamp_01..10): bulb halo + golden boardwalk ground spill + paired PointLights
+    for (const rl of RIVER_LAMPS) {
+      const isWest = rl.num % 2 === 1;
+      const headX = rl.x + (isWest ? 0.214 : -0.214);
+      addNightHalo(headX, 1.09, rl.z, 0.72, glowTexWarm, 0.95);
+      addNightPool(headX, rl.z, 1.35, glowTexWarm, 0.56, 0.036);
+      if (isWest) {
+        const pairLight = new THREE.PointLight(0xffcf78, 2.35, 7.2, 1.7);
+        pairLight.position.set(riverCenterXThree(rl.z), 1.65, rl.z);
+        nightLightsGroup.add(pairLight);
+      }
+    }
+
+    // 2) All 19 Buildings: front doorway spill pool + front fascia signage wash halo + iconic landmark beacons
+    for (const spec of BUILDINGS_3D) {
+      const isWarm = WARM_BUILDINGS.has(spec.chapterId);
+      const tex =
+        spec.chapterId === 18
+          ? glowTexIndigo
+          : isWarm
+            ? glowTexWarm
+            : glowTexCyan;
+
+      // Ground light spill right outside each building's real front entrance door
+      const front = getBuildingFrontStand(spec, 0.34);
+      addNightPool(front.x, front.z, 1.18, tex, 0.44, 0.033);
+
+      // Subtle architectural fascia / signboard front glow halo
+      const signY = Math.min(spec.h * 0.72, 1.38);
+      const signX = spec.x + (front.x - spec.x) * 0.48;
+      const signZ = spec.z + (front.z - spec.z) * 0.48;
+      addNightHalo(signX, signY, signZ, 0.82, tex, 0.55);
+    }
+
+    // Iconic landmark night beacons & plaza lighting
+    const b05 = BUILDINGS_3D.find((b) => b.chapterId === 5);
+    if (b05) {
+      addNightHalo(b05.x, 3.28, b05.z, 1.35, glowTexWarm, 0.98);
+      const beaconLight = new THREE.PointLight(0xffcb66, 3.2, 8.5, 1.7);
+      beaconLight.position.set(b05.x, 3.32, b05.z);
+      nightLightsGroup.add(beaconLight);
+    }
+    const b16 = BUILDINGS_3D.find((b) => b.chapterId === 16);
+    if (b16) {
+      addNightHalo(b16.x, 3.54, b16.z, 0.65, glowTexCoral, 0.95);
+      addNightHalo(b16.x, 2.38, b16.z, 1.15, glowTexCyan, 0.72);
+    }
+    const b18 = BUILDINGS_3D.find((b) => b.chapterId === 18);
+    if (b18) {
+      addNightHalo(b18.x, 1.16, b18.z, 1.25, glowTexIndigo, 0.8);
+    }
+    const b19 = BUILDINGS_3D.find((b) => b.chapterId === 19);
+    if (b19) {
+      addNightHalo(b19.x, 4.18, b19.z, 1.45, glowTexWarm, 0.88);
+      const hqLight = new THREE.PointLight(0xffd27a, 3.0, 9.5, 1.6);
+      hqLight.position.set(b19.x, 4.25, b19.z);
+      nightLightsGroup.add(hqLight);
+    }
+    // Fountain & Compass plaza ambient night pools
+    addNightPool(-9.2, -1.35, 2.2, glowTexCyan, 0.5, 0.04);
+    addNightPool(8.08, 2.15, 2.0, glowTexWarm, 0.42, 0.04);
+
+    // 5 strategic district architectural uplights so Chinese signboards & shopfronts glow warmly at night
+    const districtLights: [number, number, number, number, number, number][] = [
+      [-9.2, 2.6, 6.2, 0xffd082, 2.4, 10.5],  // SW commercial row (01-04)
+      [-9.2, 3.0, -2.8, 0x9ce2ff, 2.0, 10.5], // West Fountain Park (08/09/13/17)
+      [8.5, 2.6, 6.2, 0xffd488, 2.3, 10.5],   // SE Transit & Bike Hub (06/07/12/14)
+      [9.4, 2.8, 0.8, 0xa8d8ff, 2.1, 10.0],   // East Compass Civic & Metro (10/11/18)
+      [9.4, 3.4, -5.8, 0x9be6ff, 2.4, 10.5],  // NE Tech Skyline (15/16/19)
+    ];
+    for (const [lx, ly, lz, col, inten, dist] of districtLights) {
+      const pl = new THREE.PointLight(col, inten, dist, 1.7);
+      pl.position.set(lx, ly, lz);
+      nightLightsGroup.add(pl);
+    }
+
     void loadBlenderCityTemplate().then((template) => {
       if (disposed || !template) return;
       const cityModel = template.clone(true);
+      const clonedMatMap = new Map<string, THREE.Material>();
 
-      // Walk the GLB hierarchy, enable shadows and tag Building_01..19 meshes for direct raycast picking!
+      // Walk the GLB hierarchy, enable shadows, clone materials for live Day/Night switching, and tag Building_01..19!
       cityModel.traverse((obj) => {
         if ((obj as THREE.Mesh).isMesh) {
           const mesh = obj as THREE.Mesh;
           mesh.castShadow = true;
           mesh.receiveShadow = true;
 
-          // Check node name or parent name for Building_XX
+          // Identify owner node (Building_XX, RiverLamp_XX, Fountain, Compass)
+          let ownerKind: 'lamp' | 'building' | 'fountain' | 'compass' | 'other' = 'other';
+          let buildingId = 0;
           let cur: THREE.Object3D | null = mesh;
           while (cur) {
-            const m = cur.name.match(/^Building_(\d{2})/);
-            if (m) {
-              const chId = parseInt(m[1], 10);
-              mesh.userData = { chapterId: chId };
+            const bm = cur.name.match(/^Building_(\d{2})/);
+            if (bm) {
+              buildingId = parseInt(bm[1], 10);
+              ownerKind = 'building';
+              mesh.userData = { chapterId: buildingId };
               clickableMeshes.push(mesh);
               break;
             }
+            if (/^RiverLamp_\d{2}/.test(cur.name)) {
+              ownerKind = 'lamp';
+              break;
+            }
+            if (cur.name === 'Fountain') {
+              ownerKind = 'fountain';
+              break;
+            }
+            if (cur.name === 'Compass') {
+              ownerKind = 'compass';
+              break;
+            }
             cur = cur.parent;
+          }
+
+          // Clone material(s) per owner & template material so lamps, fountain, and each building toggle independently
+          const processMat = (raw: THREE.Material): THREE.Material => {
+            const matKey = `${ownerKind}:${buildingId}:${raw.uuid}`;
+            const existing = clonedMatMap.get(matKey);
+            if (existing) return existing;
+            const cloned = raw.clone();
+            clonedMatMap.set(matKey, cloned);
+            if ((cloned as THREE.MeshStandardMaterial).isMeshStandardMaterial) {
+              const std = cloned as THREE.MeshStandardMaterial;
+              const hasEmissive =
+                std.emissive &&
+                (std.emissive.r > 0.005 || std.emissive.g > 0.005 || std.emissive.b > 0.005);
+              if (hasEmissive) {
+                const isLampBulb =
+                  ownerKind === 'lamp' && std.name.startsWith('City.ffe2a2');
+                const isLampAccent =
+                  ownerKind === 'lamp' && !isLampBulb;
+                nightEmissives.push({
+                  mat: std,
+                  baseIntensity: std.emissiveIntensity || 1.0,
+                  kind: isLampBulb
+                    ? 'lamp'
+                    : isLampAccent
+                      ? 'lampAccent'
+                      : ownerKind === 'fountain'
+                        ? 'fountain'
+                        : ownerKind === 'compass'
+                          ? 'compass'
+                          : 'building',
+                });
+              } else if (
+                ownerKind === 'building' &&
+                std.transparent &&
+                std.opacity < 0.72
+              ) {
+                nightGlasses.push({
+                  mat: std,
+                  warm: WARM_BUILDINGS.has(buildingId),
+                });
+              }
+            }
+            return cloned;
+          };
+
+          if (Array.isArray(mesh.material)) {
+            mesh.material = mesh.material.map(processMat);
+          } else if (mesh.material) {
+            mesh.material = processMat(mesh.material);
           }
         }
       });
 
       cityHolder.add(cityModel);
+      applyThemeRef.current?.(themeRef.current);
       setCityLoaded(true);
     });
 
@@ -700,6 +985,7 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
       root: THREE.Group;
       phase: number;
       underglowMat: THREE.MeshBasicMaterial;
+      headlights: THREE.Group;
     }[] = [];
     const trafficGroup = new THREE.Group();
     scene.add(trafficGroup);
@@ -802,13 +1088,44 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
         underglow.position.y = 0.008;
         podRoot.add(underglow);
 
+        // Nighttime shuttle headlights + taillight bar
+        const headlights = new THREE.Group();
+        const beamMat = new THREE.MeshBasicMaterial({
+          map: glowTexWarm,
+          transparent: true,
+          opacity: 0.52,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+        });
+        nightPoolMats.push(beamMat);
+        const beam = new THREE.Mesh(new THREE.PlaneGeometry(0.56, 1.05), beamMat);
+        beam.rotation.x = -Math.PI / 2;
+        beam.position.set(0, 0.022, 0.82);
+        headlights.add(beam);
+        for (const sx of [-0.11, 0.11]) {
+          const orb = new THREE.Mesh(
+            new THREE.SphereGeometry(0.024, 8, 8),
+            new THREE.MeshBasicMaterial({ color: 0xfff4c2 })
+          );
+          orb.position.set(sx, 0.17, 0.48);
+          headlights.add(orb);
+        }
+        const tailBar = new THREE.Mesh(
+          new THREE.BoxGeometry(0.24, 0.026, 0.018),
+          new THREE.MeshBasicMaterial({ color: 0xff3b30 })
+        );
+        tailBar.position.set(0, 0.18, -0.48);
+        headlights.add(tailBar);
+        headlights.visible = themeRef.current === 'night';
+        podRoot.add(headlights);
+
         const initPos = trafficCurve.getPointAt(phase);
         const initAhead = trafficCurve.getPointAt((phase + 0.004) % 1);
         podRoot.position.copy(initPos);
         podRoot.lookAt(initAhead);
 
         trafficGroup.add(podRoot);
-        trafficPods.push({ root: podRoot, phase, underglowMat });
+        trafficPods.push({ root: podRoot, phase, underglowMat, headlights });
       }
     });
 
@@ -1014,29 +1331,56 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
     rebuildOverlaysRef.current = rebuildOverlays;
     rebuildOverlays();
 
-    // Apply Day / Night lighting smoothly (crisp sunlit Silicon Valley maquette in Day, warm lit city in Night)
+    // Apply Day / Night lighting smoothly (sunlit maquette in Day; lit streetlamps, glowing building lamps/signs/windows in Night!)
     const applyTheme = (mode: WorldThemeMode) => {
       updateSkyDome(skyDome, mode);
       const isNight = mode === 'night';
       scene.fog = new THREE.FogExp2(
         isNight ? 0x0b152a : 0xd8e5f0,
-        isNight ? 0.014 : 0.0072
+        isNight ? 0.011 : 0.0072
       );
-      hemiLight.intensity = isNight ? 0.36 : 0.94;
-      hemiLight.color.setHex(isNight ? 0x4568b5 : 0xf6fbff);
-      sunLight.intensity = isNight ? 0.38 : 1.88;
-      sunLight.color.setHex(isNight ? 0x7cb0ff : 0xfff7ec);
-      rimLight.intensity = isNight ? 0.85 : 0.55;
-      scene.environmentIntensity = isNight ? 0.24 : 0.58;
+      hemiLight.intensity = isNight ? 0.48 : 0.94;
+      hemiLight.color.setHex(isNight ? 0x4b70be : 0xf6fbff);
+      sunLight.intensity = isNight ? 0.46 : 1.88;
+      sunLight.color.setHex(isNight ? 0x86b8ff : 0xfff7ec);
+      rimLight.intensity = isNight ? 0.78 : 0.55;
+      scene.environmentIntensity = isNight ? 0.28 : 0.58;
       (seaPlane.material as THREE.MeshStandardMaterial).color.setHex(
         isNight ? 0x091326 : 0xcbdbe9
       );
       for (const cl of clouds) {
         cl.mesh.visible = !isNight;
       }
+      nightLightsGroup.visible = isNight;
+      riverBoat.nightGlow.visible = isNight;
       for (const tp of trafficPods) {
         tp.underglowMat.color.setHex(isNight ? 0xffe082 : 0x1a202c);
-        tp.underglowMat.opacity = isNight ? 0.30 : 0.22;
+        tp.underglowMat.opacity = isNight ? 0.34 : 0.22;
+        tp.headlights.visible = isNight;
+      }
+
+      // Toggle all GLB streetlamp bulbs, building lamps, LED screens, beacons & illuminated windows!
+      for (const rec of nightEmissives) {
+        if (rec.kind === 'lamp') {
+          rec.mat.emissiveIntensity = isNight ? 4.8 : 0.06;
+        } else if (rec.kind === 'lampAccent') {
+          rec.mat.emissiveIntensity = isNight ? 2.4 : 0.12;
+        } else if (rec.kind === 'fountain' || rec.kind === 'compass') {
+          rec.mat.emissiveIntensity = isNight ? 2.8 : Math.min(0.4, rec.baseIntensity * 0.3);
+        } else {
+          rec.mat.emissiveIntensity = isNight
+            ? Math.max(2.6, rec.baseIntensity * 2.4)
+            : Math.min(1.1, rec.baseIntensity * 0.48);
+        }
+      }
+      for (const g of nightGlasses) {
+        if (isNight) {
+          g.mat.emissive.setHex(g.warm ? 0xffcb70 : 0x9be7ff);
+          g.mat.emissiveIntensity = g.warm ? 0.78 : 0.62;
+        } else {
+          g.mat.emissive.setHex(0x000000);
+          g.mat.emissiveIntensity = 0;
+        }
       }
     };
     applyThemeRef.current = applyTheme;
@@ -1481,6 +1825,14 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
       riverLampTexCache.clear();
       stemGeo.dispose();
       dotGeo.dispose();
+      nightPoolGeo.dispose();
+      glowTexWarm.dispose();
+      glowTexCyan.dispose();
+      glowTexIndigo.dispose();
+      glowTexCoral.dispose();
+      for (const m of nightPoolMats) {
+        m.dispose();
+      }
       controls.dispose();
       pmrem.dispose();
       renderer.dispose();

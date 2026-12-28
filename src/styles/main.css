@@ -33,19 +33,29 @@
   color-scheme: light;
 }
 
+.game-viewport {
+  color: var(--ink);
+}
+
 .game-viewport--night {
-  --ink: #eef5fc;
-  --ink-muted: #9eb4cc;
-  --line: rgb(255 255 255 / 0.14);
-  --line-strong: rgb(255 255 255 / 0.26);
-  --glass-bg: rgb(14 25 44 / 0.78);
-  --glass-solid: #111e35;
-  --glass-soft: rgb(22 38 64 / 0.82);
-  --emerald-soft: rgb(12 140 108 / 0.22);
+  --ink: #f8fbff;
+  --ink-muted: #c4d6e8;
+  --line: rgb(255 255 255 / 0.16);
+  --line-strong: rgb(255 255 255 / 0.3);
+  --glass-bg: rgb(12 22 40 / 0.82);
+  --glass-solid: #0f1b32;
+  --glass-soft: rgb(22 38 64 / 0.86);
+  --emerald-soft: rgb(12 140 108 / 0.24);
   --emerald-dark: #6ee7b7;
-  --persimmon-soft: rgb(232 93 42 / 0.2);
-  --persimmon-dark: #ffb375;
-  --hud-shadow: 0 18px 44px rgb(0 0 0 / 0.45);
+  --persimmon: #ff7a45;
+  --persimmon-soft: rgb(232 93 42 / 0.22);
+  --persimmon-dark: #ffb87a;
+  --cobalt: #6cb4ff;
+  --danger: #ff7b7b;
+  --danger-soft: rgb(239 68 68 / 0.22);
+  --hud-shadow: 0 18px 44px rgb(0 0 0 / 0.5);
+  color: var(--ink);
+  color-scheme: dark;
 }
 
 *,
