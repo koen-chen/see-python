@@ -10,6 +10,7 @@ from mathutils import Vector
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import build_city_diorama as c
 import buildings
+from buildings.river_lamp import build_river_lamp
 
 BUILDERS = {i: getattr(buildings, f"build_building_{i:02d}") for i in range(1, 20)}
 
@@ -171,12 +172,23 @@ def rect(x,y,w,d):
     return shape([(x+i*w/2,y+j*d/2) for i in (-1,1) for j in (-1,1)])
 
 
-def measured():
+def road_footprint(name, full, vertices):
+    # Only the modern lamps are allowed to overhang the pavement.
+    if name and name.startswith('RoadLamp_'):
+        return shape(v for v in vertices if v[2] < .55)
+    return full
+
+
+def measured(road_shapes=None):
     bpy.context.view_layer.update()
     graph=bpy.context.evaluated_depsgraph_get()
     for obj,key in c.fixtures:
         mesh=obj.evaluated_get(graph)
-        yield obj.name,key,shape(mesh.matrix_world @ v.co for v in mesh.data.vertices)
+        points = [mesh.matrix_world @ v.co for v in mesh.data.vertices]
+        full = shape(points)
+        if road_shapes is not None:
+            road_shapes[obj.name] = road_footprint(obj.name, full, points)
+        yield obj.name,key,full
 
 
 def plots():
@@ -261,14 +273,21 @@ def gardens():
             c.tree(size,species)
         elif kind==c.cafe_set:
             c.cafe_set(0,0,[c.TERRACOTTA,c.GOLD,'25998b','467be0'][len(occupied)%4])
+        elif kind==build_river_lamp:
+            build_river_lamp(c)
         else:
             kind(0,0)
-        poly=shape((x+a*cos(angle)-b*sin(angle),y+a*sin(angle)+b*cos(angle))
-                   for a,b,_ in geo.vertices)
+        lamp = kind in (c.lamp, build_river_lamp)
+        points = [(x+a*cos(angle)-b*sin(angle), y+a*sin(angle)+b*cos(angle), z+h)
+                  for a,b,h in geo.vertices]
+        poly = shape(points)
+        pole = road_footprint(name, poly, points)
+        road_margin = .03 if kind==c.lamp else .12
         if (any(abs(a)>rim(b)-.09 or abs(b)>Y-.09 for a,b in poly[4])
             or any(c.box_gap(poly,p)<.12 and c.separation(poly,p)<.12
-                   for p in occupied+reserved+c.roads+c.banks+
-                   ([] if kind==c.lamp else deck_area))):
+                   for p in occupied+reserved+c.banks+([] if lamp else deck_area))
+            or any(c.box_gap(pole,p)<road_margin and c.separation(pole,p)<road_margin
+                   for p in c.roads)):
             geo.__init__()
             return False
         if kind==c.cafe_set:
@@ -278,16 +297,16 @@ def gardens():
         occupied.append(poly)
         obj=geo.finish(name or kind.__name__.title(),(x,y,z),0)
         obj.rotation_euler.z=angle
-        c.fixtures.append((obj,kind.__name__))
+        c.fixtures.append((obj,'lamp' if lamp else kind.__name__))
         return True
     for i,y in enumerate((-7.45,-1.6,.55,6.45,8.45)):
         for j,s in enumerate((-1,1)):
-            assert plant(c.lamp,river(y)+s*2.14,y,pi if s>0 else 0,
+            assert plant(build_river_lamp,river(y)+s*2.14,y,pi if s>0 else 0,
                          name=f'RiverLamp_{2*i+j+1:02}',z=0),(s,y)
     # Outer East & West boulevard streetlamps (4 on West road, 4 on East road, arm facing inward over road)
     for i,y in enumerate((-5.6,-1.6,2.4,6.2)):
         for side_code,s in (('W',-1),('E',1)):
-            assert plant(c.lamp,s*16.21,y,pi if s>0 else 0,
+            assert plant(c.lamp,s*15.84,y,pi if s>0 else 0,
                          name=f'RoadLamp_{side_code}{i+1:02}',z=0),(side_code,y)
     def seat(x,y,tx,ty):
         # Backrest lies on local +Y. Rotate local -Y onto the sightline.
@@ -349,15 +368,19 @@ def gardens():
 
 
 def audit():
-    items=list(measured())
+    road_shapes = {}
+    items=list(measured(road_shapes))
     best={}
     def check(label,value,name,minimum=0):
         best[label]=min(best.get(label,(float('inf'),'')),(value,name))
         if value<=0 or value<minimum:
             raise AssertionError((label,value,name))
     assert sorted(k for _,k,_ in items if isinstance(k,int))==list(range(1,20))
-    assert sum(name.startswith('RiverLamp_') for name,_,_ in items)==10
-    assert sum(k=='lamp' for _,k,_ in items)==18
+    lamps = [name for name,k,_ in items if k=='lamp']
+    expected = [f'RiverLamp_{i:02}' for i in range(1,11)]
+    expected += [f'RoadLamp_{side}{i:02}' for side in 'WE' for i in range(1,5)]
+    assert sorted(lamps) == sorted(expected)
+    print(f'PASS: {len(lamps)} lamps (10 river, 8 road)')
     paths=dict(walks)
     for obj,key in c.fixtures:
         if isinstance(key,int):
@@ -373,10 +396,10 @@ def audit():
         if key=='lamp':
             check('lamp-boardwalk',c.nearest(p,deck_area),name)
         building=isinstance(key,int)
-        check('building-sidewalk' if building else 'fixture-sidewalk',c.nearest(p,c.roads),name,.4 if building else 0)
+        check('building-sidewalk' if building else 'fixture-sidewalk',c.nearest(road_shapes[name],c.roads),name,.4 if building else 0)
         check('building-bank' if building else 'fixture-bank',c.nearest(p,c.banks),name)
         if not building:
-            check('fixture-asphalt',c.nearest(p,c.asphalt),name)
+            check('fixture-asphalt',c.nearest(road_shapes[name],c.asphalt),name)
         if building:
             check('building-boardwalk',c.nearest(p,deck_area),name,.4)
         for other,k,q in items[:i]:

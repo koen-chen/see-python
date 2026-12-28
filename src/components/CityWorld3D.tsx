@@ -819,8 +819,8 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
     // 1) All 10 Riverfront Streetlamps (RiverLamp_01..10): bulb halo + golden boardwalk ground spill + paired PointLights
     for (const rl of RIVER_LAMPS) {
       const isWest = rl.num % 2 === 1;
-      const headX = rl.x + (isWest ? 0.214 : -0.214);
-      addNightHalo(headX, 1.09, rl.z, 0.72, glowTexWarm, 0.95);
+      const headX = rl.x + (isWest ? 0.205 : -0.205);
+      addNightHalo(headX, 1.05, rl.z, 0.72, glowTexWarm, 0.95);
       addNightPool(headX, rl.z, 1.35, glowTexWarm, 0.56, 0.036);
       if (isWest) {
         const pairLight = new THREE.PointLight(0xffcf78, 2.35, 7.2, 1.7);
