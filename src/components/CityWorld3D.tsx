@@ -72,7 +72,7 @@ const STAGE_CAMERA_TARGETS: Record<
   number,
   { pos: [number, number, number]; target: [number, number, number] }
 > = {
-  0: { pos: [-9.5, 29.0, 32.5], target: [0.0, 0.3, 0.2] },
+  0: { pos: [0.0, 34.0, 29.0], target: [0.0, 0.2, 0.4] },
   1: { pos: [-13.5, 11.8, 17.5], target: [-9.2, 0.5, 5.8] },
   2: { pos: [-8.5, 16.5, 18.5], target: [-3.2, 0.8, 1.0] },
   3: { pos: [2.8, 15.5, 16.5], target: [8.8, 0.8, 2.5] },
@@ -521,7 +521,7 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
     const height = el.clientHeight || window.innerHeight;
     // Narrow 30-deg architectural-maquette FOV for crisp isometric Silicon Valley diorama clarity
     const camera = new THREE.PerspectiveCamera(30, width / height, 0.1, 220);
-    camera.position.set(-9.5, 29.0, 32.5);
+    camera.position.set(0.0, 34.0, 29.0);
 
     const renderer = new THREE.WebGLRenderer({
       antialias: true,
@@ -538,15 +538,18 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
     const skyDome = createSkyDome(themeRef.current);
     scene.add(skyDome);
 
-    // OrbitControls
+    // OrbitControls — supports smooth horizontal ground panning (Right-drag / Shift+drag / Space+drag) & top-down overview
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
     controls.dampingFactor = 0.065;
+    controls.enablePan = true;
+    controls.screenSpacePanning = false;
+    controls.panSpeed = 1.2;
     controls.maxPolarAngle = Math.PI / 2.22;
-    controls.minPolarAngle = 0.25;
-    controls.minDistance = 8.0;
-    controls.maxDistance = 62;
-    controls.target.set(0.0, 0.3, 0.2);
+    controls.minPolarAngle = 0.08;
+    controls.minDistance = 7.5;
+    controls.maxDistance = 68;
+    controls.target.set(0.0, 0.2, 0.4);
 
     const stopFly = () => {
       cameraGoalRef.current = null;
@@ -701,9 +704,47 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
     const trafficGroup = new THREE.Group();
     scene.add(trafficGroup);
 
-    // 1. Autonomous River Sightseeing Boat cruising calmly along the winding S-curve river
+    // 1. Autonomous River Sightseeing Boat cruising a smooth closed U-turn loop inside the S-curve river
     const riverBoat = createRiverBoatMesh();
     scene.add(riverBoat.group);
+    const riverBoatPts: THREE.Vector3[] = [];
+    {
+      const zMin = -7.6;
+      const zMax = 6.2; // stays cleanly north of the southern bridge (edge z ≈ +8.51)
+      const laneOffset = 0.40; // river half-width is 1.02m -> generous margin on both banks
+      const straightSteps = 44;
+      const turnSteps = 18;
+      const yWater = -0.095;
+
+      // Southbound along west channel (lat = -laneOffset)
+      for (let i = 0; i < straightSteps; i++) {
+        const z = zMin + ((zMax - zMin) * i) / straightSteps;
+        riverBoatPts.push(new THREE.Vector3(riverCenterXThree(z) - laneOffset, yWater, z));
+      }
+      // Smooth south semicircular U-turn (west -> south apex -> east)
+      for (let i = 0; i < turnSteps; i++) {
+        const a = Math.PI - (Math.PI * i) / turnSteps; // PI -> 0
+        const lat = Math.cos(a) * laneOffset;
+        const z = zMax + Math.sin(a) * laneOffset;
+        riverBoatPts.push(new THREE.Vector3(riverCenterXThree(z) + lat, yWater, z));
+      }
+      // Northbound along east channel (lat = +laneOffset)
+      for (let i = 0; i < straightSteps; i++) {
+        const z = zMax - ((zMax - zMin) * i) / straightSteps;
+        riverBoatPts.push(new THREE.Vector3(riverCenterXThree(z) + laneOffset, yWater, z));
+      }
+      // Smooth north semicircular U-turn (east -> north apex -> west)
+      for (let i = 0; i < turnSteps; i++) {
+        const a = (Math.PI * i) / turnSteps; // 0 -> PI
+        const lat = Math.cos(a) * laneOffset;
+        const z = zMin - Math.sin(a) * laneOffset;
+        riverBoatPts.push(new THREE.Vector3(riverCenterXThree(z) + lat, yWater, z));
+      }
+    }
+    const riverBoatCurve = new THREE.CatmullRomCurve3(riverBoatPts, true, 'centripetal');
+    const riverBoatSpeedU = 0.95 / riverBoatCurve.getLength(); // serene ~0.95 m/s cruising speed
+    const boatPos = new THREE.Vector3();
+    const boatAhead = new THREE.Vector3();
 
     // 2. Two Low-Altitude Mini Delivery Drones patrolling above Delivery Hub (04) & East Plaza
     const drones = [
@@ -1062,6 +1103,12 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
         return;
       }
       const k = e.key.toLowerCase();
+      if (e.code === 'Space' || e.key === ' ') {
+        e.preventDefault();
+        controls.mouseButtons.LEFT = THREE.MOUSE.PAN;
+        renderer.domElement.style.cursor = 'move';
+        return;
+      }
       if (['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(k)) {
         pressedKeys.add(k);
         robotPathRef.current = [];
@@ -1071,6 +1118,11 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
       }
     };
     const onKeyUp = (e: KeyboardEvent) => {
+      if (e.code === 'Space' || e.key === ' ') {
+        controls.mouseButtons.LEFT = THREE.MOUSE.ROTATE;
+        renderer.domElement.style.cursor = 'grab';
+        return;
+      }
       pressedKeys.delete(e.key.toLowerCase());
     };
     window.addEventListener('keydown', onKeyDown);
@@ -1348,18 +1400,13 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
         tp.root.lookAt(podAhead);
       }
 
-      // Cruise river sightseeing boat smoothly north-south along the winding turquoise river (north of southern bridge at z=+9)
-      const boatPhase = t * 0.11;
-      const boatZ = -0.8 + 7.8 * Math.sin(boatPhase);
-      const boatX = riverCenterXThree(boatZ);
-      const nextBoatZ = -0.8 + 7.8 * Math.sin(boatPhase + 0.04);
-      const nextBoatX = riverCenterXThree(nextBoatZ);
-      riverBoat.group.position.set(
-        boatX,
-        -0.095 + Math.sin(t * 2.4) * 0.008,
-        boatZ
-      );
-      riverBoat.group.lookAt(nextBoatX, -0.095, nextBoatZ);
+      // Cruise river sightseeing boat along smooth closed U-turn loop inside the turquoise river
+      const boatU = (t * riverBoatSpeedU) % 1;
+      riverBoatCurve.getPointAt(boatU, boatPos);
+      riverBoatCurve.getPointAt((boatU + 0.008) % 1, boatAhead);
+      const bobY = Math.sin(t * 2.4) * 0.008;
+      riverBoat.group.position.set(boatPos.x, boatPos.y + bobY, boatPos.z);
+      riverBoat.group.lookAt(boatAhead.x, boatPos.y + bobY, boatAhead.z);
       const wakeScale = 0.85 + ((t * 0.9) % 1) * 0.6;
       riverBoat.wake.scale.set(wakeScale, wakeScale, 1);
 
@@ -1396,6 +1443,20 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
       }
 
       controls.update();
+      // Keep pan target cleanly bounded over the 33m x 21.6m island without skewing camera angle
+      const clampedX = THREE.MathUtils.clamp(controls.target.x, -16, 16);
+      const clampedZ = THREE.MathUtils.clamp(controls.target.z, -11, 11);
+      const clampedY = THREE.MathUtils.clamp(controls.target.y, 0, 3.5);
+      if (
+        clampedX !== controls.target.x ||
+        clampedZ !== controls.target.z ||
+        clampedY !== controls.target.y
+      ) {
+        camera.position.x += clampedX - controls.target.x;
+        camera.position.z += clampedZ - controls.target.z;
+        camera.position.y += clampedY - controls.target.y;
+        controls.target.set(clampedX, clampedY, clampedZ);
+      }
       renderer.render(scene, camera);
     };
     animate();

@@ -191,14 +191,14 @@ export const CityMapHome: React.FC<CityMapHomeProps> = ({
               setStageFilter(null);
               setResetSignal((n) => n + 1);
             }}
-            title="复位全景视角"
+            title="居中俯瞰整个城市"
           >
-            <RotateCcw size={14} aria-hidden="true" />
+            <RotateCcw size={14} aria-hidden="true" /> 居中俯瞰
           </button>
         </div>
 
         <div className="hud-controls-tip">
-          <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 悬浮漫游 · 点击地面滑行过去 · 点击建筑选中 · 拖拽旋转 360°
+          左键拖拽旋转 · 右键 / 按住<kbd>空格</kbd>拖拽左右平移 · <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 悬浮漫游 · 点击建筑选中
         </div>
       </div>
     </div>
