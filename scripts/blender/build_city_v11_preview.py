@@ -29,7 +29,7 @@ SITES = {
     16:(5.74,5.75,-90,4.05), 19:(9.2,6.12,0,3.7), 15:(12.8,5.7,0,3.7),
     18:(5.52,-.65,0,-3.55), "Compass":(8.08,-2.15,180,2.3),
     10:(10.32,-.35,0,-3.55), 11:(13.19,-.95,-90,12.02),
-    6:(5.5,-6.23,0,-8.3), 7:(8.08,-6.35,180,-4.55),
+    6:(5.5,-6.23,0,-8.3), 7:(8.08,-7.62,0,-8.3),
     14:(10.42,-6.2,90,11.42), 12:(13.2,-6.2,-90,12.02),
 }
 walks = []
@@ -537,7 +537,7 @@ def audit():
         if key=='lamp':
             check('lamp-boardwalk',c.nearest(p,deck_area),name)
         building=isinstance(key,int)
-        check('building-sidewalk' if building else 'fixture-sidewalk',c.nearest(road_shapes[name],c.roads),name,.4 if building else 0)
+        check('building-sidewalk' if building else 'fixture-sidewalk',c.nearest(road_shapes[name],c.roads),name,(.2 if key==7 else .4) if building else 0)
         check('building-bank' if building else 'fixture-bank',c.nearest(p,c.banks),name)
         if not building:
             check('fixture-asphalt',c.nearest(road_shapes[name],c.asphalt),name)

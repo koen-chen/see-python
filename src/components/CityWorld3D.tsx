@@ -51,7 +51,7 @@ const BUILDINGS_3D: BuildingSpec3D[] = cityBuildings as BuildingSpec3D[];
 // Front-door facing offsets matching each building's V13 yaw orientation (0=South +Z, 90=East +X, -90=West -X, 180=North -Z)
 const EAST_FACING = new Set([3, 8, 14]);
 const WEST_FACING = new Set([11, 12, 13, 16]);
-const NORTH_FACING = new Set([7]);
+const NORTH_FACING = new Set<number>();
 
 function getBuildingFrontStand(spec: BuildingSpec3D, pad = 0.85): { x: number; z: number } {
   let tx = spec.x;
