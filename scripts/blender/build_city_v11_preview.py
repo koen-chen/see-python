@@ -44,27 +44,25 @@ def river(y):
 
 
 BRIDGE_X = river(SOUTH)
-BRIDGE_HALF = 2.65
-BRIDGE_ARCH = 0.22
+BRIDGE_HALF = 4.95
+BRIDGE_ARCH = 0.66
+BRIDGE_RAMP = 1.90
+ARCH_OPEN = 2.12
 
 
 def bridge_rise(x, y=SOUTH):
-    if abs(y - SOUTH) > EDGE + 0.15:
-        return 0.0
+    """Smooth 9.9m sweeping arch over river + both boardwalks, ramping cleanly into inner T-junctions."""
     u = abs(x - BRIDGE_X) / BRIDGE_HALF
     if u >= 1.0:
         return 0.0
-    return BRIDGE_ARCH * 0.5 * (1.0 + cos(pi * u))
-
-
-def boardwalk_top_z(x, y):
-    """Smoothly ramp the riverside boardwalk up to meet the arched bridge sidewalk."""
-    dy = abs(y - SOUTH) - EDGE
-    if 0.0 <= dy < 0.72:
-        t = 1.0 - dy / 0.72
-        w = t * t * (3.0 - 2.0 * t)
-        return 0.046 + w * (0.053 + bridge_rise(x, SOUTH) - 0.046)
-    return 0.046
+    base = BRIDGE_ARCH * 0.5 * (1.0 + cos(pi * u))
+    dy = abs(y - SOUTH)
+    if dy <= EDGE:
+        return base
+    if dy >= EDGE + BRIDGE_RAMP:
+        return 0.0
+    t = 1.0 - (dy - EDGE) / BRIDGE_RAMP
+    return base * t * t * (3.0 - 2.0 * t)
 
 
 def rim(y):
@@ -93,17 +91,14 @@ def island():
             quad(pts if s>0 else pts[::-1],0,c.GRASS)
             geo.add([(x,a,-.30),(w,b,-.30),(w,b,0),(x,a,0)],
                     [(0,3,2,1) if s>0 else (0,1,2,3)],c.STONE)
-            if abs((a+b)/2-SOUTH)<EDGE:
-                continue
-            # Heading follows the channel. Thin recessed seams separate boards.
+            # Heading follows the channel. Timber promenades run continuously straight underneath the arched bridge!
             for lo,hi in [(BANK,BANK+.085),(BANK+.085,DECK),(DECK,DECK+.048)]:
                 timber = hi==DECK
                 p=band(*sorted((s*lo,s*hi)))
                 deck_area.append(shape(p))
                 if timber:
                     p=[(xx,yy+(.003 if yy==a else -.003)) for xx,yy in p]
-                c.loft([[(xx,yy,0.0) for xx,yy in p],
-                        [(xx,yy,boardwalk_top_z(xx,yy)) for xx,yy in p]],
+                c.loft([[(xx,yy,z) for xx,yy in p] for z in (0,.046)],
                        c.rng.choice(('c68e61','d7a778','d09b70','deb388')) if timber else c.WALK)
     for a,b in zip(outline,outline[1:]+outline[:1]):
         geo.add([(*a,-.29),(*b,-.29),(*b,0),(*a,0)],[(0,1,2,3)],c.STONE)
@@ -150,33 +145,45 @@ def streets(include_static_pods=True):
             c.asphalt.append(shape(lane))
             c.roads.append(shape(ribbon(-EDGE,EDGE)))
             assert len(c.roads[-1][4])==4
+            def sloped_strip(quad_pts, z_top, color):
+                q0, q1, q2, q3 = quad_pts
+                if (q1.x - q0.x) * (q3.y - q0.y) - (q1.y - q0.y) * (q3.x - q0.x) < 0:
+                    q0, q1, q2, q3 = q3, q2, q1, q0
+                qs = (q0, q1, q2, q3)
+                rs = [bridge_rise(p.x, p.y) for p in qs]
+                # Thin open bridge slab over river + both boardwalks; solid ground embankment outside ARCH_OPEN
+                is_open = (
+                    abs((q0.x + q1.x + q2.x + q3.x) * 0.25 - BRIDGE_X) <= ARCH_OPEN
+                    and abs((q0.y + q1.y + q2.y + q3.y) * 0.25 - SOUTH) <= EDGE + 0.05
+                )
+                bots = [(r - 0.052) if is_open else -0.02 for r in rs]
+                c.loft([
+                    [(p.x, p.y, zb) for p, zb in zip(qs, bots)],
+                    [(p.x, p.y, z_top + r) for p, r in zip(qs, rs)],
+                ], color)
             if k or abs(mid.x-river(SOUTH))>1.65:
                 assert all(c.box_gap(c.roads[-1],p)>0 for p in c.banks)
-            za = bridge_rise(a.x, a.y) if k == 0 else 0.0
-            zb = bridge_rise(b.x, b.y) if k == 0 else 0.0
-            if za > 0.0 or zb > 0.0:
-                p0, p1, p2, p3 = lane
-                c.loft([
-                    [(p0.x, p0.y, -.045 + za), (p1.x, p1.y, -.045 + zb),
-                     (p2.x, p2.y, -.045 + zb), (p3.x, p3.y, -.045 + za)],
-                    [(p0.x, p0.y, .021 + za), (p1.x, p1.y, .021 + zb),
-                     (p2.x, p2.y, .021 + zb), (p3.x, p3.y, .021 + za)],
-                ], c.ROAD)
+            seg_rises = [bridge_rise(p.x, p.y) for p in lane]
+            if any(rv > 0.0 for rv in seg_rises):
+                sloped_strip(lane, .021 - k*.0001, c.ROAD)
             else:
                 c.strip(*lane,.021-k*.0001,-.006,c.ROAD)
             if length>=dash:
                 dash+=.49
                 if min(dist(mid,j) for j in junctions)>.82:
-                    if za > 0.0 or zb > 0.0:
-                        # Follow the bridge arch slope cleanly with zero floating corners
-                        x0, x1 = mid.x - .115, mid.x + .115
-                        z0 = .024 + bridge_rise(x0, SOUTH)
-                        z1 = .024 + bridge_rise(x1, SOUTH)
+                    if any(rv > 0.0 for rv in seg_rises):
+                        tdir = (b - a).normalized()
+                        tnrm = Vector((-tdir.y, tdir.x))
+                        d0 = mid - tdir * .115 - tnrm * .0175
+                        d1 = mid + tdir * .115 - tnrm * .0175
+                        d2 = mid + tdir * .115 + tnrm * .0175
+                        d3 = mid - tdir * .115 + tnrm * .0175
+                        dq = (d0, d1, d2, d3)
+                        if (d1.x - d0.x) * (d3.y - d0.y) - (d1.y - d0.y) * (d3.x - d0.x) < 0:
+                            dq = (d3, d2, d1, d0)
                         c.loft([
-                            [(x0, SOUTH - .0175, z0 - .002), (x1, SOUTH - .0175, z1 - .002),
-                             (x1, SOUTH + .0175, z1 - .002), (x0, SOUTH + .0175, z0 - .002)],
-                            [(x0, SOUTH - .0175, z0 + .002), (x1, SOUTH - .0175, z1 + .002),
-                             (x1, SOUTH + .0175, z1 + .002), (x0, SOUTH + .0175, z0 + .002)],
+                            [(p.x, p.y, .022 + bridge_rise(p.x, p.y)) for p in dq],
+                            [(p.x, p.y, .026 + bridge_rise(p.x, p.y)) for p in dq],
                         ], c.TRIM)
                     else:
                         box(*mid,.024,.23,.035,.004,c.TRIM,atan2(b.y-a.y,b.x-a.x))
@@ -188,73 +195,59 @@ def streets(include_static_pods=True):
                        for x,y in junctions):
                     continue
                 curb = ribbon(s*HALF, s*EDGE)
-                if za > 0.0 or zb > 0.0:
-                    q0, q1, q2, q3 = curb if s > 0 else (curb[3], curb[2], curb[1], curb[0])
-                    za0 = bridge_rise(q0.x, SOUTH)
-                    zb0 = bridge_rise(q1.x, SOUTH)
-                    c.loft([
-                        [(q0.x, q0.y, -.045 + za0), (q1.x, q1.y, -.045 + zb0),
-                         (q2.x, q2.y, -.045 + zb0), (q3.x, q3.y, -.045 + za0)],
-                        [(q0.x, q0.y, .053 + za0), (q1.x, q1.y, .053 + zb0),
-                         (q2.x, q2.y, .053 + zb0), (q3.x, q3.y, .053 + za0)],
-                    ], 'c5cfd6')
+                if any(bridge_rise(p.x, p.y) > 0.0 for p in curb):
+                    sloped_strip(curb, .053 + k*.0002, 'c5cfd6')
                 else:
                     c.strip(*curb,.053+k*.0002,0,'c5cfd6')
             length+=(b-a).length
-    # Cap the two exposed sidewalk corners of each tee.
+    # Cap the two exposed sidewalk corners of each tee (respecting elevated bridge approach T-junctions).
     span=EDGE-HALF
     offset=(EDGE+HALF)/2
     for x,y in junctions:
         for side in (-1,1):
             inward=(1 if abs(x)==IN else -1)*(1 if x>0 else -1)
             dx,dy=(side,1) if y==SOUTH else (inward,side)
-            box(x+dx*offset,y+dy*offset,.027,span+.018,span+.018,.054,'c5cfd6')
+            cx, cy = x + dx * offset, y + dy * offset
+            cr = bridge_rise(cx, cy)
+            h_cap = 0.054 + cr
+            box(cx, cy, h_cap * 0.5, span+.018, span+.018, h_cap, 'c5cfd6')
     for x,y in [(-8.06,SOUTH),(5.5,SOUTH),(-9.2,-3),(9.2,3)]:
         for j in range(-3,4):
             box(x,y+j*.126,.026,.52,.069,.006,c.WHITE)
-    # Riverside boardwalk zebra crossings on both bridge approaches (unobstructed pedestrian pass-through)
-    for side_s in (-1, 1):
-        cx = BRIDGE_X + side_s * 1.38
-        x0, x1 = cx - 0.24, cx + 0.24
-        z0 = 0.025 + bridge_rise(x0, SOUTH)
-        z1 = 0.025 + bridge_rise(x1, SOUTH)
-        for j in range(-3, 4):
-            yy = SOUTH + j * 0.126
-            c.loft([
-                [(x0, yy - 0.032, z0 - 0.002), (x1, yy - 0.032, z1 - 0.002),
-                 (x1, yy + 0.032, z1 - 0.002), (x0, yy + 0.032, z0 - 0.002)],
-                [(x0, yy - 0.032, z0 + 0.002), (x1, yy - 0.032, z1 + 0.002),
-                 (x1, yy + 0.032, z1 + 0.002), (x0, yy + 0.032, z0 + 0.002)],
-            ], c.WHITE)
     geo.finish('Charcoal avenues and concrete sidewalks',bevel=0)
-    # Graceful wide-span gently-arched stone bridge over the river; railings frame only the water so boardwalks flow open
+    # Grand sweeping underpass arch bridge: clear 4.24m arch spans BOTH riverside boardwalks AND the entire river!
     bx = BRIDGE_X
     def arch_soffit(xx):
-        u = abs(xx - bx) / 1.06
+        u = abs(xx - bx) / ARCH_OPEN
         if u >= 1.0:
-            return -0.22
-        return -0.22 + 0.37 * sqrt(max(0.0, 1.0 - u * u))
-    n_arch = 44
-    xs_arch = [bx - BRIDGE_HALF + (2.0 * BRIDGE_HALF * i) / n_arch for i in range(n_arch + 1)]
+            return -0.04
+        # Basket-handle arch stays high (>=0.43m..0.52m) over BOTH riverside timber boardwalks and arches to 0.59m over water
+        return -0.04 + 0.63 * ((max(0.0, 1.0 - u ** 4)) ** 0.45)
+    n_arch = 52
+    xs_arch = [bx - ARCH_OPEN + (2.0 * ARCH_OPEN * i) / n_arch for i in range(n_arch + 1)]
     yS, yN = SOUTH - EDGE, SOUTH + EDGE
     for x0, x1 in zip(xs_arch, xs_arch[1:]):
-        # Tuck top cleanly underneath the +0.021 asphalt while overlapping the -0.045 deck underside
-        zt0, zt1 = -0.004 + bridge_rise(x0, SOUTH), -0.004 + bridge_rise(x1, SOUTH)
-        zb0, zb1 = min(zt0 - 0.042, arch_soffit(x0)), min(zt1 - 0.042, arch_soffit(x1))
+        # Side spandrel faces rise seamlessly to the arched sidewalk cornice (+0.042); underside stays below asphalt
+        zt0, zt1 = 0.040 + bridge_rise(x0, SOUTH), 0.040 + bridge_rise(x1, SOUTH)
+        zb0, zb1 = min(zt0 - 0.052, arch_soffit(x0)), min(zt1 - 0.052, arch_soffit(x1))
         # Seamless pale limestone arch spandrels (South & North outward faces) + arched soffit underside
         geo.add([(x0, yS, zb0), (x1, yS, zb1), (x1, yS, zt1), (x0, yS, zt0)], [(0, 1, 2, 3)], c.STONE)
         geo.add([(x1, yN, zb1), (x0, yN, zb0), (x0, yN, zt0), (x1, yN, zt1)], [(0, 1, 2, 3)], c.STONE)
         geo.add([(x0, yS, zb0), (x0, yN, zb0), (x1, yN, zb1), (x1, yS, zb1)], [(0, 1, 2, 3)], c.STONE)
-        # Sculpted pale-stone arch voussoir rib & deck cornice strictly over the open river span (never blocking boardwalks!)
-        xm = (x0 + x1) * 0.5
-        if abs(xm - bx) <= 1.08:
-            for s in (-1, 1):
-                yf = SOUTH + s * (EDGE + 0.010)
-                c.rod((x0, yf, zb0 + 0.018), (x1, yf, zb1 + 0.018), 0.022, c.WHITE)
-                c.rod((x0, yf, zt0 + 0.046), (x1, yf, zt1 + 0.046), 0.018, c.WHITE)
-    # Arched balustrades & 4 corner bridge piers framing ONLY the river water span (|x - bx| <= 1.04) so boardwalks stay open!
-    rail_span = 1.04
-    n_rail = 16
+        # Sculpted pale-stone arch voussoir rib & upper deck cornice framing the soaring underpass arch
+        for s in (-1, 1):
+            yf = SOUTH + s * (EDGE + 0.012)
+            c.rod((x0, yf, zb0 + 0.018), (x1, yf, zb1 + 0.018), 0.024, c.WHITE)
+            c.rod((x0, yf, zt0 + 0.008), (x1, yf, zt1 + 0.008), 0.020, c.WHITE)
+    # Stone bridge abutments neatly anchored outside both boardwalks (strictly below the +0.021 road asphalt!)
+    for end_s in (-1, 1):
+        ax = bx + end_s * (ARCH_OPEN + 0.14)
+        ar = bridge_rise(ax, SOUTH)
+        h_abut = ar + 0.01
+        box(ax, SOUTH, h_abut * 0.5 - 0.02, 0.30, 2 * EDGE + 0.06, h_abut, c.STONE)
+    # Continuous arched balustrades & 4 brass-capped corner piers framing the full 4.24m underpass span
+    rail_span = ARCH_OPEN + 0.12
+    n_rail = 28
     xs_rail = [bx - rail_span + (2.0 * rail_span * i) / n_rail for i in range(n_rail + 1)]
     for s in (-1, 1):
         y_rail = SOUTH + s * (EDGE - 0.038)
@@ -262,8 +255,8 @@ def streets(include_static_pods=True):
             r0, r1 = bridge_rise(x0, SOUTH), bridge_rise(x1, SOUTH)
             c.rod((x0, y_rail, 0.245 + r0), (x1, y_rail, 0.245 + r1), 0.022, c.WHITE)
             c.rod((x0, y_rail, 0.150 + r0), (x1, y_rail, 0.150 + r1), 0.012, c.METAL)
-        for j in range(-4, 5):
-            px = bx + j * (rail_span / 4.6)
+        for j in range(-9, 10):
+            px = bx + j * (rail_span / 9.5)
             pr = bridge_rise(px, SOUTH)
             box(px, y_rail, 0.145 + pr, 0.028, 0.038, 0.19, c.WHITE)
         for end_s in (-1, 1):
