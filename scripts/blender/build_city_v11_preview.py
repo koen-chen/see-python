@@ -284,6 +284,11 @@ def gardens():
         for j,s in enumerate((-1,1)):
             assert plant(c.lamp,river(y)+s*2.14,y,pi if s>0 else 0,
                          name=f'RiverLamp_{2*i+j+1:02}',z=0),(s,y)
+    # Outer East & West boulevard streetlamps (4 on West road, 4 on East road, arm facing inward over road)
+    for i,y in enumerate((-5.6,-1.6,2.4,6.2)):
+        for side_code,s in (('W',-1),('E',1)):
+            assert plant(c.lamp,s*16.21,y,pi if s>0 else 0,
+                         name=f'RoadLamp_{side_code}{i+1:02}',z=0),(side_code,y)
     def seat(x,y,tx,ty):
         # Backrest lies on local +Y. Rotate local -Y onto the sightline.
         angle=atan2(tx-x,y-ty)
@@ -351,7 +356,8 @@ def audit():
         if value<=0 or value<minimum:
             raise AssertionError((label,value,name))
     assert sorted(k for _,k,_ in items if isinstance(k,int))==list(range(1,20))
-    assert sum(k=='lamp' for _,k,_ in items)==10
+    assert sum(name.startswith('RiverLamp_') for name,_,_ in items)==10
+    assert sum(k=='lamp' for _,k,_ in items)==18
     paths=dict(walks)
     for obj,key in c.fixtures:
         if isinstance(key,int):

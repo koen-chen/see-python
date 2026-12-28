@@ -90,6 +90,16 @@ const RIVER_LAMPS: { num: number; x: number; z: number }[] = (
   }))
   .sort((a, b) => a.num - b.num);
 
+const ROAD_LAMPS: { side: 'W' | 'E'; x: number; z: number }[] = (
+  cityColliders.circles ?? []
+)
+  .filter((c) => /^RoadLamp_[WE]\d{2}$/.test(c.id))
+  .map((c) => ({
+    side: (c.id.includes('_W') ? 'W' : 'E') as 'W' | 'E',
+    x: c.x,
+    z: c.z,
+  }));
+
 function createRiverLampBadgeTexture(num: number): THREE.CanvasTexture {
   const size = 96;
   const canvas = document.createElement('canvas');
@@ -720,7 +730,14 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
     type NightEmissiveRec = {
       mat: THREE.MeshStandardMaterial;
       baseIntensity: number;
-      kind: 'lamp' | 'lampAccent' | 'building' | 'fountain' | 'compass';
+      kind:
+        | 'lamp'
+        | 'lampAccent'
+        | 'sign24Bg'
+        | 'sign24Logo'
+        | 'building'
+        | 'fountain'
+        | 'compass';
     };
     type NightGlassRec = {
       mat: THREE.MeshStandardMaterial;
@@ -812,6 +829,24 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
       }
     }
 
+    // 1b) East & West Outer Boulevard Streetlamps (RoadLamp_W01..W04, RoadLamp_E01..E04)
+    for (const rl of ROAD_LAMPS) {
+      const inward = rl.side === 'W' ? 1 : -1;
+      const headX = rl.x + inward * 0.214;
+      addNightHalo(headX, 1.09, rl.z, 0.74, glowTexWarm, 0.96);
+      addNightPool(headX + inward * 0.36, rl.z, 1.65, glowTexWarm, 0.54, 0.036);
+    }
+    for (const [lx, lz] of [
+      [-15.1, -3.8],
+      [-15.1, 3.6],
+      [15.1, -3.8],
+      [15.1, 3.6],
+    ] as const) {
+      const roadLight = new THREE.PointLight(0xffcf78, 2.4, 9.0, 1.7);
+      roadLight.position.set(lx, 1.75, lz);
+      nightLightsGroup.add(roadLight);
+    }
+
     // 2) All 19 Buildings: front doorway spill pool + front fascia signage wash halo + iconic landmark beacons
     for (const spec of BUILDINGS_3D) {
       const isWarm = WARM_BUILDINGS.has(spec.chapterId);
@@ -834,6 +869,15 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
     }
 
     // Iconic landmark night beacons & plaza lighting
+    const b02 = BUILDINGS_3D.find((b) => b.chapterId === 2);
+    if (b02) {
+      // 24h Convenience Store: illuminated front [bag] 24 fascia light-box + hanging corner sign + storefront glow
+      addNightHalo(b02.x - 0.24, 0.99, b02.z + 0.66, 0.96, glowTexWarm, 0.78);
+      addNightHalo(b02.x + 0.74, 0.66, b02.z + 0.48, 0.62, glowTexWarm, 0.85);
+      const storeLight = new THREE.PointLight(0xfff2d6, 2.2, 4.8, 1.8);
+      storeLight.position.set(b02.x - 0.15, 1.15, b02.z + 1.05);
+      nightLightsGroup.add(storeLight);
+    }
     const b05 = BUILDINGS_3D.find((b) => b.chapterId === 5);
     if (b05) {
       addNightHalo(b05.x, 3.28, b05.z, 1.35, glowTexWarm, 0.98);
@@ -900,7 +944,7 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
               clickableMeshes.push(mesh);
               break;
             }
-            if (/^RiverLamp_\d{2}/.test(cur.name)) {
+            if (/^(RiverLamp|RoadLamp)_/.test(cur.name)) {
               ownerKind = 'lamp';
               break;
             }
@@ -932,6 +976,14 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
                   ownerKind === 'lamp' && std.name.startsWith('City.ffe2a2');
                 const isLampAccent =
                   ownerKind === 'lamp' && !isLampBulb;
+                const isSign24Bg =
+                  ownerKind === 'building' &&
+                  buildingId === 2 &&
+                  /^City\.fffff6\b/.test(std.name);
+                const isSign24Logo =
+                  ownerKind === 'building' &&
+                  buildingId === 2 &&
+                  /^City\.(00c972|ff7426)\b/.test(std.name);
                 nightEmissives.push({
                   mat: std,
                   baseIntensity: std.emissiveIntensity || 1.0,
@@ -939,11 +991,15 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
                     ? 'lamp'
                     : isLampAccent
                       ? 'lampAccent'
-                      : ownerKind === 'fountain'
-                        ? 'fountain'
-                        : ownerKind === 'compass'
-                          ? 'compass'
-                          : 'building',
+                      : isSign24Bg
+                        ? 'sign24Bg'
+                        : isSign24Logo
+                          ? 'sign24Logo'
+                          : ownerKind === 'fountain'
+                            ? 'fountain'
+                            : ownerKind === 'compass'
+                              ? 'compass'
+                              : 'building',
                 });
               } else if (
                 ownerKind === 'building' &&
@@ -1359,12 +1415,16 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
         tp.headlights.visible = isNight;
       }
 
-      // Toggle all GLB streetlamp bulbs, building lamps, LED screens, beacons & illuminated windows!
+      // Toggle all GLB streetlamp bulbs, 24h convenience signboard, building lamps, LED screens & beacons!
       for (const rec of nightEmissives) {
         if (rec.kind === 'lamp') {
           rec.mat.emissiveIntensity = isNight ? 4.8 : 0.06;
         } else if (rec.kind === 'lampAccent') {
           rec.mat.emissiveIntensity = isNight ? 2.4 : 0.12;
+        } else if (rec.kind === 'sign24Bg') {
+          rec.mat.emissiveIntensity = isNight ? 2.35 : 0.22;
+        } else if (rec.kind === 'sign24Logo') {
+          rec.mat.emissiveIntensity = isNight ? 3.4 : 0.28;
         } else if (rec.kind === 'fountain' || rec.kind === 'compass') {
           rec.mat.emissiveIntensity = isNight ? 2.8 : Math.min(0.4, rec.baseIntensity * 0.3);
         } else {

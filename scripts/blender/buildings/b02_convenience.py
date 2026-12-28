@@ -18,8 +18,9 @@ def build_building_02(collection):
     b,r,ball=c.box,c.rod,c.ball
     white,alum,slate,ink='f8f9f4','b7c2c6','30414a','102331'
     green,orange,oak,wood='009755','ff6414','dfa563','ae6b38'
+    sign_bg,sign_green,sign_orange='fffff6','00c972','ff7426'
     glass,lit,cool,pv='95d8e4','fff0c7','dcfaff','133463'
-    for col in (glass,lit,cool,pv,alum):
+    for col in (glass,lit,cool,pv,alum,sign_bg,sign_green,sign_orange):
         p=next(n for n in c.material(col).node_tree.nodes if n.type=='BSDF_PRINCIPLED').inputs
         p['Roughness'].default_value=.18 if col in (pv,glass) else .39
         if col==glass:
@@ -27,6 +28,9 @@ def build_building_02(collection):
         if col in (lit,cool):
             p['Emission Color'].default_value=c.linear(col)
             p['Emission Strength'].default_value=2.1
+        if col in (sign_bg,sign_green,sign_orange):
+            p['Emission Color'].default_value=c.linear(col)
+            p['Emission Strength'].default_value=1.8
         if col==alum:
             p['Metallic'].default_value=.46
 
@@ -39,19 +43,19 @@ def build_building_02(collection):
                 (.05,.001),(.061,.02),(.061,.048),(.048,.067),(.024,.078),
                 (-.012,.078),(-.034,.067),(-.048,.046),(-.049,.028),(-.014,.028),
                 (-.009,.04),(.002,.046),(.018,.046),(.026,.037),(.026,.025),
-                (.017,.012),(-.047,-.048)],green)
+                (.017,.012),(-.047,-.048)],sign_green)
         # Open-top four, a single continuous face with no coplanar joins.
         relief([(.068,-.039),(.132,-.039),(.132,-.075),(.167,-.075),
                 (.167,-.039),(.188,-.039),(.188,-.007),(.167,-.007),
                 (.167,.075),(.132,.075),(.132,-.007),(.105,-.007),
-                (.129,.075),(.094,.075),(.068,-.007)],green)
-        relief([(-.211,-.069),(-.084,-.069),(-.092,.025),(-.203,.025)],orange)
+                (.129,.075),(.094,.075),(.068,-.007)],sign_green)
+        relief([(-.211,-.069),(-.084,-.069),(-.092,.025),(-.203,.025)],sign_orange)
         for i in range(16):
             def pt(j):
                 return (-.1475+.032*cos(j*pi/16),-.011,.021+.046*sin(j*pi/16))
-            r(pt(i),pt(i+1),.009,orange)
+            r(pt(i),pt(i+1),.009,sign_orange)
         c.profile([(-.147,-.055),(-.138,-.031),(-.116,-.022),(-.138,-.014),
-                   (-.147,.009),(-.157,-.014),(-.18,-.022),(-.157,-.031)],-.024,.007,white)
+                   (-.147,.009),(-.157,-.014),(-.18,-.022),(-.157,-.031)],-.024,.007,sign_bg)
         for i in range(first,len(c.geo.vertices)):
             u,v,w=c.geo.vertices[i]
             c.geo.vertices[i]=(x+s*(u*cos(angle)-v*sin(angle)),
@@ -110,19 +114,19 @@ def build_building_02(collection):
     for x in (-.59,-.26,.13,.55):
         for y in (-.521,.073):
             c.cyl(x,y,.808,.031,.009,lit)
-    for z,h,col in [(.876,.037,white),(.918,.047,orange),(.96,.038,white),
-                    (1.023,.088,green),(1.083,.032,white)]:
+    for z,h,col in [(.876,.037,white),(.918,.047,sign_orange),(.96,.038,sign_bg),
+                    (1.023,.088,sign_green),(1.083,.032,white)]:
         b(0,.022,z,1.58,1.226,h,col)
-    b(-.26,-.575,.989,.563,.041,.264,white)
-    # Inset white field behind the projecting letters, within the fascia line.
-    b(-.26,-.6003,.983,.54,.01,.225,white)
+    b(-.26,-.575,.989,.563,.041,.264,sign_bg)
+    # Inset luminous white light-box field behind the projecting 24h letters.
+    b(-.26,-.6003,.983,.54,.01,.225,sign_bg)
     brand(-.246,-.6053,.983,1.08)
     # Two-sided projecting light box suspended from the southeast soffit.
     for y in (-.529,-.397):
         b(.72,y,.77,.014,.014,.107,ink)
-    b(.72,-.463,.651,.052,.278,.152,green)
+    b(.72,-.463,.651,.052,.278,.152,sign_green)
     for side in (-1,1):
-        b(.72+side*.029,-.463,.651,.009,.253,.127,white)
+        b(.72+side*.029,-.463,.651,.009,.253,.127,sign_bg)
         brand(.72+side*.033,-.463,.651,.536,side*pi/2)
 
     # Refrigerated back wall and merchandise families.
