@@ -44,25 +44,25 @@ const STAGES = [
 ];
 
 const CHAPTER_META = [
-  { id: 1, slug: '01-bakery', stageId: 1, name: '变量、赋值与基础数据类型', zone: '菠萝包面包店', workFile: 'inventory.py', engine: 'memory-pointer', icon: 'bakery' },
+  { id: 1, slug: '01-bakery', stageId: 1, name: '变量、赋值与基础数据类型', zone: '面包店', workFile: 'inventory.py', engine: 'memory-pointer', icon: 'bakery' },
   { id: 2, slug: '02-checkout', stageId: 1, name: '算术运算、动态类型与优先级', zone: '智能便利店', workFile: 'checkout.py', engine: 'expression-branch', icon: 'cashier' },
-  { id: 3, slug: '03-kiosk', stageId: 1, name: '输入输出、类型转换与字符串格式化', zone: '市集服务台', workFile: 'kiosk.py', engine: 'memory-pointer', icon: 'kiosk' },
+  { id: 3, slug: '03-kiosk', stageId: 1, name: '输入输出、类型转换与字符串格式化', zone: '街角咖啡亭', workFile: 'kiosk.py', engine: 'memory-pointer', icon: 'kiosk' },
   { id: 4, slug: '04-rules', stageId: 1, name: '比较运算、布尔逻辑与条件分支', zone: '配送服务站', workFile: 'delivery_rule.py', engine: 'expression-branch', icon: 'delivery' },
   { id: 5, slug: '05-streetlights', stageId: 2, name: 'for 循环、range() 与累加器', zone: '路灯控制塔', workFile: 'streetlights.py', engine: 'loop-stepper', icon: 'lamp' },
   { id: 6, slug: '06-shuttle', stageId: 2, name: 'while 循环、break 与 continue', zone: '公交总站', workFile: 'shuttle.py', engine: 'loop-stepper', icon: 'bus' },
   { id: 7, slug: '07-boarding-list', stageId: 2, name: '列表（list）、切片与深浅拷贝', zone: '公交站台', workFile: 'boarding_list.py', engine: 'container-lab', icon: 'queue' },
   { id: 8, slug: '08-resident-card', stageId: 2, name: '字典（dict）、增删改查与嵌套遍历', zone: '市民中心', workFile: 'resident_card.py', engine: 'container-lab', icon: 'card' },
-  { id: 9, slug: '09-transfer-map', stageId: 2, name: '元组（tuple）、集合（set）与并行解包', zone: '街区地图室', workFile: 'transfer_map.py', engine: 'container-lab', icon: 'map' },
-  { id: 10, slug: '10-fare-function', stageId: 3, name: '函数定义、参数传递与作用域', zone: '城市服务大厅', workFile: 'fare_service.py', engine: 'call-stack', icon: 'hall' },
-  { id: 11, slug: '11-service-cli', stageId: 3, name: '模块导入、标准库与虚拟环境', zone: '工程工作间', workFile: 'terminal.py', engine: 'call-stack', icon: 'toolbox' },
-  { id: 12, slug: '12-fare-tests', stageId: 3, name: '异常处理（try/except）与单元测试', zone: '市政检修室', workFile: 'fare_checked.py', engine: 'call-stack', icon: 'shield' },
-  { id: 13, slug: '13-shift-log', stageId: 3, name: '文件读写、CSV 与 JSON 持久化', zone: '城市档案馆', workFile: 'shift_log.py', engine: 'storage-object', icon: 'archive' },
+  { id: 9, slug: '09-transfer-map', stageId: 2, name: '元组（tuple）、集合（set）与并行解包', zone: '城市规划馆', workFile: 'transfer_map.py', engine: 'container-lab', icon: 'map' },
+  { id: 10, slug: '10-fare-function', stageId: 3, name: '函数定义、参数传递与作用域', zone: '城轨站', workFile: 'fare_service.py', engine: 'call-stack', icon: 'hall' },
+  { id: 11, slug: '11-service-cli', stageId: 3, name: '模块导入、标准库与虚拟环境', zone: '创客工坊', workFile: 'terminal.py', engine: 'call-stack', icon: 'toolbox' },
+  { id: 12, slug: '12-fare-tests', stageId: 3, name: '异常处理（try/except）与单元测试', zone: '应急检修站', workFile: 'fare_checked.py', engine: 'call-stack', icon: 'shield' },
+  { id: 13, slug: '13-shift-log', stageId: 3, name: '文件读写、CSV 与 JSON 持久化', zone: '图书馆', workFile: 'shift_log.py', engine: 'storage-object', icon: 'archive' },
   { id: 14, slug: '14-bike-stations', stageId: 3, name: '面向对象编程：类、实例与继承', zone: '共享单车站', workFile: 'bike_network.py', engine: 'storage-object', icon: 'bike' },
-  { id: 15, slug: '15-trip-ledger', stageId: 4, name: 'SQLite 数据库与 SQL 增删查统计', zone: '城市数据楼', workFile: 'trip_ledger.py', engine: 'storage-object', icon: 'database' },
-  { id: 16, slug: '16-station-board', stageId: 4, name: 'HTTP API 请求、状态码与容错缓存', zone: '交通信息塔', workFile: 'station_board.py', engine: 'api-chart', icon: 'board' },
-  { id: 17, slug: '17-rebalance-chart', stageId: 4, name: '数据筛选、排序汇总与图表可视化', zone: '调度分析室', workFile: 'rebalance.py', engine: 'api-chart', icon: 'chart' },
-  { id: 18, slug: '18-inquiry-clerk', stageId: 4, name: '大模型结构化输出与多轮对话状态', zone: '智能问询窗口', workFile: 'inquiry_clerk.py', engine: 'agent-pipeline', icon: 'chat' },
-  { id: 19, slug: '19-city-agent', stageId: 4, name: 'AI Agent 工具调用、核验与有界循环', zone: '城市服务总台', workFile: 'city_agent.py', engine: 'agent-pipeline', icon: 'robot' },
+  { id: 15, slug: '15-trip-ledger', stageId: 4, name: 'SQLite 数据库与 SQL 增删查统计', zone: '数据中心', workFile: 'trip_ledger.py', engine: 'storage-object', icon: 'database' },
+  { id: 16, slug: '16-station-board', stageId: 4, name: 'HTTP API 请求、状态码与容错缓存', zone: '通信塔', workFile: 'station_board.py', engine: 'api-chart', icon: 'board' },
+  { id: 17, slug: '17-rebalance-chart', stageId: 4, name: '数据筛选、排序汇总与图表可视化', zone: '气象站', workFile: 'rebalance.py', engine: 'api-chart', icon: 'chart' },
+  { id: 18, slug: '18-inquiry-clerk', stageId: 4, name: '大模型结构化输出与多轮对话状态', zone: 'AI 体验馆', workFile: 'inquiry_clerk.py', engine: 'agent-pipeline', icon: 'chat' },
+  { id: 19, slug: '19-city-agent', stageId: 4, name: 'AI Agent 工具调用、核验与有界循环', zone: '科技大厦', workFile: 'city_agent.py', engine: 'agent-pipeline', icon: 'robot' },
 ];
 
 // Direct, textbook-grade Python knowledge-point titles for all 95 episodes

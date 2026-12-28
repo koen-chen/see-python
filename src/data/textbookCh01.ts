@@ -6,7 +6,7 @@ export const TEXTBOOK_CH01: Record<number, TextbookLesson> = {
     summaryOneLiner:
       '认识 Python 中最常用的 4 种基础数据类型（str、int、float、bool），学会用 print() 输出、用 type() 查看类型，并写出规范的 # 注释。',
     cityConnection:
-      '漫游第 1 站「菠萝包面包店」：商店要让电脑看懂货架，第一步是把品名、数量、重量和售罄状态分别存成对应的 Python 数据类型。',
+      '漫游第 1 站「面包店」：商店要让电脑看懂货架，第一步是把品名、数量、重量和售罄状态分别存成对应的 Python 数据类型。',
     objectives: [
       '分清字符串（str）、整数（int）、浮点数（float）和布尔值（bool）的写法与用途',
       '使用 print() 打印结果，使用 type() 检查任意值的数据类型',

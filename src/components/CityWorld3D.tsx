@@ -6,6 +6,7 @@ import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js';
 import type { Chapter } from '../types';
 import cityTrafficPaths from '../data/cityTrafficPaths.json';
 import cityColliders from '../data/cityColliders.json';
+import cityBuildings from '../data/cityBuildings.json';
 import {
   ROBOT_COLLISION_RADIUS,
   findCityPath,
@@ -44,45 +45,38 @@ interface BuildingSpec3D {
   district: 1 | 2 | 3 | 4;
 }
 
-// Exact Three.js Y-up coordinates exported from our V7 Blender Futuristic Smart City (city_diorama.glb)
-const BUILDINGS_3D: BuildingSpec3D[] = [
-  // Stage 1: West Smart Market & Drone Logistics
-  { chapterId: 1, x: -9.57, z: 4.985, w: 2.12, d: 1.99, h: 1.78, district: 1 },
-  { chapterId: 2, x: -7.288, z: 5.323, w: 1.95, d: 1.9, h: 1.39, district: 1 },
-  { chapterId: 3, x: -8.613, z: 3.107, w: 1.45, d: 1.36, h: 1.31, district: 1 },
-  { chapterId: 4, x: -10.421, z: -0.658, w: 1.5, d: 1.27, h: 1.17, district: 1 },
+// Exact Three.js Y-up coordinates exported from our V13 19-building bespoke Blender city (city_diorama.glb)
+const BUILDINGS_3D: BuildingSpec3D[] = cityBuildings as BuildingSpec3D[];
 
-  // Stage 2: River Beacon, Autonomous Transit & Civic Core
-  { chapterId: 5, x: -2.22, z: 2.16, w: 1.16, d: 1.16, h: 3.76, district: 2 },
-  { chapterId: 6, x: 2.397, z: 5.032, w: 2.17, d: 2.56, h: 1.88, district: 2 },
-  { chapterId: 7, x: 4.379, z: 5.644, w: 1.57, d: 1.14, h: 1.27, district: 2 },
-  { chapterId: 8, x: 4.187, z: -5.026, w: 2.06, d: 1.76, h: 1.89, district: 2 },
-  { chapterId: 9, x: -0.16, z: -3.795, w: 2.08, d: 2.08, h: 1.94, district: 2 },
+// Front-door facing offsets matching each building's V13 yaw orientation (0=South +Z, 90=East +X, -90=West -X, 180=North -Z)
+const EAST_FACING = new Set([3, 8, 14]);
+const WEST_FACING = new Set([11, 12, 13, 16]);
+const NORTH_FACING = new Set([7]);
 
-  // Stage 3: Municipal, Robotics Maker Lab, Energy & Mobility
-  { chapterId: 10, x: 4.582, z: -0.917, w: 1.73, d: 1.74, h: 1.78, district: 3 },
-  { chapterId: 11, x: 8.14, z: 3.02, w: 1.83, d: 1.54, h: 2.02, district: 3 },
-  { chapterId: 12, x: 10.199, z: 3.838, w: 1.63, d: 1.76, h: 2.15, district: 3 },
-  { chapterId: 13, x: 2.36, z: -1.04, w: 1.66, d: 1.4, h: 1.68, district: 3 },
-  { chapterId: 14, x: 6.522, z: 5.138, w: 1.96, d: 1.56, h: 1.17, district: 3 },
-
-  // Stage 4: Data Monoliths, Broadcast Tower, Analytics & AI Hub
-  { chapterId: 15, x: 10.26, z: -2.54, w: 1.65, d: 1.57, h: 2.22, district: 4 },
-  { chapterId: 16, x: 8.265, z: -1.27, w: 1.68, d: 1.68, h: 3.57, district: 4 },
-  { chapterId: 17, x: 8.13, z: -4.43, w: 1.91, d: 1.73, h: 3.12, district: 4 },
-  { chapterId: 18, x: 10.26, z: -0.53, w: 1.77, d: 1.77, h: 1.43, district: 4 },
-  { chapterId: 19, x: 10.185, z: -5.17, w: 2.85, d: 2.68, h: 4.43, district: 4 },
-];
+function getBuildingFrontStand(spec: BuildingSpec3D, pad = 0.85): { x: number; z: number } {
+  let tx = spec.x;
+  let tz = spec.z;
+  if (EAST_FACING.has(spec.chapterId)) {
+    tx = spec.x + spec.w * 0.5 + pad;
+  } else if (WEST_FACING.has(spec.chapterId)) {
+    tx = spec.x - spec.w * 0.5 - pad;
+  } else if (NORTH_FACING.has(spec.chapterId)) {
+    tz = spec.z - spec.d * 0.5 - pad;
+  } else {
+    tz = Math.min(9.6, spec.z + spec.d * 0.5 + pad);
+  }
+  return resolveRobotCollision(tx, tz, ROBOT_COLLISION_RADIUS + 0.14);
+}
 
 const STAGE_CAMERA_TARGETS: Record<
   number,
   { pos: [number, number, number]; target: [number, number, number] }
 > = {
-  0: { pos: [-11.8, 22.8, 25.0], target: [0.4, 0.2, 0.2] },
-  1: { pos: [-14.2, 12.6, 15.2], target: [-8.6, 0.5, 3.2] },
-  2: { pos: [-5.4, 13.8, 15.6], target: [1.4, 0.8, 1.2] },
-  3: { pos: [1.8, 13.8, 15.0], target: [6.4, 0.8, 2.2] },
-  4: { pos: [4.2, 14.5, 11.0], target: [9.4, 1.3, -2.8] },
+  0: { pos: [-9.5, 29.0, 32.5], target: [0.0, 0.3, 0.2] },
+  1: { pos: [-13.5, 11.8, 17.5], target: [-9.2, 0.5, 5.8] },
+  2: { pos: [-8.5, 16.5, 18.5], target: [-3.2, 0.8, 1.0] },
+  3: { pos: [2.8, 15.5, 16.5], target: [8.8, 0.8, 2.5] },
+  4: { pos: [3.2, 16.8, 11.5], target: [9.0, 1.6, -4.5] },
 };
 
 const RIVER_LAMPS: { num: number; x: number; z: number }[] = (
@@ -249,7 +243,7 @@ function createBuildingSignTexture(
 
 function riverCenterXThree(zThree: number): number {
   const yBlender = -zThree;
-  return -3.1 + 1.08 * Math.sin(0.5 * yBlender - 0.25);
+  return 0.76 * Math.sin(0.395 * yBlender + 0.2);
 }
 
 function createRiverBoatMesh(): { group: THREE.Group; wake: THREE.Mesh } {
@@ -491,11 +485,7 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
     selectionFromWalkRef.current = false;
     const spec = BUILDINGS_3D.find((b) => b.chapterId === selectedChapterId);
     if (spec && !fromWalk) {
-      const stand = resolveRobotCollision(
-        spec.x,
-        Math.min(7.8, spec.z + spec.d * 0.5 + 0.85),
-        ROBOT_COLLISION_RADIUS + 0.14
-      );
+      const stand = getBuildingFrontStand(spec, 0.85);
       navigateRobotToRef.current?.(stand.x, stand.z);
       if (activeStageFilter === null) {
         cameraGoalRef.current = {
@@ -531,7 +521,7 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
     const height = el.clientHeight || window.innerHeight;
     // Narrow 30-deg architectural-maquette FOV for crisp isometric Silicon Valley diorama clarity
     const camera = new THREE.PerspectiveCamera(30, width / height, 0.1, 220);
-    camera.position.set(-11.8, 22.8, 25.0);
+    camera.position.set(-9.5, 29.0, 32.5);
 
     const renderer = new THREE.WebGLRenderer({
       antialias: true,
@@ -555,8 +545,8 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
     controls.maxPolarAngle = Math.PI / 2.22;
     controls.minPolarAngle = 0.25;
     controls.minDistance = 8.0;
-    controls.maxDistance = 48;
-    controls.target.set(0.4, 0.2, 0.2);
+    controls.maxDistance = 62;
+    controls.target.set(0.0, 0.3, 0.2);
 
     const stopFly = () => {
       cameraGoalRef.current = null;
@@ -572,11 +562,11 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
     sunLight.castShadow = true;
     sunLight.shadow.mapSize.set(2048, 2048);
     sunLight.shadow.camera.near = 2;
-    sunLight.shadow.camera.far = 70;
-    sunLight.shadow.camera.left = -18;
-    sunLight.shadow.camera.right = 18;
-    sunLight.shadow.camera.top = 15;
-    sunLight.shadow.camera.bottom = -15;
+    sunLight.shadow.camera.far = 80;
+    sunLight.shadow.camera.left = -21;
+    sunLight.shadow.camera.right = 21;
+    sunLight.shadow.camera.top = 17;
+    sunLight.shadow.camera.bottom = -17;
     sunLight.shadow.bias = -0.00035;
     scene.add(sunLight);
 
@@ -597,9 +587,9 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
     seaPlane.position.y = -2.6;
     scene.add(seaPlane);
 
-    // Ground walkable collider plane covering the 27m x 18.5m V7 island (for click-to-walk!)
+    // Ground walkable collider plane covering the 33m x 21.6m V13 island (for click-to-walk!)
     const walkPlane = new THREE.Mesh(
-      new THREE.PlaneGeometry(26.5, 18.2),
+      new THREE.PlaneGeometry(32.5, 21.2),
       new THREE.MeshBasicMaterial({ visible: false })
     );
     walkPlane.rotation.x = -Math.PI / 2;
@@ -715,25 +705,25 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
     const riverBoat = createRiverBoatMesh();
     scene.add(riverBoat.group);
 
-    // 2. Two Low-Altitude Mini Delivery Drones patrolling above Delivery Hub (04) & West Market (01-02)
+    // 2. Two Low-Altitude Mini Delivery Drones patrolling above Delivery Hub (04) & East Plaza
     const drones = [
       {
         ...createDeliveryDroneMesh(0x2be8d8),
-        cx: -9.85,
-        cz: 2.1,
-        rx: 1.65,
-        rz: 2.75,
-        baseY: 2.15,
+        cx: -10.5,
+        cz: 5.5,
+        rx: 2.6,
+        rz: 1.8,
+        baseY: 2.35,
         speed: 0.34,
         phase: 0.0,
       },
       {
         ...createDeliveryDroneMesh(0xff9e44),
-        cx: -4.8,
-        cz: -1.1,
-        rx: 2.0,
-        rz: 1.55,
-        baseY: 2.35,
+        cx: 9.2,
+        cz: -1.8,
+        rx: 3.1,
+        rz: 2.1,
+        baseY: 2.95,
         speed: 0.26,
         phase: 2.2,
       },
@@ -1015,11 +1005,7 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
     const robotRoot = new THREE.Group();
     const initSpec =
       BUILDINGS_3D.find((b) => b.chapterId === selectedRef.current) ?? BUILDINGS_3D[0];
-    const initStand = resolveRobotCollision(
-      initSpec.x,
-      Math.min(7.8, initSpec.z + initSpec.d * 0.5 + 0.78),
-      ROBOT_COLLISION_RADIUS + 0.14
-    );
+    const initStand = getBuildingFrontStand(initSpec, 0.78);
     robotRoot.position.set(initStand.x, 0, initStand.z);
 
     navigateRobotToRef.current = (gx: number, gz: number) => {
@@ -1362,11 +1348,11 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
         tp.root.lookAt(podAhead);
       }
 
-      // Cruise river sightseeing boat smoothly north-south along the winding turquoise river
-      const boatPhase = t * 0.13;
-      const boatZ = -0.65 + 5.8 * Math.sin(boatPhase);
+      // Cruise river sightseeing boat smoothly north-south along the winding turquoise river (north of southern bridge at z=+9)
+      const boatPhase = t * 0.11;
+      const boatZ = -0.8 + 7.8 * Math.sin(boatPhase);
       const boatX = riverCenterXThree(boatZ);
-      const nextBoatZ = -0.65 + 5.8 * Math.sin(boatPhase + 0.04);
+      const nextBoatZ = -0.8 + 7.8 * Math.sin(boatPhase + 0.04);
       const nextBoatX = riverCenterXThree(nextBoatZ);
       riverBoat.group.position.set(
         boatX,

@@ -2,10 +2,10 @@ import rawColliders from '../data/cityColliders.json';
 
 export const ROBOT_COLLISION_RADIUS = 0.25;
 
-const ISLAND_MIN_X = -12.4;
-const ISLAND_MAX_X = 12.4;
-const ISLAND_MIN_Z = -8.4;
-const ISLAND_MAX_Z = 8.4;
+const ISLAND_MIN_X = -15.8;
+const ISLAND_MAX_X = 15.8;
+const ISLAND_MIN_Z = -10.2;
+const ISLAND_MAX_Z = 10.2;
 
 interface Edge2D {
   ax: number;
@@ -307,10 +307,10 @@ function isSegmentClear(
 
 // Precomputed lightweight 2D A* navigation grid for click-to-glide obstacle avoidance
 const GRID_STEP = 0.25;
-const GRID_MIN_X = -12.6;
-const GRID_MIN_Z = -8.6;
-const GRID_W = Math.floor((12.6 - GRID_MIN_X) / GRID_STEP) + 1;
-const GRID_H = Math.floor((8.6 - GRID_MIN_Z) / GRID_STEP) + 1;
+const GRID_MIN_X = -16.0;
+const GRID_MIN_Z = -10.4;
+const GRID_W = Math.floor((16.0 - GRID_MIN_X) / GRID_STEP) + 1;
+const GRID_H = Math.floor((10.4 - GRID_MIN_Z) / GRID_STEP) + 1;
 
 const BLOCKED_GRID = new Uint8Array(GRID_W * GRID_H);
 for (let gz = 0; gz < GRID_H; gz++) {
