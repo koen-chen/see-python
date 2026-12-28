@@ -258,14 +258,19 @@ function riverCenterXThree(zThree: number): number {
 
 const BRIDGE_X = 0.76 * Math.sin(0.395 * -9.0 + 0.2);
 const BRIDGE_Z = 9.0;
-const BRIDGE_HALF = 2.15;
-const BRIDGE_ARCH = 0.34;
+const BRIDGE_HALF = 2.65;
+const BRIDGE_ARCH = 0.22;
 
 function getBridgeRise(x: number, z: number): number {
-  if (Math.abs(z - BRIDGE_Z) > 0.85) return 0;
+  const dz = Math.abs(z - BRIDGE_Z);
+  if (dz > 1.42) return 0;
   const u = Math.abs(x - BRIDGE_X) / BRIDGE_HALF;
   if (u >= 1) return 0;
-  return BRIDGE_ARCH * 0.5 * (1 + Math.cos(Math.PI * u));
+  const arch = BRIDGE_ARCH * 0.5 * (1 + Math.cos(Math.PI * u));
+  if (dz <= 0.7) return arch;
+  // Match riverside boardwalk approach ramps (0.72m transition on North & South)
+  const t = Math.max(0, 1 - (dz - 0.7) / 0.72);
+  return arch * t * t * (3 - 2 * t);
 }
 
 function createRadialGlowTexture(
