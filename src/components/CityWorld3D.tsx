@@ -258,19 +258,45 @@ function riverCenterXThree(zThree: number): number {
 
 const BRIDGE_X = 0.76 * Math.sin(0.395 * -9.0 + 0.2);
 const BRIDGE_Z = 9.0;
-const BRIDGE_HALF = 4.95;
-const BRIDGE_ARCH = 0.66;
-const BRIDGE_RAMP = 1.9;
+const BRIDGE_HALF_L = BRIDGE_X - -2.65;
+const BRIDGE_HALF_R = 2.65 - BRIDGE_X;
+const BRIDGE_PLATEAU = 0.16;
+const BRIDGE_ARCH = 0.54;
+const BRIDGE_RAMP_N = 1.8;
+
+function smoothstep01(t: number): number {
+  const c = Math.max(0, Math.min(1, t));
+  return c * c * (3 - 2 * c);
+}
 
 function getBridgeRise(x: number, z: number): number {
-  const u = Math.abs(x - BRIDGE_X) / BRIDGE_HALF;
-  if (u >= 1) return 0;
-  const base = BRIDGE_ARCH * 0.5 * (1 + Math.cos(Math.PI * u));
-  const dz = Math.abs(z - BRIDGE_Z);
-  if (dz <= 0.7) return base;
-  if (dz >= 0.7 + BRIDGE_RAMP) return 0;
-  const t = 1 - (dz - 0.7) / BRIDGE_RAMP;
-  return base * t * t * (3 - 2 * t);
+  // Blender y = -z, SOUTH = -9.0 -> Three.js BRIDGE_Z = +9.0; north of T-junction is z < 8.3
+  if (z < BRIDGE_Z - 0.7) {
+    const ax = Math.abs(x);
+    if (ax >= 2.6 && ax <= 4.1 && z > BRIDGE_Z - 0.7 - BRIDGE_RAMP_N) {
+      const t = 1 - (BRIDGE_Z - 0.7 - z) / BRIDGE_RAMP_N;
+      return BRIDGE_PLATEAU * smoothstep01(t);
+    }
+    return 0;
+  }
+  if (x >= -2.65 && x <= 2.65) {
+    const u =
+      x < BRIDGE_X
+        ? (BRIDGE_X - x) / BRIDGE_HALF_L
+        : (x - BRIDGE_X) / BRIDGE_HALF_R;
+    const t = 1 - Math.pow(u, 1.25);
+    return BRIDGE_PLATEAU + (BRIDGE_ARCH - BRIDGE_PLATEAU) * smoothstep01(t);
+  }
+  if ((x >= -4.05 && x < -2.65) || (x > 2.65 && x <= 4.05)) {
+    return BRIDGE_PLATEAU;
+  }
+  if (x > -6.05 && x < -4.05) {
+    return BRIDGE_PLATEAU * smoothstep01((x - -6.05) / 2.0);
+  }
+  if (x > 4.05 && x < 5.15) {
+    return BRIDGE_PLATEAU * smoothstep01((5.15 - x) / 1.1);
+  }
+  return 0;
 }
 
 function createRadialGlowTexture(
