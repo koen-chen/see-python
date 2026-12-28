@@ -18,7 +18,7 @@ def build_building_02(collection):
     b,r,ball=c.box,c.rod,c.ball
     white,alum,slate,ink='f8f9f4','b7c2c6','30414a','102331'
     green,orange,oak,wood='009755','ff6414','dfa563','ae6b38'
-    sign_bg,sign_green,sign_orange='fffff6','00c972','ff7426'
+    sign_bg,sign_green,sign_orange='fffff6','008f4c','f2540c'
     glass,lit,cool,pv='95d8e4','fff0c7','dcfaff','133463'
     for col in (glass,lit,cool,pv,alum,sign_bg,sign_green,sign_orange):
         p=next(n for n in c.material(col).node_tree.nodes if n.type=='BSDF_PRINCIPLED').inputs
@@ -28,9 +28,12 @@ def build_building_02(collection):
         if col in (lit,cool):
             p['Emission Color'].default_value=c.linear(col)
             p['Emission Strength'].default_value=2.1
-        if col in (sign_bg,sign_green,sign_orange):
+        if col==sign_bg:
             p['Emission Color'].default_value=c.linear(col)
-            p['Emission Strength'].default_value=1.8
+            p['Emission Strength'].default_value=1.05
+        if col in (sign_green,sign_orange):
+            p['Emission Color'].default_value=c.linear(col)
+            p['Emission Strength'].default_value=0.65
         if col==alum:
             p['Metallic'].default_value=.46
 

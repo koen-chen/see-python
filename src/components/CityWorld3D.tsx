@@ -256,6 +256,18 @@ function riverCenterXThree(zThree: number): number {
   return 0.76 * Math.sin(0.395 * yBlender + 0.2);
 }
 
+const BRIDGE_X = 0.76 * Math.sin(0.395 * -9.0 + 0.2);
+const BRIDGE_Z = 9.0;
+const BRIDGE_HALF = 2.15;
+const BRIDGE_ARCH = 0.34;
+
+function getBridgeRise(x: number, z: number): number {
+  if (Math.abs(z - BRIDGE_Z) > 0.85) return 0;
+  const u = Math.abs(x - BRIDGE_X) / BRIDGE_HALF;
+  if (u >= 1) return 0;
+  return BRIDGE_ARCH * 0.5 * (1 + Math.cos(Math.PI * u));
+}
+
 function createRadialGlowTexture(
   innerColor: string,
   midColor: string
@@ -861,21 +873,21 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
       const front = getBuildingFrontStand(spec, 0.34);
       addNightPool(front.x, front.z, 1.18, tex, 0.44, 0.033);
 
-      // Subtle architectural fascia / signboard front glow halo
-      const signY = Math.min(spec.h * 0.72, 1.38);
-      const signX = spec.x + (front.x - spec.x) * 0.48;
-      const signZ = spec.z + (front.z - spec.z) * 0.48;
-      addNightHalo(signX, signY, signZ, 0.82, tex, 0.55);
+      // Subtle architectural fascia wash (skip 02 Convenience Store so its backlit 24 sign stays razor-sharp)
+      if (spec.chapterId !== 2) {
+        const signY = Math.min(spec.h * 0.72, 1.38);
+        const signX = spec.x + (front.x - spec.x) * 0.48;
+        const signZ = spec.z + (front.z - spec.z) * 0.48;
+        addNightHalo(signX, signY, signZ, 0.74, tex, 0.26);
+      }
     }
 
     // Iconic landmark night beacons & plaza lighting
     const b02 = BUILDINGS_3D.find((b) => b.chapterId === 2);
     if (b02) {
-      // 24h Convenience Store: illuminated front [bag] 24 fascia light-box + hanging corner sign + storefront glow
-      addNightHalo(b02.x - 0.24, 0.99, b02.z + 0.66, 0.96, glowTexWarm, 0.78);
-      addNightHalo(b02.x + 0.74, 0.66, b02.z + 0.48, 0.62, glowTexWarm, 0.85);
-      const storeLight = new THREE.PointLight(0xfff2d6, 2.2, 4.8, 1.8);
-      storeLight.position.set(b02.x - 0.15, 1.15, b02.z + 1.05);
+      // Soft downward storefront light below the 24h awning (no additive sprite over the 24 letters!)
+      const storeLight = new THREE.PointLight(0xfff0d4, 1.45, 4.2, 1.8);
+      storeLight.position.set(b02.x - 0.15, 0.86, b02.z + 1.05);
       nightLightsGroup.add(storeLight);
     }
     const b05 = BUILDINGS_3D.find((b) => b.chapterId === 5);
@@ -983,7 +995,7 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
                 const isSign24Logo =
                   ownerKind === 'building' &&
                   buildingId === 2 &&
-                  /^City\.(00c972|ff7426)\b/.test(std.name);
+                  /^City\.(008f4c|f2540c|00c972|ff7426)\b/.test(std.name);
                 nightEmissives.push({
                   mat: std,
                   baseIntensity: std.emissiveIntensity || 1.0,
@@ -1028,10 +1040,15 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
       setCityLoaded(true);
     });
 
-    // Dynamic Autonomous Pod Fleet cruising smoothly along the exact V7 curved road loop & river bridge!
+    // Dynamic Autonomous Pod Fleet cruising smoothly along the exact curved road loop & arched river bridge!
     const trafficCurve = new THREE.CatmullRomCurve3(
       cityTrafficPaths.grandLoop.points.map(
-        ([x, z]) => new THREE.Vector3(x, cityTrafficPaths.asphaltY, z)
+        ([x, z]) =>
+          new THREE.Vector3(
+            x,
+            cityTrafficPaths.asphaltY + getBridgeRise(x, z),
+            z
+          )
       ),
       true,
       'centripetal'
@@ -1422,9 +1439,9 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
         } else if (rec.kind === 'lampAccent') {
           rec.mat.emissiveIntensity = isNight ? 2.4 : 0.12;
         } else if (rec.kind === 'sign24Bg') {
-          rec.mat.emissiveIntensity = isNight ? 2.35 : 0.22;
+          rec.mat.emissiveIntensity = isNight ? 1.05 : 0.0;
         } else if (rec.kind === 'sign24Logo') {
-          rec.mat.emissiveIntensity = isNight ? 3.4 : 0.28;
+          rec.mat.emissiveIntensity = isNight ? 0.55 : 0.0;
         } else if (rec.kind === 'fountain' || rec.kind === 'compass') {
           rec.mat.emissiveIntensity = isNight ? 2.8 : Math.min(0.4, rec.baseIntensity * 0.3);
         } else {
@@ -1734,6 +1751,12 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
           robotPathRef.current.shift();
         }
       }
+
+      // Keep robot elevation aligned smoothly with the arched south bridge
+      robotRoot.position.y = getBridgeRise(
+        robotRoot.position.x,
+        robotRoot.position.z
+      );
 
       // Silky aerodynamic floating hover & forward-lean glide (NO footstep bouncing or marching!)
       const hoverWave = Math.sin(t * 2.8);
