@@ -282,7 +282,7 @@ def gardens():
                   for a,b,h in geo.vertices]
         poly = shape(points)
         pole = road_footprint(name, poly, points)
-        road_margin = .03 if kind==c.lamp else .12
+        road_margin = .03 if lamp else .12
         if (any(abs(a)>rim(b)-.09 or abs(b)>Y-.09 for a,b in poly[4])
             or any(c.box_gap(poly,p)<.12 and c.separation(poly,p)<.12
                    for p in occupied+reserved+c.banks+([] if lamp else deck_area))
@@ -299,9 +299,9 @@ def gardens():
         obj.rotation_euler.z=angle
         c.fixtures.append((obj,'lamp' if lamp else kind.__name__))
         return True
-    for i,y in enumerate((-7.45,-1.6,.55,6.45,8.45)):
+    for i,y in enumerate((-6.6,-2.7,1.2,5.1,9.0)):
         for j,s in enumerate((-1,1)):
-            assert plant(build_river_lamp,river(y)+s*2.14,y,pi if s>0 else 0,
+            assert plant(build_river_lamp,river(y)+s*1.90,y,pi if s>0 else 0,
                          name=f'RiverLamp_{2*i+j+1:02}',z=0),(s,y)
     # Outer East & West boulevard streetlamps (4 on West road, 4 on East road, arm facing inward over road)
     for i,y in enumerate((-5.6,-1.6,2.4,6.2)):
