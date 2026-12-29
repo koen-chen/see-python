@@ -4298,55 +4298,72 @@ dialog::backdrop {
 .cs-section__head h2 {
   margin: 0;
   display: flex;
-  align-items: baseline;
-  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 
-.cs-section__en {
-  font-family: var(--font-mono);
-  font-size: 18px;
+.cs-section__title {
+  font-size: 17px;
   font-weight: 800;
   color: var(--ink);
 }
 
-.cs-section__zh {
-  font-size: 13.5px;
+.cs-section__tag {
+  font-family: var(--font-mono);
+  font-size: 12px;
   font-weight: 700;
-  color: var(--persimmon-dark);
+  color: var(--cobalt);
+  background: var(--glass-soft);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 2px 7px;
+}
+
+.cs-section__summary {
+  margin: 4px 0 0;
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: var(--ink-muted);
 }
 
 .cs-section__blocks {
   display: flex;
   flex-direction: column;
-  gap: 9px;
+  gap: 10px;
 }
 
-.cs-subhead {
-  margin: 6px 0 0;
-  font-size: 14px;
-  font-weight: 800;
-  color: var(--cobalt);
-}
-
-.cs-note {
-  margin: 0;
+.cs-tip-box {
   font-size: 13px;
   line-height: 1.55;
-  color: var(--ink-muted);
+  color: var(--ink);
+  background: var(--persimmon-soft);
+  border-inline-start: 3px solid var(--persimmon);
+  border-radius: 0 8px 8px 0;
+  padding: 8px 12px;
 }
 
 .cs-code-wrap {
-  position: relative;
   border-radius: 10px;
   background: #0c1726;
   border: 1px solid rgb(255 255 255 / 0.1);
   overflow: hidden;
 }
 
+.cs-code-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 12px;
+  background: #07101c;
+  border-block-end: 1px solid rgb(255 255 255 / 0.08);
+  font-size: 12px;
+  font-weight: 700;
+  color: #9cb4cc;
+}
+
 .cs-copy-btn {
-  position: absolute;
-  inset-block-start: 7px;
-  inset-inline-end: 8px;
   display: inline-flex;
   align-items: center;
   gap: 4px;
@@ -4368,10 +4385,10 @@ dialog::backdrop {
 
 .cs-code-pre {
   margin: 0;
-  padding: 11px 68px 11px 14px;
+  padding: 11px 14px;
   font-family: var(--font-mono);
-  font-size: 12.8px;
-  line-height: 1.55;
+  font-size: 13px;
+  line-height: 1.58;
   color: #e6f0fa;
   overflow-x: auto;
 }

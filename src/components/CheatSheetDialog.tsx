@@ -6,37 +6,11 @@ import {
   Search,
   X,
 } from 'lucide-react';
-import rawCheatsheet from '../data/pythonCheatsheet.json';
-
-type CheatsheetBlock =
-  | { kind: 'code'; lang: string; code: string }
-  | { kind: 'heading'; text: string }
-  | { kind: 'note'; text: string }
-  | { kind: 'table'; headers: string[]; rows: string[][] };
-
-interface CheatsheetSection {
-  id: string;
-  title: string;
-  zhTitle: string;
-  blocks: CheatsheetBlock[];
-}
-
-interface CheatsheetCategory {
-  id: string;
-  zhName: string;
-  enName: string;
-  sections: CheatsheetSection[];
-}
-
-interface CheatsheetData {
-  sourceUrl: string;
-  sourceTitle: string;
-  totalSections: number;
-  totalSnippets: number;
-  categories: CheatsheetCategory[];
-}
-
-const CHEATSHEET = rawCheatsheet as unknown as CheatsheetData;
+import {
+  CHEATSHEET_TOTAL_SECTIONS,
+  PYTHON_CHEATSHEET_CATEGORIES,
+  type CheatsheetSection,
+} from '../data/pythonCheatsheet';
 
 interface CheatSheetDialogProps {
   open: boolean;
@@ -52,7 +26,7 @@ export const CheatSheetDialog: React.FC<CheatSheetDialogProps> = ({
   const pressedOutsideRef = useRef(false);
 
   const [activeCatId, setActiveCatId] = useState<string>(
-    CHEATSHEET.categories[0]?.id ?? 'collections'
+    PYTHON_CHEATSHEET_CATEGORIES[0]?.id ?? 'collections'
   );
   const [query, setQuery] = useState('');
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
@@ -71,8 +45,8 @@ export const CheatSheetDialog: React.FC<CheatSheetDialogProps> = ({
 
   const activeCategory = useMemo(
     () =>
-      CHEATSHEET.categories.find((c) => c.id === activeCatId) ??
-      CHEATSHEET.categories[0],
+      PYTHON_CHEATSHEET_CATEGORIES.find((c) => c.id === activeCatId) ??
+      PYTHON_CHEATSHEET_CATEGORIES[0],
     [activeCatId]
   );
 
@@ -81,20 +55,25 @@ export const CheatSheetDialog: React.FC<CheatSheetDialogProps> = ({
       return activeCategory?.sections ?? [];
     }
     const hits: CheatsheetSection[] = [];
-    for (const cat of CHEATSHEET.categories) {
+    for (const cat of PYTHON_CHEATSHEET_CATEGORIES) {
       for (const sec of cat.sections) {
-        const titleMatch =
+        const metaMatch =
           sec.title.toLowerCase().includes(trimmedQuery) ||
-          sec.zhTitle.toLowerCase().includes(trimmedQuery) ||
-          cat.zhName.toLowerCase().includes(trimmedQuery) ||
-          cat.enName.toLowerCase().includes(trimmedQuery);
-        if (titleMatch) {
+          sec.enTag.toLowerCase().includes(trimmedQuery) ||
+          sec.summary.toLowerCase().includes(trimmedQuery) ||
+          cat.name.toLowerCase().includes(trimmedQuery);
+        if (metaMatch) {
           hits.push(sec);
           continue;
         }
         const matchedBlocks = sec.blocks.filter((b) => {
-          if (b.kind === 'code') return b.code.toLowerCase().includes(trimmedQuery);
-          if (b.kind === 'heading' || b.kind === 'note') {
+          if (b.kind === 'code') {
+            return (
+              b.code.toLowerCase().includes(trimmedQuery) ||
+              (b.caption?.toLowerCase().includes(trimmedQuery) ?? false)
+            );
+          }
+          if (b.kind === 'note') {
             return b.text.toLowerCase().includes(trimmedQuery);
           }
           return (
@@ -159,16 +138,15 @@ export const CheatSheetDialog: React.FC<CheatSheetDialogProps> = ({
       <div className="dialog-head cs-dialog-head">
         <div className="cs-dialog-title-wrap">
           <h1 id="cheatsheet-title" className="dialog-title">
-            Python 速查手册
+            Python 3 中文速查手册
           </h1>
           <a
-            href={CHEATSHEET.sourceUrl}
+            href="https://github.com/gto76/python-cheatsheet"
             target="_blank"
             rel="noreferrer"
             className="cs-source-link"
           >
-            gto76/python-cheatsheet（{CHEATSHEET.totalSections} 专题 ·{' '}
-            {CHEATSHEET.totalSnippets} 段代码）
+            基于 gto76/python-cheatsheet 体系精炼总结 · 共 {CHEATSHEET_TOTAL_SECTIONS} 个核心专题
             <ExternalLink size={12} aria-hidden="true" />
           </a>
         </div>
@@ -178,10 +156,10 @@ export const CheatSheetDialog: React.FC<CheatSheetDialogProps> = ({
             <Search size={14} aria-hidden="true" />
             <input
               type="search"
-              placeholder="搜索语法、方法或库（如 list、regex、json、pandas…）"
+              placeholder="搜中文或关键字（如 字典、切片、正则、json、报错…）"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              aria-label="搜索 Python 速查手册"
+              aria-label="搜索 Python 中文速查手册"
             />
           </label>
           <button
@@ -195,10 +173,10 @@ export const CheatSheetDialog: React.FC<CheatSheetDialogProps> = ({
         </div>
       </div>
 
-      {/* 8 Top-Level Category Tabs */}
+      {/* 6 Curated Category Tabs */}
       {!trimmedQuery && (
         <div className="cs-cat-tabs" role="tablist" aria-label="速查分类">
-          {CHEATSHEET.categories.map((cat) => (
+          {PYTHON_CHEATSHEET_CATEGORIES.map((cat) => (
             <button
               key={cat.id}
               type="button"
@@ -210,7 +188,7 @@ export const CheatSheetDialog: React.FC<CheatSheetDialogProps> = ({
                 if (bodyRef.current) bodyRef.current.scrollTop = 0;
               }}
             >
-              {cat.zhName}
+              {cat.name}
             </button>
           ))}
         </div>
@@ -226,8 +204,8 @@ export const CheatSheetDialog: React.FC<CheatSheetDialogProps> = ({
               className="cs-sec-pill"
               onClick={() => scrollToSection(sec.id)}
             >
-              <code>{sec.title}</code>
-              <span>{sec.zhTitle}</span>
+              <span>{sec.title}</span>
+              <code>{sec.enTag}</code>
             </button>
           ))}
         </div>
@@ -249,7 +227,7 @@ export const CheatSheetDialog: React.FC<CheatSheetDialogProps> = ({
 
         {visibleSections.length === 0 ? (
           <div className="cs-empty">
-            没有找到与「{query}」匹配的 Python 速查条目，换个关键词试试吧（例如 `dict`、`format`、`pathlib`、`try`）。
+            没有找到与「{query}」匹配的条目，试试搜索「列表」「字典」「格式化」「正则」「文件」「报错」等关键词。
           </div>
         ) : (
           visibleSections.map((sec) => (
@@ -260,26 +238,21 @@ export const CheatSheetDialog: React.FC<CheatSheetDialogProps> = ({
             >
               <div className="cs-section__head">
                 <h2>
-                  <span className="cs-section__en">{sec.title}</span>
-                  <span className="cs-section__zh">{sec.zhTitle}</span>
+                  <span className="cs-section__title">{sec.title}</span>
+                  <code className="cs-section__tag">{sec.enTag}</code>
                 </h2>
+                <p className="cs-section__summary">{sec.summary}</p>
               </div>
 
               <div className="cs-section__blocks">
                 {sec.blocks.map((blk, bi) => {
                   const key = `${sec.id}-${bi}`;
-                  if (blk.kind === 'heading') {
-                    return (
-                      <h3 key={key} className="cs-subhead">
-                        {blk.text}
-                      </h3>
-                    );
-                  }
                   if (blk.kind === 'note') {
                     return (
-                      <p key={key} className="cs-note">
-                        • {blk.text}
-                      </p>
+                      <div key={key} className="cs-tip-box">
+                        <strong>💡 要点提醒：</strong>
+                        {blk.text}
+                      </div>
                     );
                   }
                   if (blk.kind === 'table') {
@@ -311,24 +284,27 @@ export const CheatSheetDialog: React.FC<CheatSheetDialogProps> = ({
                   const isCopied = copiedKey === key;
                   return (
                     <div key={key} className="cs-code-wrap">
-                      <button
-                        type="button"
-                        className="cs-copy-btn"
-                        onClick={() => handleCopy(key, blk.code)}
-                        aria-label="复制代码"
-                      >
-                        {isCopied ? (
-                          <>
-                            <Check size={12} aria-hidden="true" />
-                            已复制
-                          </>
-                        ) : (
-                          <>
-                            <Copy size={12} aria-hidden="true" />
-                            复制
-                          </>
-                        )}
-                      </button>
+                      <div className="cs-code-head">
+                        <span>{blk.caption || '代码示例'}</span>
+                        <button
+                          type="button"
+                          className="cs-copy-btn cs-copy-btn--inline"
+                          onClick={() => handleCopy(key, blk.code)}
+                          aria-label="复制代码"
+                        >
+                          {isCopied ? (
+                            <>
+                              <Check size={12} aria-hidden="true" />
+                              已复制
+                            </>
+                          ) : (
+                            <>
+                              <Copy size={12} aria-hidden="true" />
+                              复制
+                            </>
+                          )}
+                        </button>
+                      </div>
                       <pre className="cs-code-pre">
                         <code>{blk.code}</code>
                       </pre>
