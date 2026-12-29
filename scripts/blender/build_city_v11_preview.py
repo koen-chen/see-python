@@ -10,6 +10,7 @@ from mathutils import Vector
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import build_city_diorama as c
 import buildings
+from buildings.east_yacht_marina import LANDING_Y, BOAT
 from buildings.python_monument import CENTER as MONUMENT_CENTER
 from buildings.river_lamp import build_river_lamp
 
@@ -163,7 +164,10 @@ def coastal_foundation(ys):
                 rows = [[(cx+radius*f*cos(a),cy+radius*f*sin(a),z-rng.random()*.046)
                          for a in angles] for f,z in
                         [(.84,-.68),(1,peak-.14),(rng.uniform(.32,.73),peak)]]
-                c.loft(rows,rng.choice(stone))
+                color = rng.choice(stone)  # Keep the rest of the seeded coast unchanged.
+                if cx+radius >= X and LANDING_Y[0]-.15-radius < cy < LANDING_Y[1]+.15+radius:
+                    continue
+                c.loft(rows,color)
     # Continuous submerged channel floor under the original water mesh.
     for a,b in zip(ys,ys[1:]):
         quad([(river(v)+s*BANK,v) for v,s in ((a,-1),(a,1),(b,1),(b,-1))],
@@ -374,8 +378,7 @@ def streets(include_static_pods=True):
     geo.finish('South bridge',bevel=0)
     if include_static_pods:
         c.pod(bx-.16,SOUTH+.235)
-        c.pod(10.5,SOUTH-.235)
-        geo.finish('Autonomous pods',bevel=.001)
+        geo.finish('Autonomous shuttle',bevel=.001)
 
 
 def rect(x,y,w,d):
@@ -414,6 +417,8 @@ def plots():
         obj.rotation_euler.z=yaw*pi/180
         # The rotating logo stays inside the dais footprint at every angle.
         c.fixtures.append((obj,key))
+    # Offshore scenery has no chapter ID or walkable collider.
+    buildings.build_east_yacht_marina(c.group)
     c.parks()
     pads={}
     def pave(label,x1,y1,x2,y2):
@@ -470,6 +475,8 @@ def plots():
     pave('Compass south',7.63,-3.55,8.53,-3.32)
     pave('Maker north',11.42,-3.55,12.02,2.3)
     pave('Maker south',11.42,-8.3,12.02,-4.55)
+    # The reserved paving also excludes both rows of rim trees between E02 and E03.
+    pave('Marina approach',OUT+EDGE,LANDING_Y[0],X,LANDING_Y[1])
     # Every branch must touch a sidewalk or another paved surface.
     for label,q in walks:
         assert c.nearest(q,c.roads+[v for k,v in walks if k!=label]+
@@ -611,6 +618,17 @@ def audit():
         strength = shader.inputs['Emission Strength'].default_value
         assert strength > 0, name
         print(f'PASS: {owner.name} {name} emission {strength:.2f}')
+    dock = bpy.data.objects['East_Yacht_Marina']
+    yacht = bpy.data.objects['East_Yacht']
+    assert (yacht.location-BOAT).length < 1e-5
+    assert min((yacht.matrix_world @ Vector(v)).x for v in yacht.bound_box) > X
+    assert abs(min(v.co.x for v in dock.data.vertices)-(X+.12)) < 1e-5
+    for obj, codes in [(dock, ('ffe2a2',)), (yacht, ('ffcf70','22e480','ff4036','fffde4'))]:
+        for code in codes:
+            mat, = (m for m in obj.data.materials if m.name.startswith('City.'+code))
+            shader = next(n for n in mat.node_tree.nodes if n.type == 'BSDF_PRINCIPLED')
+            assert shader.inputs['Emission Strength'].default_value > 0, mat.name
+    print('PASS: east landing, offshore yacht pivot and marina lights')
     paths=dict(walks)
     for obj,key in c.fixtures:
         if isinstance(key,int) or key == "Monument":

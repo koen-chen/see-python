@@ -18,7 +18,7 @@
 | `src/data/cityBuildings.json` | 自动导出的 18 栋建筑 Three.js Y-up 包围盒与坐标 |
 | `src/data/cityColliders.json` | 自动导出的建筑/树木/座椅/路灯精确多边形与圆杆碰撞体 |
 | `src/data/cityTrafficPaths.json` | 自动导出的无人穿梭车闭合巡航路线 |
-| `src/components/CityWorld3D.tsx` | Three.js 场景渲染、昼夜光照切换、招牌自发光控制、拱桥高程同步、机器人 A* 寻路、游船/无人车/无人机动画 |
+| `src/components/CityWorld3D.tsx` | Three.js 场景渲染、昼夜光照切换、招牌自发光控制、拱桥高程同步、机器人 A* 寻路、游艇、4 枚航标浮标、1 辆无人穿梭车与无人机动画 |
 | `src/lib/bayOcean.ts` | 海湾水面、岸线浪花、帆船与远山。由城市组件同步昼夜、逐帧更新并释放资源，天空与星月由 `threeHelpers.ts` 的 `createBaySky` 提供 |
 | `src/lib/cityCollision.ts` | 机器人碰撞解析与 A* 寻路引擎（岛屿边界 `±15.8 × ±10.2`） |
 | `src/styles/main.css` | 全局与昼夜模式（`.game-viewport--night`）UI 样式与文字配色 |
@@ -28,6 +28,7 @@
 ## 2. 坐标系与尺寸约定（核心防坑）
 
 - **岛屿尺寸**：`33.0 m × 21.6 m`（Blender 中 `X ∈ [-16.5, +16.5]`, `Y ∈ [-10.8, +10.8]`，Z 向上）。
+- **东岸游艇码头**：`buildings/east_yacht_marina.py` 在 E02 与 E03 之间生成固定的 `East_Yacht_Marina` 和独立的 `East_Yacht`。入口铺装从人行道延至 X=16.5 的海堤。游艇以 Blender 坐标 (19.23, −0.638, −0.125) 为水线原点，Three.js 只对游艇施加起伏和摇摆，并按昼夜切换码头灯、舱灯与航行灯。两者均不计入 18 栋章节建筑或陆地碰撞体。
 - **海湾岸线**：`coastal_foundation()` 独立生成压顶、海堤、潮间带礁石与延至 −2.35 m 的水下台地。保留原岛面网格名供草地检测。修改岸线时同步 `bayOcean.ts` 的圆角矩形（半宽 16.5、半深 10.8、圆角 3.6 m）与两端河口（半宽 1.02 m）。海面基准 −0.125 m，河口抬至 −0.095 m，岛内由运河网格接管。
 - **Blender → Three.js 坐标转换**（导出启用 `export_yup=True`）：
   - `three.x = blender.x`
@@ -120,7 +121,7 @@ cd scripts/blender && /Applications/Blender.app/Contents/MacOS/Blender --backgro
 导出过程中会自动执行 `audit()`，确认输出包含：
 - `PASS: monument 1.449224 x 1.449224 x 4.84970379 m, logo pivot 3.990 m`（倒角后尺寸，另核验六种发光材质和全城最高限制）
 - `PASS: 18 lamps (10 river, 8 road)`
-- `PASS: 18 aligned entrances, 27 pedestrian paths`
+- `PASS: 18 aligned entrances, 28 pedestrian paths`
 - `PASS: ... footprints, zero collisions`
 
 ### ② 清理缓存并构建前端

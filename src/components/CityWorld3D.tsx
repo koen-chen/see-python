@@ -556,111 +556,50 @@ function createRadialGlowTexture(
   return tex;
 }
 
-function createRiverBoatMesh(): {
-  group: THREE.Group;
-  wake: THREE.Mesh;
-  nightGlow: THREE.Group;
-} {
-  const boat = new THREE.Group();
-  const hullMat = new THREE.MeshPhysicalMaterial({
-    color: 0xfaf5ec,
-    roughness: 0.25,
-    clearcoat: 0.5,
+function createRiverChannelBuoy(variant: 'port' | 'starboard') {
+  const root = new THREE.Group();
+  root.name = `RiverChannelBuoy_${variant}`;
+  const float = new THREE.Group();
+  root.add(float);
+  const paint = new THREE.MeshStandardMaterial({
+    color: variant === 'port' ? 0xe82b22 : 0x007451, roughness: 0.32,
   });
-  const trimMat = new THREE.MeshStandardMaterial({ color: 0xdd6845, roughness: 0.35 });
-  const deckMat = new THREE.MeshStandardMaterial({ color: 0xdbab70, roughness: 0.55 });
-  const glassMat = new THREE.MeshPhysicalMaterial({
-    color: 0x72c2e0,
-    roughness: 0.1,
-    metalness: 0.15,
-    transparent: true,
-    opacity: 0.82,
+  const stripe = new THREE.MeshStandardMaterial({ color: 0xfff9e8 });
+  const steel = new THREE.MeshStandardMaterial({ color: 0x506577, metalness: 0.72, roughness: 0.3 });
+  const beacon = new THREE.MeshStandardMaterial({ color: 0xffe4a4, emissive: 0xffb343 });
+  function part(geometry: THREE.BufferGeometry, material: THREE.Material, y: number) {
+    const mesh = new THREE.Mesh(geometry, material);
+    mesh.position.y = y;
+    float.add(mesh);
+    return mesh;
+  }
+  part(new THREE.SphereGeometry(0.08, 24, 12), paint, 0.018).scale.y = 0.62;
+  part(new THREE.CylinderGeometry(0.064, 0.076, 0.034, 24), paint, 0.05);
+  part(new THREE.CylinderGeometry(0.05, 0.064, 0.04, 24), stripe, 0.087);
+  part(new THREE.CylinderGeometry(0.037, 0.05, 0.036, 24), paint, 0.125);
+  for (let i = 0; i < 4; i++) {
+    const angle = i * Math.PI / 2;
+    const post = part(new THREE.CylinderGeometry(0.003, 0.004, 0.063, 8), steel, 0.174);
+    post.position.set(0.026 * Math.cos(angle), post.position.y, 0.026 * Math.sin(angle));
+  }
+  part(new THREE.CylinderGeometry(0.037, 0.037, 0.011, 16), steel, 0.207);
+  part(new THREE.SphereGeometry(0.024, 16, 12), beacon, 0.236);
+
+  // Anchor the waves to the canal surface, independent of the rocking float.
+  const rings = [0, 0.5].map(() => {
+    const ring = new THREE.Mesh(new THREE.RingGeometry(0.94, 1, 48),
+      new THREE.MeshBasicMaterial({ color: 0xc4ffff, transparent: true, depthWrite: false }));
+    ring.rotation.x = -Math.PI / 2;
+    root.add(ring);
+    return ring;
   });
-  const glowMat = new THREE.MeshStandardMaterial({
-    color: 0xffe3a3,
-    emissive: 0xffd27a,
-    emissiveIntensity: 1.1,
-  });
-
-  // Tapered futuristic hull oriented facing +Z
-  const hull = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.085, 0.58), hullMat);
-  hull.position.set(0, 0.035, 0);
-  hull.castShadow = true;
-  boat.add(hull);
-
-  const bow = new THREE.Mesh(new THREE.ConeGeometry(0.115, 0.20, 4), hullMat);
-  bow.rotation.x = Math.PI / 2;
-  bow.rotation.y = Math.PI / 4;
-  bow.scale.set(1.0, 1.0, 0.48);
-  bow.position.set(0, 0.04, 0.36);
-  bow.castShadow = true;
-  boat.add(bow);
-
-  const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.232, 0.022, 0.60), trimMat);
-  stripe.position.set(0, 0.068, 0.01);
-  boat.add(stripe);
-
-  const deck = new THREE.Mesh(new THREE.BoxGeometry(0.19, 0.016, 0.52), deckMat);
-  deck.position.set(0, 0.082, 0);
-  boat.add(deck);
-
-  // Warm-lit panoramic passenger cabin
-  const innerCabin = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.085, 0.28), glowMat);
-  innerCabin.position.set(0, 0.13, -0.02);
-  boat.add(innerCabin);
-
-  const canopy = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.105, 0.34), glassMat);
-  canopy.position.set(0, 0.135, -0.02);
-  canopy.castShadow = true;
-  boat.add(canopy);
-
-  const roof = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.018, 0.30), hullMat);
-  roof.position.set(0, 0.194, -0.02);
-  boat.add(roof);
-
-  // Trailing water wake ripple behind stern (-Z)
-  const wake = new THREE.Mesh(
-    new THREE.RingGeometry(0.06, 0.15, 18),
-    new THREE.MeshBasicMaterial({
-      color: 0xe6fbff,
-      transparent: true,
-      opacity: 0.45,
-      side: THREE.DoubleSide,
-      depthWrite: false,
-    })
-  );
-  wake.rotation.x = -Math.PI / 2;
-  wake.position.set(0, 0.006, -0.34);
-  boat.add(wake);
-
-  // Nighttime cabin halo + bow searchlight beam across the water
-  const nightGlow = new THREE.Group();
-  const bowBeam = new THREE.Mesh(
-    new THREE.CircleGeometry(0.42, 20, -Math.PI / 3, (Math.PI * 2) / 3),
-    new THREE.MeshBasicMaterial({
-      color: 0xffe4a0,
-      transparent: true,
-      opacity: 0.34,
-      blending: THREE.AdditiveBlending,
-      depthWrite: false,
-      side: THREE.DoubleSide,
-    })
-  );
-  bowBeam.rotation.x = -Math.PI / 2;
-  bowBeam.rotation.z = -Math.PI / 2;
-  bowBeam.position.set(0, 0.014, 0.44);
-  nightGlow.add(bowBeam);
-
-  const bowLamp = new THREE.Mesh(
-    new THREE.SphereGeometry(0.026, 10, 10),
-    new THREE.MeshBasicMaterial({ color: 0xfff3c4 })
-  );
-  bowLamp.position.set(0, 0.095, 0.43);
-  nightGlow.add(bowLamp);
-  nightGlow.visible = false;
-  boat.add(nightGlow);
-
-  return { group: boat, wake, nightGlow };
+  return { root, float, beacon, rings, dispose() {
+    root.removeFromParent();
+    root.traverse(obj => {
+      if (obj instanceof THREE.Mesh) obj.geometry.dispose();
+    });
+    for (const mat of [paint, stripe, steel, beacon, ...rings.map(r => r.material)]) mat.dispose();
+  }};
 }
 
 function createDeliveryDroneMesh(accentHex: number): {
@@ -1016,6 +955,7 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
       kind:
         | 'lamp'
         | 'lampAccent'
+        | 'cabin'
         | 'sign24Bg'
         | 'sign24Logo'
         | 'building'
@@ -1043,6 +983,8 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
     const nightEmissives: NightEmissiveRec[] = [];
     const nightGlasses: NightGlassRec[] = [];
     const monumentEmissives: MonumentEmissiveRec[] = [];
+    let eastYachtNode: THREE.Object3D | null = null;
+    let baseY = 0;
     let monumentLogoNode: THREE.Object3D | null = null;
     const lawnTextures = createLawnPbrTextures();
     let livingGrass: LivingGrassField | null = null;
@@ -1118,6 +1060,14 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
       sp.renderOrder = 12;
       nightLightsGroup.add(sp);
     };
+
+    // Bollard lenses in pier(), converted from Blender Y to Three.js Z.
+    for (const [x, z] of [[16.79, 1.18], [17.12, 0.31], [17.53, -2.12], [18.28, -1.16], [19.68, -1.17]]) {
+      addNightHalo(x, 0.325, z, 0.48, glowTexWarm, 0.82);
+    }
+    const pierLight = new THREE.PointLight(0xffc277, 1.15, 3.1, 2);
+    pierLight.position.set(18.52, 0.86, -0.68);
+    nightLightsGroup.add(pierLight);
 
     // 1) All 10 Riverfront Streetlamps (RiverLamp_01..10): bulb halo + golden boardwalk ground spill + paired PointLights
     for (const rl of RIVER_LAMPS) {
@@ -1282,6 +1232,7 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
           // Identify owner node (Building_XX, Python_Monument, RiverLamp_XX, Fountain, Compass)
           let ownerKind:
             | 'lamp'
+            | 'yacht'
             | 'building'
             | 'monument'
             | 'fountain'
@@ -1307,7 +1258,13 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
               clickableMeshes.push(mesh);
               break;
             }
-            if (/^(RiverLamp|RoadLamp)_/.test(cur.name)) {
+            if (cur.name === 'East_Yacht') {
+              eastYachtNode = cur;
+              baseY = cur.position.y;
+              ownerKind = 'yacht';
+              break;
+            }
+            if (cur.name === 'East_Yacht_Marina' || /^(RiverLamp|RoadLamp)_/.test(cur.name)) {
               ownerKind = 'lamp';
               break;
             }
@@ -1344,6 +1301,16 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
                     };
                   }
                   monumentEmissives.push({ mat: std, role, litColor: new THREE.Color(monumentPalette[role].lit) });
+                }
+                return cloned;
+              }
+              if (ownerKind === 'yacht') {
+                const glass = std.name.startsWith('City.123651');
+                if (glass) std.emissive.setHex(0xffb456);
+                if (glass || std.emissive.getHex() !== 0) {
+                  nightEmissives.push({
+                    mat: std, baseIntensity: std.emissiveIntensity, kind: glass ? 'cabin' : 'lampAccent',
+                  });
                 }
                 return cloned;
               }
@@ -1421,7 +1388,7 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
       setCityLoaded(true);
     });
 
-    // Dynamic Autonomous Pod Fleet cruising smoothly along the exact curved road loop & arched river bridge!
+    // Single autonomous shuttle on the grand loop.
     const trafficCurve = new THREE.CatmullRomCurve3(
       cityTrafficPaths.grandLoop.points.map(
         ([x, z]) =>
@@ -1444,49 +1411,21 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
     const trafficGroup = new THREE.Group();
     scene.add(trafficGroup);
 
-    // 1. Autonomous River Sightseeing Boat cruising a smooth closed U-turn loop inside the S-curve river
-    const riverBoat = createRiverBoatMesh();
-    scene.add(riverBoat.group);
-    const riverBoatPts: THREE.Vector3[] = [];
-    {
-      const zMin = -7.6;
-      const zMax = 6.2; // stays cleanly north of the southern bridge (edge z ≈ +8.51)
-      const laneOffset = 0.40; // river half-width is 1.02m -> generous margin on both banks
-      const straightSteps = 44;
-      const turnSteps = 18;
-      const yWater = -0.095;
+    const buoys = [-6.8, -2.2, 2.4, 5.8].map((z, i) => {
+      const port = i % 2 === 0;
+      const buoy = createRiverChannelBuoy(port ? 'port' : 'starboard');
+      buoy.root.position.set(riverCenterXThree(z) + (port ? -0.16 : 0.16), -0.091, z);
+      const halo = new THREE.Sprite(new THREE.SpriteMaterial({
+        map: glowTexWarm, blending: THREE.AdditiveBlending, depthWrite: false,
+      }));
+      halo.position.y = 0.236;
+      halo.scale.setScalar(0.53);
+      buoy.float.add(halo);
+      scene.add(buoy.root);
+      return { ...buoy, halo, phase: i * 1.61 };
+    });
 
-      // Southbound along west channel (lat = -laneOffset)
-      for (let i = 0; i < straightSteps; i++) {
-        const z = zMin + ((zMax - zMin) * i) / straightSteps;
-        riverBoatPts.push(new THREE.Vector3(riverCenterXThree(z) - laneOffset, yWater, z));
-      }
-      // Smooth south semicircular U-turn (west -> south apex -> east)
-      for (let i = 0; i < turnSteps; i++) {
-        const a = Math.PI - (Math.PI * i) / turnSteps; // PI -> 0
-        const lat = Math.cos(a) * laneOffset;
-        const z = zMax + Math.sin(a) * laneOffset;
-        riverBoatPts.push(new THREE.Vector3(riverCenterXThree(z) + lat, yWater, z));
-      }
-      // Northbound along east channel (lat = +laneOffset)
-      for (let i = 0; i < straightSteps; i++) {
-        const z = zMax - ((zMax - zMin) * i) / straightSteps;
-        riverBoatPts.push(new THREE.Vector3(riverCenterXThree(z) + laneOffset, yWater, z));
-      }
-      // Smooth north semicircular U-turn (east -> north apex -> west)
-      for (let i = 0; i < turnSteps; i++) {
-        const a = (Math.PI * i) / turnSteps; // 0 -> PI
-        const lat = Math.cos(a) * laneOffset;
-        const z = zMin - Math.sin(a) * laneOffset;
-        riverBoatPts.push(new THREE.Vector3(riverCenterXThree(z) + lat, yWater, z));
-      }
-    }
-    const riverBoatCurve = new THREE.CatmullRomCurve3(riverBoatPts, true, 'centripetal');
-    const riverBoatSpeedU = 0.95 / riverBoatCurve.getLength(); // serene ~0.95 m/s cruising speed
-    const boatPos = new THREE.Vector3();
-    const boatAhead = new THREE.Vector3();
-
-    // 2. Two Low-Altitude Mini Delivery Drones patrolling above Delivery Hub (04) & East Plaza
+    // Two Low-Altitude Mini Delivery Drones patrolling above Delivery Hub (04) & East Plaza
     const drones = [
       {
         ...createDeliveryDroneMesh(0x2be8d8),
@@ -1515,7 +1454,7 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
 
     void loadAutonomousPodTemplate().then((podTemplate) => {
       if (disposed || !podTemplate) return;
-      const initialPhases = [0.025, 0.525]; // 2 passenger-scale autonomous shuttles cruising opposite halves of the city loop
+      const initialPhases = [0.025];
       for (const phase of initialPhases) {
         const podRoot = new THREE.Group();
         const podMesh = podTemplate.clone(true);
@@ -1895,7 +1834,7 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
         cl.mesh.visible = !isNight;
       }
       nightLightsGroup.visible = isNight;
-      riverBoat.nightGlow.visible = isNight;
+      for (const buoy of buoys) buoy.halo.visible = isNight;
       if (lawnMaterial) {
         lawnMaterial.color.setHex(isNight ? 0xb4cec0 : 0xffffff);
       }
@@ -1911,6 +1850,8 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
       for (const rec of nightEmissives) {
         if (rec.kind === 'lamp') {
           rec.mat.emissiveIntensity = isNight ? 4.8 : 0.06;
+        } else if (rec.kind === 'cabin') {
+          rec.mat.emissiveIntensity = isNight ? 0.68 : 0;
         } else if (rec.kind === 'lampAccent') {
           rec.mat.emissiveIntensity = isNight ? 2.4 : 0.12;
         } else if (rec.kind === 'sign24Bg') {
@@ -2342,15 +2283,24 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
         tp.root.lookAt(podAhead);
       }
 
-      // Cruise river sightseeing boat along smooth closed U-turn loop inside the turquoise river
-      const boatU = (t * riverBoatSpeedU) % 1;
-      riverBoatCurve.getPointAt(boatU, boatPos);
-      riverBoatCurve.getPointAt((boatU + 0.008) % 1, boatAhead);
-      const bobY = Math.sin(t * 2.4) * 0.008;
-      riverBoat.group.position.set(boatPos.x, boatPos.y + bobY, boatPos.z);
-      riverBoat.group.lookAt(boatAhead.x, boatPos.y + bobY, boatAhead.z);
-      const wakeScale = 0.85 + ((t * 0.9) % 1) * 0.6;
-      riverBoat.wake.scale.set(wakeScale, wakeScale, 1);
+      if (eastYachtNode) {
+        eastYachtNode.position.y = baseY + Math.sin(t * 1.35) * 0.015;
+        eastYachtNode.rotation.z = Math.sin(t * 1.05 + 0.6) * 0.014;
+        eastYachtNode.rotation.x = Math.cos(t * 0.9) * 0.008;
+      }
+      for (const { float, phase, rings, beacon, halo } of buoys) {
+        float.position.y = 0.009 * Math.sin(t * 2.1 + phase);
+        float.rotation.z = 0.065 * Math.sin(t * 1.7 + phase);
+        float.rotation.x = 0.04 * Math.cos(t * 1.4 + phase);
+        const pulse = 0.5 + 0.5 * Math.sin(t * 3 + phase);
+        beacon.emissiveIntensity = halo.visible ? 1.5 + 2 * pulse : 0.12;
+        halo.material.opacity = 0.60 + 0.38 * pulse;
+        rings.forEach((ring, i) => {
+          const age = (t * 0.52 + phase + i * 0.5) % 1;
+          ring.scale.setScalar(0.09 + age * 0.3);
+          ring.material.opacity = 0.62 * (1 - age);
+        });
+      }
 
       // Gently hover & patrol 2 low-altitude mini delivery drones above Delivery Hub & Market
       for (const d of drones) {
@@ -2436,6 +2386,11 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
       motes.mesh.dispose();
       motes.mesh.geometry.dispose();
       motes.mesh.material.dispose();
+      for (const buoy of buoys) {
+        buoy.halo.material.dispose();
+        buoy.dispose();
+      }
+      pierLight.dispose();
       nightPoolGeo.dispose();
       glowTexWarm.dispose();
       glowTexCyan.dispose();
