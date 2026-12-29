@@ -1,9 +1,8 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
   ArrowLeft,
   ArrowRight,
-  BookOpen,
   Box,
   CheckCircle2,
   ChevronDown,
@@ -13,17 +12,12 @@ import {
   Circle,
   Code2,
   Columns2,
-  HelpCircle,
-  Lightbulb,
   Maximize2,
   Pause,
   Play,
   RotateCcw,
-  ShieldAlert,
-  X,
-  XCircle,
 } from 'lucide-react';
-import type { Chapter, ContentBlock, Episode } from '../types';
+import type { Chapter, Episode } from '../types';
 import type { PyRunResult } from '../lib/pyodideRunner';
 import type { WorldThemeMode } from '../lib/threeHelpers';
 import { getGuidedSteps } from '../lib/guidedSteps';
@@ -55,30 +49,12 @@ interface LessonStudioProps {
 
 type StudioLayoutMode = 'split' | 'stage3d';
 
-function renderRichText(text: string): React.ReactNode {
-  const parts = text.split(/(\*\*[^*]+\*\*|`[^`]+`)/g);
-  return parts.map((part, idx) => {
-    if (part.startsWith('**') && part.endsWith('**')) {
-      return <strong key={idx}>{part.slice(2, -2)}</strong>;
-    }
-    if (part.startsWith('`') && part.endsWith('`')) {
-      return (
-        <code key={idx} className="inline-code">
-          {part.slice(1, -1)}
-        </code>
-      );
-    }
-    return <React.Fragment key={idx}>{part}</React.Fragment>;
-  });
-}
-
 export const LessonStudio: React.FC<LessonStudioProps> = ({
   chapter,
   chapterEpisodes,
   episode,
   completedEpisodes,
   isCompleted,
-  isQuizSolved,
   totalEpisodes,
   themeMode,
   onSelectEpisode,
@@ -95,7 +71,7 @@ export const LessonStudio: React.FC<LessonStudioProps> = ({
     [episode, chapter, textbook, chapterGuide, episodeQuiz]
   );
 
-  // Beginner-first default: Split-screen workbench (Mentor Left + 3D Stage & Live Python Right!)
+  // Beginner-first default: Split-screen workbench (Mentor Left + 3D Stage & Live Python Right)
   const [layoutMode, setLayoutMode] = useState<StudioLayoutMode>('split');
   const [stageCollapsed, setStageCollapsed] = useState(false);
 
@@ -122,10 +98,7 @@ export const LessonStudio: React.FC<LessonStudioProps> = ({
   const [boardOpen, setBoardOpen] = useState(true);
   const [passedExercises, setPassedExercises] = useState<string[]>([]);
   const [showRightHud, setShowRightHud] = useState(false);
-  const [fullSheetOpen, setFullSheetOpen] = useState(false);
   const [selectedOption, setSelectedOption] = useState<string | null>(null);
-
-  const sheetDialogRef = useRef<HTMLDialogElement>(null);
 
   const applyGuideStepSync = (idx: number, stepsList = guidedSteps) => {
     const target = stepsList[idx];
@@ -178,13 +151,6 @@ export const LessonStudio: React.FC<LessonStudioProps> = ({
     setPassedExercises([]);
     setSelectedOption(null);
   }, [episode, chapter]);
-
-  useEffect(() => {
-    const d = sheetDialogRef.current;
-    if (!d) return;
-    if (fullSheetOpen && !d.open) d.showModal();
-    else if (!fullSheetOpen && d.open) d.close();
-  }, [fullSheetOpen]);
 
   const activeScenario = scenarios[scenarioIdx];
   const activeStep = activeScenario?.steps[stepIdx];
@@ -252,68 +218,6 @@ print("剩余货值:", price * stock)`);
     setSandboxCode(codeStr);
     setExerciseGradingActive(exerciseMode);
     if (layoutMode === 'stage3d') setShowRightHud(true);
-  };
-
-  const renderLegacyBlock = (block: ContentBlock, idx: number) => {
-    if (block.type === 'paragraph') return <p key={idx}>{renderRichText(block.text)}</p>;
-    if (block.type === 'quote')
-      return (
-        <blockquote key={idx} className="lesson-quote">
-          {renderRichText(block.text)}
-        </blockquote>
-      );
-    if (block.type === 'table') {
-      return (
-        <div key={idx} className="table-scroll">
-          <table className="lesson-table">
-            <thead>
-              <tr>
-                {block.headers.map((h, hi) => (
-                  <th key={hi} scope="col">
-                    {renderRichText(h)}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {block.rows.map((r, ri) => (
-                <tr key={ri}>
-                  {r.map((cell, ci) => (
-                    <td key={ci}>{renderRichText(cell)}</td>
-                  ))}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      );
-    }
-    if (block.type === 'code') {
-      return (
-        <div key={idx} className="inline-code-card">
-          <div className="inline-code-card__head">
-            <span>{block.lang === 'text' ? '预期输出' : 'Python 示例'}</span>
-            {block.lang !== 'text' && (
-              <button
-                type="button"
-                className="btn-link"
-                onClick={() => {
-                  handleLoadAndRun(block.code, false);
-                  setFullSheetOpen(false);
-                }}
-              >
-                <Play size={12} aria-hidden="true" />
-                载入代码台并运行
-              </button>
-            )}
-          </div>
-          <pre>
-            <code>{block.code}</code>
-          </pre>
-        </div>
-      );
-    }
-    return null;
   };
 
   const render3DControlsInline = () => {
@@ -425,7 +329,7 @@ print("剩余货值:", price * stock)`);
 
   return (
     <div className={`lesson-game-shell lesson-game-shell--${layoutMode}`}>
-      {/* CLEAN, MINIMAL TOP SUB-BAR (Zero redundant tabs!) */}
+      {/* CLEAN, MINIMAL TOP SUB-BAR (Zero modals, zero redundant buttons!) */}
       <div className={`lesson-subbar ${layoutMode === 'split' ? 'lesson-subbar--split' : ''}`}>
         <div className="lesson-subbar__group">
           <span className="lesson-subbar__place" title={`${chapter.name}（场景：${chapter.zone}）`}>
@@ -483,15 +387,6 @@ print("剩余货值:", price * stock)`);
             </button>
           </div>
 
-          <button
-            type="button"
-            className="hud-pill-btn hud-pill-btn--compact"
-            onClick={() => setFullSheetOpen(true)}
-          >
-            <BookOpen size={13} aria-hidden="true" />
-            完整教材
-          </button>
-
           {layoutMode === 'stage3d' && (
             <button
               type="button"
@@ -525,7 +420,7 @@ print("剩余货值:", price * stock)`);
 
       {/* =================================================================
           MODE A (DEFAULT): BEGINNER-FIRST SPLIT WORKBENCH
-          Left = Focused Mentor Lesson | Right = Embedded 3D + Live Code IDE
+          Left = Complete Mentor Lesson | Right = Embedded 3D + Live Python IDE
          ================================================================= */}
       {layoutMode === 'split' ? (
         <div className="split-workbench">
@@ -534,10 +429,12 @@ print("剩余货值:", price * stock)`);
             chapterGuide={chapterGuide}
             episode={episode}
             textbook={textbook}
+            episodeQuiz={episodeQuiz}
             guidedSteps={guidedSteps}
             guideStepIdx={guideStepIdx}
             quizChoiceId={selectedOption}
             passedExercises={passedExercises}
+            hasPrevEpisode={episode.id > 1}
             hasNextEpisode={episode.id < totalEpisodes}
             onSelectGuideStep={(idx) => applyGuideStepSync(idx)}
             onTriggerStepDemo={(idx) => {
@@ -552,12 +449,14 @@ print("剩余货值:", price * stock)`);
             }}
             onLoadAndRunCode={handleLoadAndRun}
             onLoadCodeOnly={handleLoadCodeOnly}
+            onPrevEpisode={() => {
+              if (episode.id > 1) onSelectEpisode(episode.id - 1);
+            }}
             onFinishAndNext={() => {
               if (!isCompleted) onToggleComplete(episode.id);
               if (episode.id < totalEpisodes) onSelectEpisode(episode.id + 1);
             }}
             onSelectEpisode={onSelectEpisode}
-            onOpenFullSheet={() => setFullSheetOpen(true)}
           />
 
           <div className="split-right-col">
@@ -726,7 +625,7 @@ print("剩余货值:", price * stock)`);
               handleLoadCodeOnly(c, false);
               setShowRightHud(true);
             }}
-            onOpenFullSheet={() => setFullSheetOpen(true)}
+            onSwitchToSplit={() => setLayoutMode('split')}
           />
 
           {showRightHud && (
@@ -801,326 +700,6 @@ print("剩余货值:", price * stock)`);
           </div>
         </>
       )}
-
-      {/* FULL TEXTBOOK REFERENCE DIALOG */}
-      <dialog
-        ref={sheetDialogRef}
-        className="app-dialog app-dialog--wide"
-        aria-labelledby="full-textbook-title"
-        onClose={() => setFullSheetOpen(false)}
-      >
-        <div className="dialog-head">
-          <h1 id="full-textbook-title" className="dialog-title">
-            {episode.code} · {episode.title}（完整语法教材）
-          </h1>
-          <button
-            type="button"
-            className="icon-close-btn"
-            aria-label="关闭完整教材页"
-            onClick={() => setFullSheetOpen(false)}
-            autoFocus
-          >
-            <X size={18} aria-hidden="true" />
-          </button>
-        </div>
-
-        <div className="dialog-body">
-          {chapterGuide && (
-            <section className="tb-chapter-roadmap">
-              <div className="tb-chapter-roadmap__head">
-                <span className="tb-roadmap-badge">
-                  第 {String(chapter.id).padStart(2, '0')} 章导师导学 · {chapter.name}
-                </span>
-                <span className="tb-roadmap-prereq">前置：{chapterGuide.prerequisites}</span>
-              </div>
-              <p className="tb-chapter-roadmap__intro">{renderRichText(chapterGuide.mentorIntro)}</p>
-              <div className="tb-mental-model">
-                <strong>核心心智模型：</strong>
-                {renderRichText(chapterGuide.keyMentalModel)}
-              </div>
-              <div className="tb-roadmap-steps" role="navigation" aria-label="本章五节递进学习路线">
-                {chapterGuide.learningPath.map((step) => {
-                  const isCurrent = step.episodeId === episode.id;
-                  return (
-                    <button
-                      key={step.episodeId}
-                      type="button"
-                      className={`tb-roadmap-step ${isCurrent ? 'is-current' : ''}`}
-                      onClick={() => onSelectEpisode(step.episodeId)}
-                    >
-                      <span className="tb-roadmap-step__tag">
-                        {String(step.episodeId).padStart(3, '0')} · {step.stageTag}
-                      </span>
-                      <span className="tb-roadmap-step__focus">{step.focus}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            </section>
-          )}
-
-          {textbook ? (
-            <>
-              <div className="tb-lead-box">
-                <p className="tb-lead-summary">{renderRichText(textbook.summaryOneLiner)}</p>
-                <p className="tb-lead-city">{renderRichText(textbook.cityConnection)}</p>
-              </div>
-
-              {textbook.objectives.length > 0 && (
-                <section className="tb-objectives">
-                  <h2 className="tb-subhead">本节学习目标</h2>
-                  <ul className="tb-bullets">
-                    {textbook.objectives.map((obj, idx) => (
-                      <li key={idx}>{renderRichText(obj)}</li>
-                    ))}
-                  </ul>
-                </section>
-              )}
-
-              <section className="tb-syntax-box">
-                <h2 className="tb-subhead">本节核心语法</h2>
-                <div className="tb-syntax-list">
-                  {textbook.syntaxCards.map((sc) => (
-                    <div key={sc.syntax} className="tb-syntax-item">
-                      <code>{sc.syntax}</code>
-                      <span>{sc.meaning}</span>
-                    </div>
-                  ))}
-                </div>
-              </section>
-
-              {textbook.sections.map((sec) => (
-                <section key={sec.heading} className="tutorial-section">
-                  <h2 className="tutorial-section__heading">{sec.heading}</h2>
-                  <div className="tutorial-section__prose">
-                    {sec.paragraphs?.map((p, i) => (
-                      <p key={i}>{renderRichText(p)}</p>
-                    ))}
-                    {sec.bullets && (
-                      <ul className="tb-bullets">
-                        {sec.bullets.map((b, i) => (
-                          <li key={i}>{renderRichText(b)}</li>
-                        ))}
-                      </ul>
-                    )}
-                    {sec.table && (
-                      <div className="table-scroll">
-                        <table className="lesson-table">
-                          <thead>
-                            <tr>
-                              {sec.table.headers.map((h, hi) => (
-                                <th key={hi} scope="col">
-                                  {renderRichText(h)}
-                                </th>
-                              ))}
-                            </tr>
-                          </thead>
-                          <tbody>
-                            {sec.table.rows.map((r, ri) => (
-                              <tr key={ri}>
-                                {r.map((cell, ci) => (
-                                  <td key={ci}>{renderRichText(cell)}</td>
-                                ))}
-                              </tr>
-                            ))}
-                          </tbody>
-                        </table>
-                      </div>
-                    )}
-                    {sec.code && (
-                      <div className="inline-code-card">
-                        <div className="inline-code-card__head">
-                          <span>{sec.code.caption || 'Python 示例'}</span>
-                          <button
-                            type="button"
-                            className="btn-link"
-                            onClick={() => {
-                              handleLoadAndRun(sec.code!.code, false);
-                              setFullSheetOpen(false);
-                            }}
-                          >
-                            <Play size={12} aria-hidden="true" />
-                            载入代码台运行
-                          </button>
-                        </div>
-                        <pre>
-                          <code>{sec.code.code}</code>
-                        </pre>
-                        {sec.code.output && (
-                          <div className="tb-code-output">
-                            <span className="tb-code-output__label">运行输出</span>
-                            <pre>{sec.code.output}</pre>
-                          </div>
-                        )}
-                      </div>
-                    )}
-                  </div>
-                </section>
-              ))}
-
-              <section className="tutorial-section">
-                <h2 className="tutorial-section__heading">常见错误对照</h2>
-                <div className="tutorial-body">
-                  {textbook.mistakes.map((m) => (
-                    <div key={m.title} className="mistake-card">
-                      <div className="mistake-card__title">{m.title}</div>
-                      <div className="mistake-box mistake-box--wrong">
-                        <div className="mistake-box__tag">
-                          <XCircle size={13} aria-hidden="true" /> 错误写法
-                        </div>
-                        <pre>{m.wrongCode}</pre>
-                      </div>
-                      <div className="mistake-box mistake-box--right">
-                        <div className="mistake-box__tag">
-                          <CheckCircle2 size={13} aria-hidden="true" /> 正确写法
-                        </div>
-                        <pre>{m.rightCode}</pre>
-                      </div>
-                      <p className="mistake-reason">{renderRichText(m.reason)}</p>
-                    </div>
-                  ))}
-                </div>
-              </section>
-
-              {episodeQuiz && (
-                <section className="pause-quiz-card">
-                  <div className="pause-quiz-card__head">
-                    <HelpCircle size={15} aria-hidden="true" />
-                    <span>导师随堂诊断题</span>
-                    {isQuizSolved && <span className="quiz-solved-text">已答对</span>}
-                  </div>
-                  <p className="pause-quiz-card__prompt">{episodeQuiz.prompt}</p>
-                  <div className="pause-quiz-options">
-                    {episodeQuiz.options.map((opt) => {
-                      const picked = selectedOption === opt.id;
-                      return (
-                        <button
-                          key={opt.id}
-                          type="button"
-                          className={`quiz-opt-btn ${
-                            picked ? (opt.isCorrect ? 'is-correct' : 'is-wrong') : ''
-                          }`}
-                          onClick={() => {
-                            setSelectedOption(opt.id);
-                            if (opt.isCorrect) onSolveQuiz(episode.id);
-                          }}
-                        >
-                          {opt.label}
-                        </button>
-                      );
-                    })}
-                  </div>
-                  {selectedOption && (
-                    <div className="pause-quiz-feedback" aria-live="polite">
-                      {
-                        episodeQuiz.options.find((o) => o.id === selectedOption)
-                          ?.feedback
-                      }
-                    </div>
-                  )}
-                </section>
-              )}
-
-              {textbook.exercises.length > 0 && (
-                <section className="tutorial-section">
-                  <h2 className="tutorial-section__heading">动手编程实战</h2>
-                  <div className="tutorial-body">
-                    {textbook.exercises.map((ex) => {
-                      const passed = passedExercises.includes(ex.id);
-                      return (
-                        <div key={ex.id} className="mistake-card">
-                          <div className="mistake-card__title">
-                            {ex.title} {passed && <span className="sp-pass">✓ 已通过</span>}
-                          </div>
-                          <p className="mistake-reason">{renderRichText(ex.goal)}</p>
-                          <div className="tb-code-output">
-                            <span className="tb-code-output__label">预期输出</span>
-                            <pre>{ex.expectedOutput}</pre>
-                          </div>
-                          <div className="spatial-exercise__foot">
-                            <button
-                              type="button"
-                              className="btn-primary btn-sm"
-                              onClick={() => {
-                                handleLoadCodeOnly(ex.starterCode, true);
-                                setFullSheetOpen(false);
-                              }}
-                            >
-                              <Play size={13} aria-hidden="true" />
-                              载入模板到代码台
-                            </button>
-                            <button
-                              type="button"
-                              className="btn-secondary btn-sm"
-                              onClick={() => {
-                                handleLoadCodeOnly(ex.solutionCode, true);
-                                setFullSheetOpen(false);
-                              }}
-                            >
-                              查看参考答案
-                            </button>
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </section>
-              )}
-
-              <div className="takeaway-callout">
-                <div className="takeaway-callout__label">
-                  <Lightbulb size={15} aria-hidden="true" /> 本节核心总结
-                </div>
-                <p className="takeaway-callout__text">{textbook.takeaway}</p>
-              </div>
-
-              <div className="tb-dialog-nav">
-                <button
-                  type="button"
-                  className="btn-secondary btn-sm"
-                  disabled={episode.id <= 1}
-                  onClick={() => onSelectEpisode(episode.id - 1)}
-                >
-                  <ArrowLeft size={14} aria-hidden="true" />
-                  上一节
-                </button>
-                <button
-                  type="button"
-                  className="btn-primary btn-sm"
-                  disabled={episode.id >= totalEpisodes}
-                  onClick={() => {
-                    if (!isCompleted) onToggleComplete(episode.id);
-                    onSelectEpisode(episode.id + 1);
-                  }}
-                >
-                  标记掌握并进入下一节
-                  <ArrowRight size={14} aria-hidden="true" />
-                </button>
-              </div>
-            </>
-          ) : (
-            <div className="tutorial-body">
-              {episode.lessonSections.map((sec) => (
-                <section key={sec.num} className="tutorial-section">
-                  <h2 className="tutorial-section__heading">{sec.heading}</h2>
-                  <div className="tutorial-section__prose">
-                    {sec.blocks.map((b, bi) => renderLegacyBlock(b, bi))}
-                  </div>
-                </section>
-              ))}
-              {episode.review.boundary && (
-                <section className="pitfalls-card">
-                  <div className="pitfalls-card__head">
-                    <ShieldAlert size={15} aria-hidden="true" />
-                    <h2>避坑边界</h2>
-                  </div>
-                  <p>{renderRichText(episode.review.boundary)}</p>
-                </section>
-              )}
-            </div>
-          )}
-        </div>
-      </dialog>
     </div>
   );
 };

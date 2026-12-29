@@ -24,7 +24,7 @@ interface DraggableSyntaxBoardProps {
   onPickQuizOption: (optionId: string, isCorrect: boolean) => void;
   onFinishAndNext: () => void;
   onLoadCode: (code: string) => void;
-  onOpenFullSheet: () => void;
+  onSwitchToSplit: () => void;
 }
 
 function renderBoldRichText(text: string): React.ReactNode {
@@ -79,7 +79,7 @@ export const DraggableSyntaxBoard: React.FC<DraggableSyntaxBoardProps> = ({
   onPickQuizOption,
   onFinishAndNext,
   onLoadCode,
-  onOpenFullSheet,
+  onSwitchToSplit,
 }) => {
   const [pos, setPos] = useState(DEFAULT_POS);
   const [isDragging, setIsDragging] = useState(false);
@@ -184,9 +184,9 @@ export const DraggableSyntaxBoard: React.FC<DraggableSyntaxBoardProps> = ({
           <button
             type="button"
             className="spatial-mini-btn"
-            onClick={onOpenFullSheet}
+            onClick={onSwitchToSplit}
           >
-            完整讲义 ↗
+            分屏精讲 ↗
           </button>
           <button
             type="button"

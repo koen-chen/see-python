@@ -2753,6 +2753,63 @@ dialog::backdrop {
   color: var(--persimmon-dark);
 }
 
+.mentor-mode-switch {
+  display: inline-flex;
+  background: var(--glass-solid);
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  padding: 2px;
+  gap: 2px;
+}
+
+.mentor-mode-switch button {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink-muted);
+  background: transparent;
+  border: 0;
+  border-radius: 6px;
+  padding: 3px 8px;
+  cursor: pointer;
+}
+
+.mentor-mode-switch button.is-active {
+  background: var(--persimmon);
+  color: #fff;
+}
+
+.mentor-roadmap-drawer__prereq {
+  font-size: 12px;
+  color: var(--ink-muted);
+}
+
+.mentor-full-flow {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.mentor-full-lead {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.mentor-full-city {
+  margin: 0;
+  font-size: 13.5px;
+  color: var(--ink-muted);
+  line-height: 1.55;
+}
+
+.mentor-full-section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-block-start: 14px;
+  border-block-start: 1px solid var(--line);
+}
+
 .mentor-pane__title {
   margin: 0;
   font-size: 1.15rem;
