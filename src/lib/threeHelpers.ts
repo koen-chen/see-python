@@ -250,6 +250,7 @@ export interface RobotRig {
   head: THREE.Object3D;
   bulbMat: THREE.MeshStandardMaterial;
   armRestZ: { left: number; right: number };
+  ready: Promise<void>;
 }
 
 let cachedRobotGltfPromise: Promise<THREE.Group | null> | null = null;
@@ -333,6 +334,11 @@ export function createRobotRig(): RobotRig {
   });
   fallbackGroup.add(head);
 
+  let resolveReady!: () => void;
+  const ready = new Promise<void>((resolve) => {
+    resolveReady = resolve;
+  });
+
   const rig: RobotRig = {
     group,
     leftArm,
@@ -340,41 +346,46 @@ export function createRobotRig(): RobotRig {
     head,
     bulbMat,
     armRestZ: { left: 0.26, right: -0.26 },
+    ready,
   };
 
   // Seamlessly swap in our studio-grade Blender ceramic_robot.glb once loaded!
-  void loadBlenderRobotTemplate().then((template) => {
-    if (!template) return;
-    const model = template.clone(true);
-    model.traverse((obj) => {
-      if ((obj as THREE.Mesh).isMesh) {
-        const mesh = obj as THREE.Mesh;
-        mesh.castShadow = true;
-        mesh.receiveShadow = true;
+  void loadBlenderRobotTemplate()
+    .then((template) => {
+      if (!template) return;
+      const model = template.clone(true);
+      model.traverse((obj) => {
+        if ((obj as THREE.Mesh).isMesh) {
+          const mesh = obj as THREE.Mesh;
+          mesh.castShadow = true;
+          mesh.receiveShadow = true;
+        }
+      });
+
+      const glbHead = model.getObjectByName('Head');
+      const glbLeftArm = model.getObjectByName('LeftArm');
+      const glbRightArm = model.getObjectByName('RightArm');
+      const glbBulb = model.getObjectByName('AntennaBulb') as THREE.Mesh | undefined;
+
+      group.remove(fallbackGroup);
+      group.add(model);
+
+      if (glbHead) rig.head = glbHead;
+      if (glbLeftArm) {
+        rig.leftArm = glbLeftArm;
+        rig.armRestZ.left = glbLeftArm.rotation.z;
       }
+      if (glbRightArm) {
+        rig.rightArm = glbRightArm;
+        rig.armRestZ.right = glbRightArm.rotation.z;
+      }
+      if (glbBulb && glbBulb.material instanceof THREE.MeshStandardMaterial) {
+        rig.bulbMat = glbBulb.material;
+      }
+    })
+    .finally(() => {
+      resolveReady();
     });
-
-    const glbHead = model.getObjectByName('Head');
-    const glbLeftArm = model.getObjectByName('LeftArm');
-    const glbRightArm = model.getObjectByName('RightArm');
-    const glbBulb = model.getObjectByName('AntennaBulb') as THREE.Mesh | undefined;
-
-    group.remove(fallbackGroup);
-    group.add(model);
-
-    if (glbHead) rig.head = glbHead;
-    if (glbLeftArm) {
-      rig.leftArm = glbLeftArm;
-      rig.armRestZ.left = glbLeftArm.rotation.z;
-    }
-    if (glbRightArm) {
-      rig.rightArm = glbRightArm;
-      rig.armRestZ.right = glbRightArm.rotation.z;
-    }
-    if (glbBulb && glbBulb.material instanceof THREE.MeshStandardMaterial) {
-      rig.bulbMat = glbBulb.material;
-    }
-  });
 
   return rig;
 }

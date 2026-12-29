@@ -19,6 +19,9 @@ interface CityMapHomeProps {
   themeMode: WorldThemeMode;
   viewMode: HomeViewMode;
   syllabusResetKey?: number;
+  suppressInlineLoader?: boolean;
+  onCityLoadProgress?: (percent: number, stageLabel: string) => void;
+  onCitySceneReady?: () => void;
   onChangeViewMode: (mode: HomeViewMode) => void;
   onSelectEpisode: (episodeId: number) => void;
 }
@@ -36,6 +39,9 @@ export const CityMapHome: React.FC<CityMapHomeProps> = ({
   themeMode,
   viewMode,
   syllabusResetKey = 0,
+  suppressInlineLoader = false,
+  onCityLoadProgress,
+  onCitySceneReady,
   onChangeViewMode,
   onSelectEpisode,
 }) => {
@@ -198,6 +204,8 @@ export const CityMapHome: React.FC<CityMapHomeProps> = ({
                   {stageChapters.map((ch) => {
                     const guide = CHAPTER_GUIDES[ch.id];
                     const eps = episodesByChapter.get(ch.id) ?? [];
+                    const firstEp = eps[0];
+                    const firstEpId = firstEp?.id ?? ch.startEp;
                     const doneCount = eps.filter((e) => completedSet.has(e.id)).length;
                     return (
                       <article key={ch.id} className="syllabus-ch-card">
@@ -209,7 +217,17 @@ export const CityMapHome: React.FC<CityMapHomeProps> = ({
                             {doneCount}/5 已掌握
                           </span>
                         </div>
-                        <h3>{ch.name}</h3>
+                        <h3>
+                          <button
+                            type="button"
+                            className="syllabus-ch-title-btn"
+                            onClick={() => onSelectEpisode(firstEpId)}
+                            title={`进入第 ${String(ch.id).padStart(2, '0')} 章第 1 节：${firstEp?.title ?? ''}`}
+                          >
+                            <span>{ch.name}</span>
+                            <ArrowRight size={15} className="syllabus-ch-title-btn__arrow" aria-hidden="true" />
+                          </button>
+                        </h3>
                         {guide && (
                           <>
                             <p className="syllabus-ch-intro">{guide.mentorIntro}</p>
@@ -276,6 +294,9 @@ export const CityMapHome: React.FC<CityMapHomeProps> = ({
         activeStageFilter={mapStageFilter}
         themeMode={themeMode}
         resetSignal={resetSignal}
+        suppressInlineLoader={suppressInlineLoader}
+        onLoadProgress={onCityLoadProgress}
+        onSceneReady={onCitySceneReady}
         onSelectChapter={setSelectedChapterId}
         onEnterChapter={(chId) => {
           const ch = data.chapters.find((c) => c.id === chId);

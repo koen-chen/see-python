@@ -44,6 +44,9 @@ interface CityWorld3DProps {
   activeStageFilter: number | null;
   themeMode: WorldThemeMode;
   resetSignal: number;
+  suppressInlineLoader?: boolean;
+  onLoadProgress?: (percent: number, stageLabel: string) => void;
+  onSceneReady?: () => void;
   onSelectChapter: (chapterId: number) => void;
   onEnterChapter: (chapterId: number) => void;
 }
@@ -710,17 +713,58 @@ function createDeliveryDrone(glow: THREE.Texture) {
 
 let cachedCityGltfPromise: Promise<THREE.Group | null> | null = null;
 let cachedPodGltfPromise: Promise<THREE.Group | null> | null = null;
+const modelProgressListeners = new Map<string, Set<(ratio: number) => void>>();
+const modelProgressState = new Map<string, number>();
 
-async function loadDracoModel(name: string): Promise<THREE.Group | null> {
-  const draco = new DRACOLoader().setDecoderPath('./draco/');
-  try {
-    const loader = new GLTFLoader().setDRACOLoader(draco);
-    return (await loader.loadAsync(`./models/${name}.glb?v=${__ASSET_VER__}`)).scene;
-  } catch {
-    return null;
-  } finally {
-    draco.dispose();
+function loadDracoModel(
+  name: string,
+  onProgress?: (ratio: number) => void
+): Promise<THREE.Group | null> {
+  if (onProgress) {
+    const existing = modelProgressState.get(name);
+    if (existing !== undefined) onProgress(existing);
+    let set = modelProgressListeners.get(name);
+    if (!set) {
+      set = new Set();
+      modelProgressListeners.set(name, set);
+    }
+    set.add(onProgress);
   }
+
+  const startLoad = async (): Promise<THREE.Group | null> => {
+    const draco = new DRACOLoader().setDecoderPath('./draco/');
+    try {
+      const loader = new GLTFLoader().setDRACOLoader(draco);
+      const gltf = await loader.loadAsync(
+        `./models/${name}.glb?v=${__ASSET_VER__}`,
+        (evt) => {
+          const ratio =
+            evt.lengthComputable && evt.total > 0
+              ? Math.min(1, evt.loaded / evt.total)
+              : Math.min(0.92, evt.loaded / (name === 'city_v11' ? 2_200_000 : 350_000));
+          modelProgressState.set(name, ratio);
+          modelProgressListeners.get(name)?.forEach((cb) => cb(ratio));
+        }
+      );
+      modelProgressState.set(name, 1);
+      modelProgressListeners.get(name)?.forEach((cb) => cb(1));
+      return gltf.scene;
+    } catch {
+      modelProgressState.set(name, 1);
+      modelProgressListeners.get(name)?.forEach((cb) => cb(1));
+      return null;
+    } finally {
+      draco.dispose();
+    }
+  };
+
+  if (name === 'city_v11') {
+    return (cachedCityGltfPromise ??= startLoad());
+  }
+  if (name === 'autonomous_pod') {
+    return (cachedPodGltfPromise ??= startLoad());
+  }
+  return startLoad();
 }
 
 export const CityWorld3D: React.FC<CityWorld3DProps> = ({
@@ -730,6 +774,9 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
   activeStageFilter,
   themeMode,
   resetSignal,
+  suppressInlineLoader = false,
+  onLoadProgress,
+  onSceneReady,
   onSelectChapter,
   onEnterChapter,
 }) => {
@@ -758,6 +805,8 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
   const themeRef = useRef(themeMode);
   const onSelectRef = useRef(onSelectChapter);
   const onEnterRef = useRef(onEnterChapter);
+  const onLoadProgressRef = useRef(onLoadProgress);
+  const onSceneReadyRef = useRef(onSceneReady);
 
   const cameraGoalRef = useRef<{ pos: THREE.Vector3; target: THREE.Vector3 } | null>(null);
   const robotPathRef = useRef<{ x: number; z: number }[]>([]);
@@ -777,6 +826,15 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
   }, [themeMode]);
   onSelectRef.current = onSelectChapter;
   onEnterRef.current = onEnterChapter;
+  onLoadProgressRef.current = onLoadProgress;
+  onSceneReadyRef.current = onSceneReady;
+
+  useEffect(() => {
+    if (!webglOk) {
+      onLoadProgressRef.current?.(100, '城市地图已就绪');
+      onSceneReadyRef.current?.();
+    }
+  }, [webglOk]);
 
   // Stage spotlight fly-to
   useEffect(() => {
@@ -1245,8 +1303,80 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
       nightLightsGroup.add(pl);
     }
 
-    void (cachedCityGltfPromise ??= loadDracoModel('city_v11')).then((template) => {
-      if (disposed || !template) return;
+    let cityDone = false;
+    let podDone = false;
+    let robotDone = false;
+    let signaledReady = false;
+    let cityDownloadRatio = 0;
+    let podDownloadRatio = 0;
+    let readyRaf1 = 0;
+    let readyRaf2 = 0;
+    let secondaryFallbackTimer: number | undefined;
+
+    const emitLoadProgress = (overrideLabel?: string, overridePct?: number) => {
+      if (disposed || signaledReady) return;
+      const computed = Math.round(
+        10 +
+          cityDownloadRatio * 56 +
+          (cityDone ? 14 : 0) +
+          podDownloadRatio * 6 +
+          (podDone ? 4 : 0) +
+          (robotDone ? 5 : 0)
+      );
+      const pct = overridePct ?? Math.min(95, computed);
+      const label =
+        overrideLabel ??
+        (!cityDone
+          ? cityDownloadRatio < 0.85
+            ? '正在加载 3D 城市建筑与海湾地貌…'
+            : '正在装配草坪纹理与街景灯光…'
+          : !podDone || !robotDone
+            ? '正在唤醒巡游机器人与无人车…'
+            : '正在编译光影着色器并渲染首帧…');
+      onLoadProgressRef.current?.(pct, label);
+    };
+
+    const trySignalSceneReady = () => {
+      if (disposed || signaledReady || !cityDone || !podDone || !robotDone) return;
+      signaledReady = true;
+      window.clearTimeout(secondaryFallbackTimer);
+      onLoadProgressRef.current?.(97, '正在编译光影着色器并渲染首帧…');
+      applyTheme();
+      applyMonumentStateRef.current?.();
+      nightDecorGroup.visible = true;
+      renderer.compile(scene, camera);
+      renderer.render(scene, camera);
+      nightDecorGroup.visible = nightBlend > 0;
+      renderer.render(scene, camera);
+      readyRaf1 = window.requestAnimationFrame(() => {
+        if (disposed) return;
+        readyRaf2 = window.requestAnimationFrame(() => {
+          if (disposed) return;
+          onLoadProgressRef.current?.(100, '所有场景已渲染完成，欢迎漫游！');
+          onSceneReadyRef.current?.();
+        });
+      });
+    };
+
+    const onCityProgress = (ratio: number) => {
+      cityDownloadRatio = Math.max(cityDownloadRatio, ratio);
+      emitLoadProgress();
+    };
+    const onPodProgress = (ratio: number) => {
+      podDownloadRatio = Math.max(podDownloadRatio, ratio);
+      emitLoadProgress();
+    };
+    emitLoadProgress('正在加载 3D 城市建筑与海湾地貌…', 12);
+
+    void loadDracoModel('city_v11', onCityProgress).then((template) => {
+      if (disposed) return;
+      if (!template) {
+        cityReady = true;
+        cityDone = true;
+        setCityLoaded(true);
+        trySignalSceneReady();
+        return;
+      }
       const cityModel = template.clone(true);
       const clonedMatMap = new Map<string, THREE.Material>();
 
@@ -1422,8 +1552,18 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
       renderer.render(scene, camera);
       nightDecorGroup.visible = nightBlend > 0;
       cityReady = true;
+      cityDone = true;
       scheduleSignWarmup();
       setCityLoaded(true);
+      emitLoadProgress();
+      if (!podDone || !robotDone) {
+        secondaryFallbackTimer = window.setTimeout(() => {
+          podDone = true;
+          robotDone = true;
+          trySignalSceneReady();
+        }, 6000);
+      }
+      trySignalSceneReady();
     });
 
     // One robotaxi. Use the route tangent for steering and both axle contacts
@@ -1498,21 +1638,26 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
         podRoot.add(glow);
       }
     }
-    void (cachedPodGltfPromise ??= loadDracoModel('autonomous_pod')).then((template) => {
-      if (disposed || !template) return;
-      const car = template.clone(true);
-      car.traverse((obj) => {
-        if (!(obj instanceof THREE.Mesh)) return;
-        obj.castShadow = obj.receiveShadow = true;
-        if (/^Robotaxi_(Front|Rear)LED/.test(obj.material.name)) {
-          obj.material = obj.material.clone();
-          obj.material.toneMapped = false;
-          podLeds.push(obj.material);
-        }
-      });
-      podRoot.add(car, shadow, beam);
-      scene.add(podRoot);
-      applyTheme();
+    void loadDracoModel('autonomous_pod', onPodProgress).then((template) => {
+      if (disposed) return;
+      if (template) {
+        const car = template.clone(true);
+        car.traverse((obj) => {
+          if (!(obj instanceof THREE.Mesh)) return;
+          obj.castShadow = obj.receiveShadow = true;
+          if (/^Robotaxi_(Front|Rear)LED/.test(obj.material.name)) {
+            obj.material = obj.material.clone();
+            obj.material.toneMapped = false;
+            podLeds.push(obj.material);
+          }
+        });
+        podRoot.add(car, shadow, beam);
+        scene.add(podRoot);
+        applyTheme();
+      }
+      podDone = true;
+      emitLoadProgress();
+      trySignalSceneReady();
     });
 
     // Persistent holographic architectural signboards (01..18 + building name) above every building!
@@ -1924,6 +2069,12 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
     robotRig.group.scale.setScalar(0.255);
     robotRig.group.position.y = 0.12;
     robotRoot.add(robotRig.group);
+    void robotRig.ready.then(() => {
+      if (disposed) return;
+      robotDone = true;
+      emitLoadProgress();
+      trySignalSceneReady();
+    });
 
     // Subtle glowing mint-cyan hovering repulsor ring floating beneath the ceramic capsule!
     const hoverRingMat = new THREE.MeshStandardMaterial({
@@ -2338,6 +2489,11 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
     return () => {
       renderThemeRef.current = null;
       disposed = true;
+      modelProgressListeners.get('city_v11')?.delete(onCityProgress);
+      modelProgressListeners.get('autonomous_pod')?.delete(onPodProgress);
+      window.cancelAnimationFrame(readyRaf1);
+      window.cancelAnimationFrame(readyRaf2);
+      window.clearTimeout(secondaryFallbackTimer);
       window.cancelAnimationFrame(animId);
       clock.dispose();
       ro.disconnect();
@@ -2420,7 +2576,7 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
         className="fullscreen-world3d__canvas"
         aria-label="全屏可探索的 3D 未来科技看见 Python 城市沙盘"
       />
-      {!cityLoaded && (
+      {!cityLoaded && !suppressInlineLoader && (
         <div className="world-loading-pill" aria-live="polite">
           正在加载 3D 未来科技城市沙盘…
         </div>

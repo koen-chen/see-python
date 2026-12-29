@@ -5,6 +5,7 @@ import type { CurriculumData, UserProgress } from './types';
 import type { WorldThemeMode } from './lib/threeHelpers';
 import { loadProgress, saveProgress } from './lib/storage';
 import { CityMapHome, type HomeViewMode } from './components/CityMapHome';
+import { CityLoadingScreen } from './components/CityLoadingScreen';
 import { LessonStudio } from './components/LessonStudio';
 import { CheatSheetDialog } from './components/CheatSheetDialog';
 
@@ -27,6 +28,36 @@ export const App: React.FC = () => {
   const [homeViewMode, setHomeViewMode] = useState<HomeViewMode>('map');
   const [syllabusResetKey, setSyllabusResetKey] = useState(0);
   const [cheatSheetOpen, setCheatSheetOpen] = useState(false);
+  const [hasCityRevealedOnce, setHasCityRevealedOnce] = useState(false);
+  const [cityLoadState, setCityLoadState] = useState<{
+    percent: number;
+    label: string;
+    ready: boolean;
+  }>({
+    percent: 6,
+    label: '正在唤醒巡游机器人并加载 3D 城市场景…',
+    ready: false,
+  });
+
+  const handleCityLoadProgress = useCallback((percent: number, label: string) => {
+    setCityLoadState((prev) => ({
+      percent: Math.max(prev.percent, percent),
+      label,
+      ready: prev.ready,
+    }));
+  }, []);
+
+  const handleCitySceneReady = useCallback(() => {
+    setCityLoadState((prev) => ({
+      percent: 100,
+      label: prev.label || '所有场景已渲染完成，欢迎漫游！',
+      ready: true,
+    }));
+  }, []);
+
+  const handleLoaderExited = useCallback(() => {
+    setHasCityRevealedOnce(true);
+  }, []);
 
   useEffect(() => {
     const onHashChange = () => setActiveEpisodeId(parseHashEpisodeId());
@@ -107,8 +138,15 @@ export const App: React.FC = () => {
     });
   }, []);
 
+  const showInitialCityLoader =
+    !hasCityRevealedOnce && !activeEpisode && homeViewMode === 'map';
+
   return (
     <div className={`game-viewport game-viewport--${themeMode}`}>
+      <div
+        className={`game-viewport__shell ${showInitialCityLoader ? 'is-booting' : ''}`}
+        {...(showInitialCityLoader ? ({ inert: true, 'aria-hidden': true } as Record<string, unknown>) : {})}
+      >
       {/* Slim Floating Game Top HUD: Left Brand (=3D City), Center Theme Switch, Right Syllabus + Python Cheatsheet + Progress */}
       <header className="game-topbar">
         <button
@@ -232,6 +270,9 @@ export const App: React.FC = () => {
             themeMode={themeMode}
             viewMode={homeViewMode}
             syllabusResetKey={syllabusResetKey}
+            suppressInlineLoader={showInitialCityLoader}
+            onCityLoadProgress={handleCityLoadProgress}
+            onCitySceneReady={handleCitySceneReady}
             onChangeViewMode={setHomeViewMode}
             onSelectEpisode={selectEpisode}
           />
@@ -242,6 +283,17 @@ export const App: React.FC = () => {
         open={cheatSheetOpen}
         onClose={() => setCheatSheetOpen(false)}
       />
+      </div>
+
+      {showInitialCityLoader && (
+        <CityLoadingScreen
+          percent={cityLoadState.percent}
+          stageLabel={cityLoadState.label}
+          ready={cityLoadState.ready}
+          themeMode={themeMode}
+          onExited={handleLoaderExited}
+        />
+      )}
     </div>
   );
 };
