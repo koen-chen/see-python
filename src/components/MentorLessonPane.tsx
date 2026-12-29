@@ -133,7 +133,7 @@ export const MentorLessonPane: React.FC<MentorLessonPaneProps> = ({
     defaultCode: string,
     caption?: string,
     output?: string,
-    demoStepIdx?: number
+    _demoStepIdx?: number
   ) => {
     const currentCode = inlineCodes[key] ?? defaultCode;
     return (
@@ -145,16 +145,8 @@ export const MentorLessonPane: React.FC<MentorLessonPaneProps> = ({
           code={currentCode}
           defaultCode={defaultCode}
           predictOutput={output}
-          demoButtonLabel={
-            demoStepIdx !== undefined && chapter.id !== 1
-              ? '3D 演示'
-              : undefined
-          }
-          onTriggerDemo={
-            demoStepIdx !== undefined && chapter.id !== 1
-              ? () => onTriggerStepDemo(demoStepIdx)
-              : undefined
-          }
+          demoButtonLabel={undefined}
+          onTriggerDemo={undefined}
           onChangeCode={(next) => setBlockCode(key, next)}
           onRunResult={(res, ranCode) => onInlineRunResult(ranCode, res)}
         />

@@ -131,9 +131,15 @@ def _snapshot_vars(ns):
     for _k, _v in ns.items():
         if _k.startswith("_") or callable(_v) or type(_v).__name__ == "module":
             continue
+        _val_repr = repr(_v)
+        if hasattr(_v, "__dict__") and not isinstance(_v, type):
+            try:
+                _val_repr = f"{type(_v).__name__}({_v.__dict__})"
+            except Exception:
+                pass
         _entry = {
             "name": _k,
-            "value": repr(_v)[:60],
+            "value": _val_repr[:160],
             "pyType": type(_v).__name__,
         }
         if isinstance(_v, (int, float)) and not isinstance(_v, bool):
