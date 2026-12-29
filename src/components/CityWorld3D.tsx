@@ -29,6 +29,10 @@ import {
   type LivingGrassField,
 } from '../lib/grassField';
 import { createMonumentCelebration } from '../lib/monumentCelebration';
+import {
+  enhanceCitySurfacesAndPromenade,
+  type CitySurfaceSystem,
+} from '../lib/citySurfaces';
 import { IsometricCityMap } from './IsometricCityMap';
 
 interface CityWorld3DProps {
@@ -954,6 +958,7 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
     const lawnTextures = createLawnPbrTextures();
     let livingGrass: LivingGrassField | null = null;
     let lawnMaterial: THREE.MeshStandardMaterial | null = null;
+    let citySurfaces: CitySurfaceSystem | null = null;
 
     // Dedicated Night-Mode lighting group (streetlamp halos/pools, building doorway & signboard glows, landmark PointLights)
     const nightLightsGroup = new THREE.Group();
@@ -1343,6 +1348,8 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
 
       cityHolder.add(cityModel);
       cityModel.updateMatrixWorld(true);
+      citySurfaces = enhanceCitySurfacesAndPromenade(cityModel);
+      cityHolder.add(citySurfaces.lifeGroup);
       livingGrass = createLivingGrassField(cityModel);
       cityHolder.add(livingGrass.group);
       applyThemeRef.current?.(themeRef.current);
@@ -1444,7 +1451,7 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
 
     void loadAutonomousPodTemplate().then((podTemplate) => {
       if (disposed || !podTemplate) return;
-      const initialPhases = [0.025]; // 1 passenger-scale autonomous shuttle cruising the full city loop
+      const initialPhases = [0.025, 0.525]; // 2 passenger-scale autonomous shuttles cruising opposite halves of the city loop
       for (const phase of initialPhases) {
         const podRoot = new THREE.Group();
         const podMesh = podTemplate.clone(true);
@@ -1839,6 +1846,7 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
         lawnMaterial.color.setHex(isNight ? 0xb4cec0 : 0xffffff);
       }
       livingGrass?.setNightMode(isNight);
+      citySurfaces?.setNightMode(isNight);
       for (const tp of trafficPods) {
         tp.underglowMat.color.setHex(isNight ? 0xffe082 : 0x1a202c);
         tp.underglowMat.opacity = isNight ? 0.34 : 0.22;
@@ -2258,6 +2266,7 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
       if (livingGrass) {
         livingGrass.windUniform.value = t;
       }
+      citySurfaces?.update(dt, t);
 
       // Gently pulse active selection halo, Python Monument internal breathing glow, fireworks & spin floating crystals
       if (activeHalo) {
@@ -2384,6 +2393,7 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
         m.dispose();
       }
       monumentCelebration.dispose();
+      citySurfaces?.dispose();
       livingGrass?.dispose();
       lawnTextures.dispose();
       controls.dispose();
