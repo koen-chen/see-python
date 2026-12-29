@@ -107,47 +107,81 @@ def coastal_foundation(ys):
     """Two open strips, running from the south channel to the north channel."""
     from random import Random
     rng = Random(501)
-    stone = ('75808a', '5b6670', '8e897f')
+    stone = ('657278', '485961', '857f75', '596567')
+    granite = ('aaa699', '969995', 'a29d92')
     for side in (-1, 1):
+        # Follow the same rounded rectangle as shore() in bayOcean. Space the
+        # joints by arc length, independent of the finer canal tessellation.
         path = []
         for end in (-1, 1):
             y = end*Y
             start = river(y) + side*BANK
             length = X-R-side*start
-            count = ceil(length/.38)
+            count = ceil(length/.48)
             bank = [(start+side*length*i/count, y, 0, end) for i in range(count+1)]
+            for j in range(1, 13):
+                angle = j*pi/24
+                bank.append((side*(X-R+R*sin(angle)), end*(Y-R+R*cos(angle)),
+                             side*sin(angle), end*cos(angle)))
             if end < 0:
                 path.extend(bank)
-                for v in ys[1:-1]:
-                    x = rim(v)
-                    path.append((side*x, v, side*min(1,(x-X+R)/R),
-                                 (v-max(R-Y,min(Y-R,v)))/R))
+                path.extend((side*X, (Y-R)*(j/15-1), side, 0) for j in range(1,30))
             else:
                 path.extend(reversed(bank))
 
-        previous = None
-        for i,(x,y,nx,ny) in enumerate(path):
-            def offset(d, z):
-                return (x+d*nx, y+d*ny, z)
+        def opening(a,b):
+            x,y = (a[0]+b[0])/2, (a[1]+b[1])/2
+            return ((x > X-.01 and LANDING_Y[0]-.24 < y < LANDING_Y[1]+.24)
+                    or (y > Y-.01 and abs(x-NORTH_EXIT) < EDGE+.24))
 
-            scale = rng.uniform(.76,1)
-            profile = [
-                (0,0), (.105,0), (.12,-.025), (.12,-.054), (.075,-.064),
-                (.115,-.24), (.35,-.18), (.59*scale,-.35), (.76*scale,-.42),
-                (.91*scale,-.79), (1.25*scale,-1.15), (1.75*scale,-1.48), (2.6*scale,-2.35)
-            ]
-            row = [offset(d,z) for d,z in profile]
-            colors = ['e2d8c5']*4 + ['bfb5a3' if i%6 else 'b4aa99'] + list(stone) + [
-                '75808a', '5b6670', '69939e', '4f7887']
-            if previous:
-                for j,color in enumerate(colors):
-                    face = [previous[j], previous[j+1], row[j+1], row[j]]
-                    geo.add(face if side>0 else face[::-1], [(0,1,2,3)], color)
-            if i in (0,len(path)-1):
-                cap = row + [offset(0,-2.35)]
-                geo.add(cap if (i==0)==(side>0) else cap[::-1],
-                        [tuple(range(len(cap)))], '75808a')
-            previous = row
+        gaps = [opening(a,b) for a,b in zip(path,path[1:])]
+        for i,(a,b) in enumerate(zip(path,path[1:])):
+            x,y,nx,ny = [(u+v)/2 for u,v in zip(a,b)]
+            # The recessed core also supplies dark mortar behind the joints.
+            if gaps[i]:
+                profile = [(0,0), (.10,0), (.10,-.30), (1.2,-.70)]
+            else:
+                profile = [(0,0), (.04,0), (.04,.18), (.222,.18),
+                           (.222,.045), (.34,.045), (.66,-.17), (1.2,-.70)]
+            profile.extend([(1.8,-1.48),(2.6,-2.35),(0,-2.35)])
+
+            def point(t,d,h):
+                return (a[0]+t*(b[0]-a[0])+d*(a[2]+t*(b[2]-a[2])),
+                        a[1]+t*(b[1]-a[1])+d*(a[3]+t*(b[3]-a[3])), h)
+
+            ends = [[point(t,d,h) for d,h in profile] for t in (0,1)]
+            if side < 0:
+                ends.reverse()
+            for j in range(len(profile)-1):
+                geo.add([ends[0][j],ends[0][j+1],ends[1][j+1],ends[1][j]],
+                        [(0,1,2,3)], '485961' if profile[j][1] > -.3 else '4f7887')
+            for k,row in enumerate(ends):
+                neighbor = i + side*(2*k-1)
+                if not 0 <= neighbor < len(gaps) or (not gaps[i] and gaps[neighbor]):
+                    geo.add(row if k else row[::-1], [tuple(range(len(row)))], '485961')
+            if gaps[i]:
+                continue
+
+            def block(inner,outer,base,top,color,bevel=.009,fall=0):
+                # A slightly inset top course cuts a four-sided chamfer.
+                rows = []
+                for inset,dh in ((0,base),(0,top-bevel),(bevel,top)):
+                    gap = .012 + inset/.48
+                    row = [point(t,d,dh-fall*(d-inner)/(outer-inner))
+                           for t,d in ((gap,inner+inset),(gap,outer-inset),
+                                       (1-gap,outer-inset),(1-gap,inner+inset))]
+                    rows.append(row if side > 0 else row[::-1])
+                c.loft(rows,color)
+
+            block(.028,.244,.035,.177,rng.choice(granite))
+            block(.008,.268,.176,.235,rng.choice(('bcb7aa','b0afa5')),.014)
+            block(.22,.36,-.018,.067,rng.choice(granite))
+            if i%4 == 1:
+                # Narrow projecting buttress centered on the block.
+                box(x+.29*nx,y+.29*ny,.117,.125,.094,.116,'858983',atan2(ny,nx))
+            # Two sloping armor courses, darkened below the splash line.
+            block(.35,.515,-.04,.061,rng.choice(('888b83','797f7d')),fall=.10)
+            block(.51,.71,-.14,-.04,rng.choice(stone),fall=.125)
 
             # Compact clusters separated by quiet stretches of dressed quay.
             headland = (nx*ny != 0 or abs(x)<3 or sin(.95*x+1.3*y)>.64)
@@ -156,18 +190,22 @@ def coastal_foundation(ys):
             for k in range(rng.randint(2,5)):
                 radius = rng.uniform(.19,.39) if k==0 else rng.uniform(.075,.24)
                 shift = rng.uniform(-.39,.39)
-                d = radius + rng.uniform(.11,.46)
-                cx,cy,_ = offset(d,0)
+                d = radius + rng.uniform(.39,.68)
+                cx,cy,_ = point(.5,d,0)
                 cx,cy = cx-ny*shift,cy+nx*shift
                 # Each rock fits inside a disk outside the convex rim's tangent.
                 if side*(cx-river(Y if cy>0 else -Y)) <= BANK+radius+.01:
                     continue
                 peak = rng.uniform(-.09,.012) if k==0 else rng.uniform(-.21,-.04)
                 angles = [j*pi/3+rng.uniform(-.24,.24) for j in range(6)]
-                rows = [[(cx+radius*f*cos(a),cy+radius*f*sin(a),z-rng.random()*.046)
-                         for a in angles] for f,z in
-                        [(.84,-.68),(1,peak-.14),(rng.uniform(.32,.73),peak)]]
-                color = rng.choice(stone)  # Keep the rest of the seeded coast unchanged.
+                rows = []
+                for scale,z in ((.84,-.68),(1,peak-.14),(.82,peak-.055),(.48,peak)):
+                    row = []
+                    for angle in angles:
+                        r = radius*scale*rng.uniform(.78,1)
+                        row.append((cx+r*cos(angle),cy+r*sin(angle),z-rng.random()*.046))
+                    rows.append(row)
+                color = rng.choice(stone)
                 if cx+radius >= X and LANDING_Y[0]-.15-radius < cy < LANDING_Y[1]+.15+radius:
                     continue
                 if cy+radius > 9.3 and abs(cx-NORTH_EXIT) <= 1.4+radius:

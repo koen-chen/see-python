@@ -109,13 +109,15 @@ const fragmentShader = `
       float fade = smoothstep(10.8,19.,-p.y)*(1.-smoothstep(0.,34.,travel));
       col += lights*uNight*fade*(.115*strand+.08*exp(-travel*.4))*(.14+ripple+.54*glitter);
     }
-    if(d<1.45) {
-      float lace=noise(p*7.+.45*n+t*.22);
-      float wave=d+.25*variation+.075*lace+.058*sin(t*1.6+p.x);
-      float rings=smoothstep(.63,.99,cos(12.*wave+2.*t+lace));
-      float foam=(1.-inlet)*(1.-smoothstep(.38,1.45,d))*
-        clamp((.63+lace)*rings + (1.-smoothstep(.13,.46,d))*.68 + .32*glitter,0.,1.);
-      col=mix(col,mix(vec3(.92,1.,1.),vec3(.18,.44,.56),uNight),foam);
+    // The outer armor course crosses mean water at ~0.65 m from the rim.
+    // Keep the marina landing and the bridge gap free of detached foam.
+    if(d<.86 && !(p.x>16.5 && p.y> -2.4 && p.y<1.6)
+             && !(p.y< -10.8 && abs(p.x+9.2)<.94)) {
+      float lace=noise(p*9.+.22*n+t*.17);
+      float lap=.66+.055*sin(t*1.45+variation*15.)+.085*(lace-.5);
+      float contact=1.-smoothstep(.012,.095,abs(d-lap));
+      float foam=(1.-inlet)*contact*smoothstep(.4,.84,lace*.62+ripple*.38);
+      col=mix(col,mix(vec3(.72,.92,.91),vec3(.115,.29,.36),uNight),.39*foam);
     }
     col=mix(col,inletColor(p,t,uNight),inlet*(1.-smoothstep(.02,1.35,d)));
     float mist = smoothstep(shoreRadius,shoreRadius+18.,length(p))*smoothstep(0.,14.,-p.y);

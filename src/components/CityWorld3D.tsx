@@ -608,11 +608,25 @@ function createRiverChannelBuoy() {
   }};
 }
 
-function createDeliveryDroneMesh(accentHex: number): {
-  group: THREE.Group;
-  rotors: THREE.Mesh[];
-} {
+function createDeliveryDrone(glow: THREE.Texture) {
+  const store = BUILDINGS_3D.find(b => b.chapterId === 2)!;
+  const hub = BUILDINGS_3D.find(b => b.chapterId === 15)!;
+  const dx = hub.x - store.x;
+  const dz = hub.z - store.z;
+  const heading = Math.atan2(dx, dz);
+  const speed = 2.1;
+  const ramp = 1.2;
+  const lift = 1.7;
+  const hoverY = 2.6;
+  const cruiseY = 5.4; // Clear the 4.85 m monument even with the hanging parcel.
+  const dwell = 1.8;
+  const flight = Math.hypot(dx, dz) / speed + ramp;
+  const leg = 2 * lift + flight + dwell;
+
   const drone = new THREE.Group();
+  drone.name = 'DeliveryDrone';
+  drone.scale.setScalar(2.6);
+  const accentHex = 0x28eedc;
   const bodyMat = new THREE.MeshStandardMaterial({ color: 0xfaf5ec, roughness: 0.28 });
   const armMat = new THREE.MeshStandardMaterial({ color: 0x3f586e, roughness: 0.45, metalness: 0.5 });
   const ledMat = new THREE.MeshStandardMaterial({
@@ -620,29 +634,30 @@ function createDeliveryDroneMesh(accentHex: number): {
     emissive: accentHex,
     emissiveIntensity: 1.8,
   });
-  const rotorMat = new THREE.MeshBasicMaterial({
-    color: 0xdcf4ff,
-    transparent: true,
-    opacity: 0.52,
-    side: THREE.DoubleSide,
-    depthWrite: false,
-  });
-
   const body = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.048, 0.14), bodyMat);
   body.castShadow = true;
   drone.add(body);
 
-  const beacon = new THREE.Mesh(new THREE.SphereGeometry(0.022, 10, 10), ledMat);
-  beacon.position.y = 0.032;
+  const chassis = new THREE.Mesh(new THREE.BoxGeometry(.116, .014, .144), armMat);
+  chassis.position.y = -.02;
+  drone.add(chassis);
+  const beacon = new THREE.Mesh(new THREE.SphereGeometry(.022, 10, 10), ledMat);
+  beacon.position.set(0, -.026, .077);
+  const halo = new THREE.Sprite(new THREE.SpriteMaterial({
+    map: glow, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false,
+  }));
+  halo.scale.setScalar(0.19);
+  beacon.add(halo);
   drone.add(beacon);
 
-  // Tiny hanging oak parcel beneath the delivery drone
+  // Kraft parcel with a wraparound packing strap
   const parcel = new THREE.Mesh(
     new THREE.BoxGeometry(0.082, 0.065, 0.082),
-    new THREE.MeshStandardMaterial({ color: 0xdbab70, roughness: 0.65 })
+    new THREE.MeshStandardMaterial({ color: 0xe39642, roughness: 0.65, emissive: 0x492404 })
   );
   parcel.position.y = -0.06;
   parcel.castShadow = true;
+  parcel.add(new THREE.Mesh(new THREE.BoxGeometry(.016, .067, .084), bodyMat));
   drone.add(parcel);
 
   const rotors: THREE.Mesh[] = [];
@@ -657,14 +672,48 @@ function createDeliveryDroneMesh(accentHex: number): {
     arm.rotation.y = sx * sz > 0 ? Math.PI / 4 : -Math.PI / 4;
     drone.add(arm);
 
-    const rotor = new THREE.Mesh(new THREE.RingGeometry(0.012, 0.052, 14), rotorMat);
-    rotor.rotation.x = -Math.PI / 2;
-    rotor.position.set(sx * 0.095, 0.024, sz * 0.095);
+    const rotor = new THREE.Mesh(new THREE.BoxGeometry(.116, .005, .016), armMat);
+    rotor.position.set(sx * .095, .024, sz * .095);
+    rotor.add(new THREE.Mesh(new THREE.CylinderGeometry(.011, .011, .026, 10), bodyMat));
     drone.add(rotor);
     rotors.push(rotor);
   }
 
-  return { group: drone, rotors };
+  // Integral of smoothstep velocity, joining constant-speed cruise at ramp.
+  function distanceTime(seconds: number) {
+    if (seconds >= ramp) return seconds - ramp / 2;
+    const u = seconds / ramp;
+    return ramp * u ** 3 * (1 - u / 2);
+  }
+
+  function update(t: number, night: number) {
+    const phase = t % leg;
+    const returning = Math.floor(t / leg) % 2 === 1;
+    const elapsed = THREE.MathUtils.clamp(phase - lift, 0, flight);
+    const remaining = flight - elapsed;
+    const progress = elapsed < flight / 2
+      ? distanceTime(elapsed) / (flight - ramp)
+      : 1 - distanceTime(remaining) / (flight - ramp);
+    const along = returning ? 1 - progress : progress;
+    const height = smoothstep01(Math.min(phase, leg - dwell - phase) / lift);
+    const turn = smoothstep01((phase - leg + dwell) / dwell);
+    const pitch = .105 * smoothstep01(Math.min(elapsed, remaining) / ramp);
+    const altitude = THREE.MathUtils.lerp(hoverY, cruiseY, height) + .026 * Math.sin(t * 2);
+    drone.position.set(store.x + along * dx, altitude, store.z + along * dz);
+    drone.rotation.set(pitch, heading + Math.PI * (returning ? 1 - turn : turn), 0, 'YXZ');
+    rotors.forEach((rotor, i) => {
+      rotor.rotation.y = t * (i === 0 || i === 3 ? 13 : -13);
+    });
+    halo.material.opacity = .46 + .32 * night + .09 * Math.sin(t * 3);
+  }
+
+  function dispose() {
+    drone.traverse(child => {
+      if (child instanceof THREE.Mesh) child.geometry.dispose();
+    });
+    for (const mat of [bodyMat, armMat, ledMat, parcel.material, halo.material]) mat.dispose();
+  }
+  return { group: drone, update, dispose };
 }
 
 let cachedCityGltfPromise: Promise<THREE.Group | null> | null = null;
@@ -1438,33 +1487,8 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
     buoy.float.add(buoyHalo);
     scene.add(buoy.root);
 
-    // Two Low-Altitude Mini Delivery Drones patrolling above Delivery Hub (04) & East Plaza
-    const delivery = BUILDINGS_3D.find(b => b.chapterId === 4)!;
-    const drones = [
-      {
-        ...createDeliveryDroneMesh(0x2be8d8),
-        cx: delivery.x,
-        cz: delivery.z,
-        rx: 2.6,
-        rz: 1.8,
-        baseY: 2.35,
-        speed: 0.34,
-        phase: 0.0,
-      },
-      {
-        ...createDeliveryDroneMesh(0xff9e44),
-        cx: 9.2,
-        cz: -1.8,
-        rx: 3.1,
-        rz: 2.1,
-        baseY: 2.95,
-        speed: 0.26,
-        phase: 2.2,
-      },
-    ];
-    for (const d of drones) {
-      scene.add(d.group);
-    }
+    const drone = createDeliveryDrone(glowTexCyan);
+    scene.add(drone.group);
 
     void loadAutonomousPodTemplate().then((podTemplate) => {
       if (disposed || !podTemplate) return;
@@ -2326,20 +2350,7 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
         ring.material.opacity = 0.42 * (1 - age);
       });
 
-      // Gently hover & patrol 2 low-altitude mini delivery drones above Delivery Hub & Market
-      for (const d of drones) {
-        const a = t * d.speed + d.phase;
-        const dx = d.cx + Math.cos(a) * d.rx;
-        const dz = d.cz + Math.sin(a) * d.rz;
-        const dy = d.baseY + Math.sin(t * 1.6 + d.phase) * 0.11;
-        const nx = d.cx + Math.cos(a + 0.05) * d.rx;
-        const nz = d.cz + Math.sin(a + 0.05) * d.rz;
-        d.group.position.set(dx, dy, dz);
-        d.group.lookAt(nx, dy - 0.04, nz);
-        for (const r of d.rotors) {
-          r.rotation.z = t * 24;
-        }
-      }
+      drone.update(t, nightBlend);
 
       // Drift 3D clouds gently
       for (const cl of clouds) {
@@ -2423,6 +2434,7 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
       motes.mesh.material.dispose();
       buoyHalo.material.dispose();
       buoy.dispose();
+      drone.dispose();
       for (const { light } of pointLights) light.dispose();
       monumentBasePoolMat.dispose();
       nightPoolGeo.dispose();

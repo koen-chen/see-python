@@ -155,7 +155,7 @@ function createAsphaltTextures(): TextureTriplet {
  * Brushed architectural stone & sidewalk concrete paver textures
  * (neutral luminance so each existing stone/curb color multiplies cleanly!).
  */
-function createStonePaverTextures(): TextureTriplet {
+function createStonePaverTextures(coastal = false): TextureTriplet {
   const size = 512;
   const aCan = document.createElement('canvas');
   const bCan = document.createElement('canvas');
@@ -181,7 +181,8 @@ function createStonePaverTextures(): TextureTriplet {
       const m = nLow(u, v);
       const f = nFine(u, v);
       const spec = rand() > 0.94 ? 10 : rand() < 0.06 ? -12 : 0;
-      const lum = Math.max(198, Math.min(255, Math.round(230 + (m - 0.5) * 20 + (f - 0.5) * 16 + spec)));
+      const grain = (m - 0.5) * 20 + (f - 0.5) * 16 + spec;
+      const lum = Math.max(198, Math.min(255, Math.round(230 + grain * (coastal ? 2.8 : 1))));
       const idx = (y * size + x) * 4;
       aImg.data[idx] = lum;
       aImg.data[idx + 1] = lum;
@@ -202,8 +203,8 @@ function createStonePaverTextures(): TextureTriplet {
   rctx.putImageData(rImg, 0, 0);
 
   // Subtle architectural stone slab expansion seams (4x4 clean pavers per tile)
-  const cells = 4;
-  const step = size / cells;
+  const cells = coastal ? 0 : 4; // Coastal joints are modeled in Blender.
+  const step = size / Math.max(1, cells);
   actx.strokeStyle = 'rgba(128, 138, 150, 0.28)';
   actx.lineWidth = 2;
   bctx.strokeStyle = 'rgba(42, 42, 42, 0.72)';
@@ -398,6 +399,7 @@ export function enhanceCitySurfacesAndPromenade(
 ): CitySurfaceSystem {
   const asphaltTex = createAsphaltTextures();
   const stoneTex = createStonePaverTextures();
+  const granite = createStonePaverTextures(true);
   const timberTex = createTimberBoardwalkTextures();
 
   const waterTimeUniform = { value: 0 };
@@ -412,6 +414,31 @@ export function enhanceCitySurfacesAndPromenade(
       return;
     }
     const std = mat as THREE.MeshStandardMaterial;
+
+    if (mesh.parent?.name === 'Coastal_seawall_and_tidal_reef') {
+      // Project obliquely so the grain continues down the exposed vertical faces.
+      const pos = mesh.geometry.getAttribute('position');
+      const uv = new Float32Array(pos.count * 2);
+      const tint = new Float32Array(pos.count * 3);
+      for (let i = 0; i < pos.count; i++) {
+        uv[i * 2] = pos.getX(i) + pos.getY(i) * .8;
+        uv[i * 2 + 1] = pos.getZ(i) + pos.getY(i) * .8;
+        // The splash zone extends above the bay datum (-0.125 m).
+        const wet = 1 - THREE.MathUtils.smoothstep(pos.getY(i), -.125, .025);
+        tint[i * 3] = 1 - .65 * wet;
+        tint[i * 3 + 1] = 1 - .54 * wet;
+        tint[i * 3 + 2] = 1 - .47 * wet;
+      }
+      mesh.geometry.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+      mesh.geometry.setAttribute('color', new THREE.BufferAttribute(tint, 3));
+      std.vertexColors = true;
+      std.map = granite.map;
+      std.bumpMap = granite.bumpMap;
+      std.bumpScale = .009;
+      std.roughnessMap = granite.roughnessMap;
+      std.roughness = /^City\.(485961|657278|596567|857f75)\b/i.test(std.name) ? .42 : .91;
+      return;
+    }
 
     // 1. City Asphalt Roads (City.27364b)
     if (/^City\.27364b\b/i.test(std.name)) {
@@ -703,6 +730,7 @@ export function enhanceCitySurfacesAndPromenade(
     dispose: () => {
       asphaltTex.dispose();
       stoneTex.dispose();
+      granite.dispose();
       timberTex.dispose();
       studGeo.dispose();
       studMat.dispose();
