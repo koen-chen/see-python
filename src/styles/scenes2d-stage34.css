@@ -1,0 +1,91 @@
+.s34 .rotate,
+.s34 .reverse,
+.s34 .wind,
+.s34 .roll,
+.s34 .breathe {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: s34-turn 1.8s cubic-bezier(0.23, 0.66, 0.2, 1) both;
+}
+.s34 .reverse {
+  animation-direction: reverse;
+  animation-timing-function: cubic-bezier(0.8, 0, 0.77, 0.34);
+}
+.s34 .wind {
+  animation: s34-turn 5s linear infinite;
+}
+.s34 .roll {
+  animation: s34-turn 0.9s ease-out;
+}
+.s34 .breathe {
+  animation: s34-orb 3s ease-in-out infinite alternate;
+}
+.s34 .issue {
+  transform-box: fill-box;
+  transform-origin: top;
+  animation: s34-issue 0.65s 0.16s cubic-bezier(0.2, 0.65, 0.2, 1) both;
+}
+.s34 .feed {
+  animation: s34-feed 0.74s ease-out both;
+}
+.s34 .beam {
+  animation: s34-scan 2.5s ease-in-out alternate infinite;
+}
+.s34 .belt {
+  animation: s34-belt 1s linear infinite;
+}
+.s34 .signal {
+  stroke-dasharray: 5 11;
+  animation: s34-signal 1.1s linear infinite;
+}
+.s34 .slide {
+  animation: s34-slide 1s cubic-bezier(0.2, 0.8, 0.35, 1) both;
+}
+@keyframes s34-turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes s34-feed {
+  from {
+    opacity: 0;
+    transform: translateY(-24px);
+  }
+}
+@keyframes s34-issue {
+  from {
+    transform: scaleY(0.015);
+  }
+}
+@keyframes s34-scan {
+  to {
+    transform: translateY(121px);
+  }
+}
+@keyframes s34-belt {
+  to {
+    transform: translate(32px, 16px);
+  }
+}
+@keyframes s34-signal {
+  to {
+    stroke-dashoffset: -32;
+  }
+}
+@keyframes s34-orb {
+  to {
+    transform: scale(1.05);
+    opacity: 0.82;
+  }
+}
+@keyframes s34-slide {
+  from {
+    transform: translate(-100px, -50px);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .showcase.s34 * {
+    animation: none !important;
+  }
+}
