@@ -1,13 +1,12 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { BookOpen, Compass, Moon, Search, Sun } from 'lucide-react';
+import { BookOpen, ListTree, Moon, Sun } from 'lucide-react';
 import rawCurriculum from './data/curriculum.json';
 import type { CurriculumData, UserProgress } from './types';
 import type { WorldThemeMode } from './lib/threeHelpers';
 import { loadProgress, saveProgress } from './lib/storage';
-import { CityMapHome } from './components/CityMapHome';
+import { CityMapHome, type HomeViewMode } from './components/CityMapHome';
 import { LessonStudio } from './components/LessonStudio';
 import { CheatSheetDialog } from './components/CheatSheetDialog';
-import { SearchDialog } from './components/SearchDialog';
 
 const curriculum = rawCurriculum as unknown as CurriculumData;
 
@@ -25,8 +24,8 @@ export const App: React.FC = () => {
   );
   const [progress, setProgress] = useState<UserProgress>(() => loadProgress());
   const [themeMode, setThemeMode] = useState<WorldThemeMode>('day');
+  const [homeViewMode, setHomeViewMode] = useState<HomeViewMode>('map');
   const [cheatSheetOpen, setCheatSheetOpen] = useState(false);
-  const [searchOpen, setSearchOpen] = useState(false);
 
   useEffect(() => {
     const onHashChange = () => setActiveEpisodeId(parseHashEpisodeId());
@@ -73,6 +72,13 @@ export const App: React.FC = () => {
   const navigateHome = useCallback(() => {
     window.location.hash = '#/';
     setActiveEpisodeId(null);
+    setHomeViewMode('map');
+  }, []);
+
+  const navigateSyllabus = useCallback(() => {
+    window.location.hash = '#/';
+    setActiveEpisodeId(null);
+    setHomeViewMode('syllabus');
   }, []);
 
   const selectEpisode = useCallback((episodeId: number) => {
@@ -101,44 +107,31 @@ export const App: React.FC = () => {
 
   return (
     <div className={`game-viewport game-viewport--${themeMode}`}>
-      {/* Slim Floating Game Top HUD */}
+      {/* Slim Floating Game Top HUD: Left Brand (=3D City), Center Theme Switch, Right Syllabus + Python Cheatsheet + Progress */}
       <header className="game-topbar">
-        <button type="button" className="game-brand" onClick={navigateHome}>
+        <button
+          type="button"
+          className="game-brand"
+          onClick={navigateHome}
+          title="返回 3D 城市地图"
+        >
           <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
             <polygon points="12,2 22,7.5 12,13 2,7.5" fill="#FFB375" />
             <polygon points="2,7.5 12,13 12,22 2,16.5" fill="#EC6838" />
             <polygon points="22,7.5 22,16.5 12,22 12,13" fill="#119977" />
           </svg>
           <span className="game-brand__name">看见 Python</span>
-          <span className="game-brand__sub">和机器人漫游一座城</span>
+          <span className="game-brand__sub">
+            {activeEpisode || homeViewMode === 'syllabus'
+              ? '返回 3D 城市'
+              : '和机器人漫游一座城'}
+          </span>
         </button>
 
-        <nav className="game-hud-actions" aria-label="主功能控制">
-          {activeEpisode && (
-            <button type="button" className="hud-pill-btn" onClick={navigateHome}>
-              <Compass size={15} aria-hidden="true" />
-              返回 3D 城市
-            </button>
-          )}
+        <div className="game-topbar__center">
           <button
             type="button"
-            className="hud-pill-btn"
-            onClick={() => setSearchOpen(true)}
-          >
-            <Search size={15} aria-hidden="true" />
-            探索 {curriculum.totalEpisodes} 站
-          </button>
-          <button
-            type="button"
-            className="hud-pill-btn"
-            onClick={() => setCheatSheetOpen(true)}
-          >
-            <BookOpen size={15} aria-hidden="true" />
-            报错图鉴
-          </button>
-          <button
-            type="button"
-            className="hud-pill-btn"
+            className="hud-pill-btn hud-theme-btn"
             onClick={() => setThemeMode((m) => (m === 'day' ? 'night' : 'day'))}
             aria-label={themeMode === 'day' ? '切换至城市夜景模式' : '切换至晴朗白昼模式'}
             title={themeMode === 'day' ? '切换夜景灯光' : '切换晴朗白昼'}
@@ -154,6 +147,25 @@ export const App: React.FC = () => {
                 白昼
               </>
             )}
+          </button>
+        </div>
+
+        <nav className="game-hud-actions" aria-label="主功能控制">
+          <button
+            type="button"
+            className={`hud-pill-btn ${!activeEpisode && homeViewMode === 'syllabus' ? 'is-on' : ''}`}
+            onClick={navigateSyllabus}
+          >
+            <ListTree size={15} aria-hidden="true" />
+            课程大纲
+          </button>
+          <button
+            type="button"
+            className="hud-pill-btn"
+            onClick={() => setCheatSheetOpen(true)}
+          >
+            <BookOpen size={15} aria-hidden="true" />
+            Python 速查
           </button>
           <div className="hud-progress-badge" title="已探索进度">
             已探索{' '}
@@ -191,6 +203,8 @@ export const App: React.FC = () => {
             data={curriculum}
             progress={progress}
             themeMode={themeMode}
+            viewMode={homeViewMode}
+            onChangeViewMode={setHomeViewMode}
             onSelectEpisode={selectEpisode}
           />
         )}
@@ -199,14 +213,6 @@ export const App: React.FC = () => {
       <CheatSheetDialog
         open={cheatSheetOpen}
         onClose={() => setCheatSheetOpen(false)}
-        onJumpEpisode={selectEpisode}
-      />
-      <SearchDialog
-        open={searchOpen}
-        episodes={curriculum.episodes}
-        chapters={curriculum.chapters}
-        onClose={() => setSearchOpen(false)}
-        onSelectEpisode={selectEpisode}
       />
     </div>
   );

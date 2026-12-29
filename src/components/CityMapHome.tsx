@@ -13,22 +13,26 @@ import type { WorldThemeMode } from '../lib/threeHelpers';
 import { CHAPTER_GUIDES } from '../data/textbook';
 import { CityWorld3D } from './CityWorld3D';
 
+export type HomeViewMode = 'map' | 'syllabus';
+
 interface CityMapHomeProps {
   data: CurriculumData;
   progress: UserProgress;
   themeMode: WorldThemeMode;
+  viewMode: HomeViewMode;
+  onChangeViewMode: (mode: HomeViewMode) => void;
   onSelectEpisode: (episodeId: number) => void;
 }
-
-type HomeViewMode = 'map' | 'syllabus';
 
 export const CityMapHome: React.FC<CityMapHomeProps> = ({
   data,
   progress,
   themeMode,
+  viewMode,
+  onChangeViewMode,
   onSelectEpisode,
 }) => {
-  const [viewMode, setViewMode] = useState<HomeViewMode>('map');
+  const setViewMode = onChangeViewMode;
   const [selectedChapterId, setSelectedChapterId] = useState<number>(() => {
     if (progress.lastEpisodeId) {
       const ep = data.episodes.find((e) => e.id === progress.lastEpisodeId);
