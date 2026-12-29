@@ -17,6 +17,7 @@ export interface PyRunResult {
   durationMs: number;
   ok: boolean;
   vars: PyVarSnapshot[];
+  exceptions?: string[];
   trace?: PyTraceStep[];
 }
 
@@ -125,6 +126,7 @@ sys.stdout, sys.stderr, builtins.input = _out, _err, _mock_input
 _ok = True
 _ns = {"__name__": "__main__"}
 _trace = []
+_exceptions = []
 
 def _snapshot_vars(ns):
     items = []
@@ -149,8 +151,14 @@ def _snapshot_vars(ns):
 
 _prev_line = [None]
 def _tracer(frame, event, arg):
-    if frame.f_code.co_filename != "<see-python>" or frame.f_code.co_name != "<module>":
+    if frame.f_code.co_filename != "<see-python>":
         return None
+    # Keep function faults separate from the module-level variable timeline.
+    if event == "exception" and len(_exceptions) < 40:
+        _exceptions.append(arg[0].__name__)
+    if frame.f_code.co_name != "<module>":
+        frame.f_trace_lines = False
+        return _tracer
     if event == "line":
         if _prev_line[0] is not None and len(_trace) < 40:
             _trace.append({
@@ -186,6 +194,7 @@ json.dumps({
     "ok": _ok,
     "vars": _vars,
     "trace": _trace,
+    "exceptions": _exceptions,
 }, ensure_ascii=False)
 `)) as string;
 
@@ -194,6 +203,7 @@ json.dumps({
       stderr: string;
       ok: boolean;
       vars: PyVarSnapshot[];
+      exceptions?: string[];
       trace?: PyTraceStep[];
     };
     return {
@@ -201,6 +211,7 @@ json.dumps({
       stderr: parsed.stderr,
       ok: parsed.ok,
       vars: parsed.vars ?? [],
+      exceptions: parsed.exceptions,
       trace: parsed.trace ?? [],
       durationMs: Math.round(performance.now() - start),
     };
