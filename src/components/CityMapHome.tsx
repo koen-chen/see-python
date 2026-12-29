@@ -434,10 +434,6 @@ export const CityMapHome: React.FC<CityMapHomeProps> = ({
             <RotateCcw size={14} aria-hidden="true" /> 居中
           </button>
         </div>
-
-        <div className="hud-controls-tip">
-          点击 3D 建筑选章节，或点左上角「从第 001 课开始 / 课程大纲」直接进入系统学习
-        </div>
       </div>
     </div>
   );

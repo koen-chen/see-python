@@ -847,9 +847,11 @@ button {
 }
 
 .game-topbar__center {
+  position: relative;
   justify-self: center;
   display: flex;
   align-items: center;
+  justify-content: center;
 }
 
 .hud-theme-btn {
@@ -1187,20 +1189,49 @@ button:disabled {
   background: rgb(19 35 56 / 0.78);
   color: #edf4fa;
   backdrop-filter: blur(10px);
+  border: 1px solid rgb(255 255 255 / 0.14);
+  box-shadow: 0 6px 18px rgb(15 27 41 / 0.14);
   border-radius: 999px;
-  padding: 5px 14px;
-  font-size: 12.5px;
+  padding: 5px 13px;
+  font-size: 12px;
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 5px 7px;
+  line-height: 1.3;
+  pointer-events: none;
+  user-select: none;
+}
+
+.hud-controls-tip--top {
+  position: absolute;
+  inset-block-start: calc(100% + 8px);
+  inset-inline-start: 50%;
+  transform: translateX(-50%);
+  inline-size: max-content;
+  max-inline-size: max(280px, calc(100vw - 760px));
+}
+
+.hud-controls-tip__item {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  white-space: nowrap;
+}
+
+.hud-controls-tip__sep {
+  opacity: 0.45;
 }
 
 .hud-controls-tip kbd {
   font-family: var(--font-mono);
-  background: rgb(255 255 255 / 0.16);
+  background: rgb(255 255 255 / 0.18);
+  border: 1px solid rgb(255 255 255 / 0.2);
   border-radius: 4px;
   padding: 0 5px;
   font-size: 11px;
+  line-height: 1.45;
 }
 
 .world-hover-pill {

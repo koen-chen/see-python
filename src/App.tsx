@@ -148,6 +148,31 @@ export const App: React.FC = () => {
               </>
             )}
           </button>
+
+          {!activeEpisode && homeViewMode === 'map' && (
+            <div
+              className="hud-controls-tip hud-controls-tip--top"
+              aria-label="3D 城市快捷键提示"
+            >
+              <span className="hud-controls-tip__item">
+                <kbd>W</kbd>
+                <kbd>S</kbd> 拉近/拉远
+              </span>
+              <span className="hud-controls-tip__sep" aria-hidden="true">·</span>
+              <span className="hud-controls-tip__item">
+                <kbd>A</kbd>
+                <kbd>D</kbd> 左移/右移
+              </span>
+              <span className="hud-controls-tip__sep" aria-hidden="true">·</span>
+              <span className="hud-controls-tip__item">
+                <kbd>空格</kbd>+拖拽 平移
+              </span>
+              <span className="hud-controls-tip__sep" aria-hidden="true">·</span>
+              <span className="hud-controls-tip__item">
+                <kbd>Enter</kbd> 进入章节
+              </span>
+            </div>
+          )}
         </div>
 
         <nav className="game-hud-actions" aria-label="主功能控制">
