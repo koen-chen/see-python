@@ -5,7 +5,7 @@
   "description": "看见 Python · 和机器人一起建一座城 — 交互式可视化 Python 学习网站",
   "type": "module",
   "scripts": {
-    "sync": "node scripts/sync-lessons.mjs",
+    "sync": "node scripts/sync-textbook.mjs",
     "dev": "vite",
     "build": "tsc -b && vite build",
     "preview": "vite preview"

@@ -1,10 +1,10 @@
 import type { TextbookLesson } from '../types';
-import { TEXTBOOK_STAGE1 } from './textbook/stage1';
+import { TEXTBOOK_LESSONS } from './textbook';
 
 export const TEXTBOOK_CH01: Record<number, TextbookLesson> = {
-  1: TEXTBOOK_STAGE1[1],
-  2: TEXTBOOK_STAGE1[2],
-  3: TEXTBOOK_STAGE1[3],
-  4: TEXTBOOK_STAGE1[4],
-  5: TEXTBOOK_STAGE1[5],
+  1: TEXTBOOK_LESSONS[1],
+  2: TEXTBOOK_LESSONS[2],
+  3: TEXTBOOK_LESSONS[3],
+  4: TEXTBOOK_LESSONS[4],
+  5: TEXTBOOK_LESSONS[5],
 };

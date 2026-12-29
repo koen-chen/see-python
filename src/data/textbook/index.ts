@@ -1,29 +1,30 @@
-import type { PauseQuiz, TextbookLesson } from '../../types';
-import { CH01_VISUALS } from '../ch01Visuals';
-import { TEXTBOOK_STAGE1 } from './stage1';
-import { TEXTBOOK_STAGE2 } from './stage2';
-import { TEXTBOOK_STAGE3 } from './stage3';
-import { TEXTBOOK_STAGE4 } from './stage4';
-import { CHAPTER_GUIDES, getChapterGuide } from './chapters';
-import { QUIZZES_PART1 } from './quizzesPart1';
-import { QUIZZES_PART2 } from './quizzesPart2';
+import type { ChapterGuide, PauseQuiz, TextbookLesson } from '../../types';
+import rawGenerated from './generatedTextbook.json';
 
-export const TEXTBOOK_LESSONS: Record<number, TextbookLesson> = {
-  ...TEXTBOOK_STAGE1,
-  ...TEXTBOOK_STAGE2,
-  ...TEXTBOOK_STAGE3,
-  ...TEXTBOOK_STAGE4,
-};
+interface GeneratedTextbookPayload {
+  generatedAt: string;
+  chapterGuides: Record<string, ChapterGuide>;
+  lessons: Record<string, TextbookLesson>;
+  quizzes: Record<string, PauseQuiz>;
+}
 
-export const EPISODE_QUIZZES: Record<number, PauseQuiz> = {
-  1: CH01_VISUALS[1].quiz,
-  2: CH01_VISUALS[2].quiz,
-  3: CH01_VISUALS[3].quiz,
-  4: CH01_VISUALS[4].quiz,
-  5: CH01_VISUALS[5].quiz,
-  ...QUIZZES_PART1,
-  ...QUIZZES_PART2,
-};
+const data = rawGenerated as unknown as GeneratedTextbookPayload;
+
+export const CHAPTER_GUIDES: Record<number, ChapterGuide> = Object.fromEntries(
+  Object.entries(data.chapterGuides).map(([k, v]) => [Number(k), v])
+);
+
+export const TEXTBOOK_LESSONS: Record<number, TextbookLesson> = Object.fromEntries(
+  Object.entries(data.lessons).map(([k, v]) => [Number(k), v])
+);
+
+export const EPISODE_QUIZZES: Record<number, PauseQuiz> = Object.fromEntries(
+  Object.entries(data.quizzes).map(([k, v]) => [Number(k), v])
+);
+
+export function getChapterGuide(chapterId: number): ChapterGuide | undefined {
+  return CHAPTER_GUIDES[chapterId];
+}
 
 export function getTextbookLesson(episodeId: number): TextbookLesson | undefined {
   return TEXTBOOK_LESSONS[episodeId];
@@ -32,5 +33,3 @@ export function getTextbookLesson(episodeId: number): TextbookLesson | undefined
 export function getEpisodeQuiz(episodeId: number): PauseQuiz | undefined {
   return EPISODE_QUIZZES[episodeId];
 }
-
-export { CHAPTER_GUIDES, getChapterGuide };

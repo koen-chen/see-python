@@ -61,7 +61,7 @@ export const LessonStudio: React.FC<LessonStudioProps> = ({
   onToggleComplete,
   onSolveQuiz,
 }) => {
-  const visualConfig = CH01_VISUALS[episode.id];
+  const visualConfig = episode.id <= 4 ? CH01_VISUALS[episode.id] : undefined;
   const textbook = TEXTBOOK_LESSONS[episode.id];
   const chapterGuide = CHAPTER_GUIDES[chapter.id];
   const episodeQuiz = EPISODE_QUIZZES[episode.id] ?? visualConfig?.quiz;
@@ -126,7 +126,7 @@ export const LessonStudio: React.FC<LessonStudioProps> = ({
   };
 
   useEffect(() => {
-    const cfg = CH01_VISUALS[episode.id];
+    const cfg = episode.id <= 4 ? CH01_VISUALS[episode.id] : undefined;
     const tb = TEXTBOOK_LESSONS[episode.id];
     const cg = CHAPTER_GUIDES[chapter.id];
     const qz = EPISODE_QUIZZES[episode.id] ?? cfg?.quiz;
@@ -517,11 +517,7 @@ print("剩余货值:", price * stock)`);
                 <div className="split-stage-canvas">
                   <LessonWorld3D
                     mode={
-                      visualConfig?.mode === 'memory-pointer'
-                        ? 'bakery-step'
-                        : visualConfig?.mode === 'counterexample-lab'
-                        ? 'bakery-qa'
-                        : 'district-live'
+                      chapter.id === 1 ? 'bakery-step' : 'district-live'
                     }
                     step={activeStep}
                     qaSold={qaSold}

@@ -126,7 +126,7 @@ export const App: React.FC = () => {
             onClick={() => setSearchOpen(true)}
           >
             <Search size={15} aria-hidden="true" />
-            探索 95 站
+            探索 {curriculum.totalEpisodes} 站
           </button>
           <button
             type="button"
@@ -156,7 +156,15 @@ export const App: React.FC = () => {
             )}
           </button>
           <div className="hud-progress-badge" title="已探索进度">
-            已探索 <strong>{progress.completedEpisodes.length}</strong>/95
+            已探索{' '}
+            <strong>
+              {
+                progress.completedEpisodes.filter(
+                  (id) => id >= 1 && id <= curriculum.totalEpisodes
+                ).length
+              }
+            </strong>
+            /{curriculum.totalEpisodes}
           </div>
         </nav>
       </header>

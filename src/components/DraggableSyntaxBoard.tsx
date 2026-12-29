@@ -329,16 +329,22 @@ export const DraggableSyntaxBoard: React.FC<DraggableSyntaxBoardProps> = ({
                 {curGuide.mistakesList.map((m) => (
                   <div key={m.title} className="spatial-mistake">
                     <div className="spatial-mistake__title">{m.title}</div>
-                    <div className="spatial-mistake__cols">
-                      <div className="sm-wrong">
-                        <span className="sm-badge">❌ 错误写法</span>
-                        <pre className="sm-pre">{m.wrongCode}</pre>
+                    {(m.wrongCode || m.rightCode) && (
+                      <div className="spatial-mistake__cols">
+                        {m.wrongCode && (
+                          <div className="sm-wrong">
+                            <span className="sm-badge">❌ 错误写法</span>
+                            <pre className="sm-pre">{m.wrongCode}</pre>
+                          </div>
+                        )}
+                        {m.rightCode && (
+                          <div className="sm-right">
+                            <span className="sm-badge">✅ 正确写法</span>
+                            <pre className="sm-pre">{m.rightCode}</pre>
+                          </div>
+                        )}
                       </div>
-                      <div className="sm-right">
-                        <span className="sm-badge">✅ 正确写法</span>
-                        <pre className="sm-pre">{m.rightCode}</pre>
-                      </div>
-                    </div>
+                    )}
                     <div className="spatial-mistake__why">{renderBoldRichText(m.reason)}</div>
                   </div>
                 ))}

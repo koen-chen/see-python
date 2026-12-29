@@ -101,7 +101,7 @@ export const CityMapHome: React.FC<CityMapHomeProps> = ({
           <section className="syllabus-hero">
             <div className="syllabus-hero__text">
               <div className="syllabus-hero__kicker">
-                零基础系统学 Python 3 · 共 4 阶段 / 19 章 / 95 节
+                零基础系统学 Python 3 · 共 {data.stages.length} 阶段 / {data.totalChapters} 章 / {data.totalEpisodes} 节
               </div>
               <h1>循序渐进课程大纲</h1>
               <p>
@@ -269,7 +269,7 @@ export const CityMapHome: React.FC<CityMapHomeProps> = ({
       <section className="hud-corner-intro hud-quickstart" aria-label="快速开始学习">
         <h1>和机器人漫游一座城</h1>
         <p>
-          19 处城市地标 · 95 节边学边敲的 Python 3 互动课，浏览器直接写代码运行。
+          {data.totalChapters} 处城市地标 · {data.totalEpisodes} 节边学边敲的 Python 3 互动课，浏览器直接写代码运行。
         </p>
         <div className="hud-quickstart__actions">
           <button
