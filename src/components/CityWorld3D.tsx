@@ -209,15 +209,7 @@ const RIVER_LAMPS: { num: number; x: number; z: number }[] = (
   }))
   .sort((a, b) => a.num - b.num);
 
-const ROAD_LAMPS: { side: 'W' | 'E'; x: number; z: number }[] = (
-  cityColliders.circles ?? []
-)
-  .filter((c) => /^RoadLamp_[WE]\d{2}$/.test(c.id))
-  .map((c) => ({
-    side: (c.id.includes('_W') ? 'W' : 'E') as 'W' | 'E',
-    x: c.x,
-    z: c.z,
-  }));
+const ROAD_LAMPS = cityColliders.circles.filter(c => /^RoadLamp_[WENS]\d{2}$/.test(c.id));
 
 function createRiverLampBadgeTexture(num: number): THREE.CanvasTexture {
   const size = 96;
@@ -719,43 +711,16 @@ function createDeliveryDrone(glow: THREE.Texture) {
 let cachedCityGltfPromise: Promise<THREE.Group | null> | null = null;
 let cachedPodGltfPromise: Promise<THREE.Group | null> | null = null;
 
-function loadBlenderCityTemplate(): Promise<THREE.Group | null> {
-  if (!cachedCityGltfPromise) {
-    cachedCityGltfPromise = new Promise((resolve) => {
-      const loader = new GLTFLoader();
-      const draco = new DRACOLoader();
-      draco.setDecoderPath('./draco/');
-      loader.setDRACOLoader(draco);
-      loader.load(
-        `./models/city_v11.glb?v=${__ASSET_VER__}`,
-        (gltf) => {
-          draco.dispose();
-          resolve(gltf.scene);
-        },
-        undefined,
-        () => {
-          draco.dispose();
-          resolve(null);
-        }
-      );
-    });
+async function loadDracoModel(name: string): Promise<THREE.Group | null> {
+  const draco = new DRACOLoader().setDecoderPath('./draco/');
+  try {
+    const loader = new GLTFLoader().setDRACOLoader(draco);
+    return (await loader.loadAsync(`./models/${name}.glb?v=${__ASSET_VER__}`)).scene;
+  } catch {
+    return null;
+  } finally {
+    draco.dispose();
   }
-  return cachedCityGltfPromise;
-}
-
-function loadAutonomousPodTemplate(): Promise<THREE.Group | null> {
-  if (!cachedPodGltfPromise) {
-    cachedPodGltfPromise = new Promise((resolve) => {
-      const loader = new GLTFLoader();
-      loader.load(
-        `./models/autonomous_pod.glb?v=${__ASSET_VER__}`,
-        (gltf) => resolve(gltf.scene),
-        undefined,
-        () => resolve(null)
-      );
-    });
-  }
-  return cachedPodGltfPromise;
 }
 
 export const CityWorld3D: React.FC<CityWorld3DProps> = ({
@@ -1139,12 +1104,20 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
       }
     }
 
-    // 1b) East & West Outer Boulevard Streetlamps (RoadLamp_W01..W04, RoadLamp_E01..E04)
-    for (const rl of ROAD_LAMPS) {
-      const inward = rl.side === 'W' ? 1 : -1;
-      const headX = rl.x + inward * 0.214;
-      addNightHalo(headX, 1.09, rl.z, 0.74, glowTexWarm, 0.96);
-      addNightPool(headX + inward * 0.36, rl.z, 1.65, glowTexWarm, 0.54, 0.036);
+    // Blender lamp heads extend 0.214 along local +X, towards the avenue.
+    for (const { id, x, z } of ROAD_LAMPS) {
+      const horizontal = /^RoadLamp_[NS]/.test(id);
+      const dx = horizontal ? 0 : -Math.sign(x);
+      const dz = horizontal ? -Math.sign(z) : 0;
+      const headX = x + dx * 0.214;
+      const headZ = z + dz * 0.214;
+      addNightHalo(headX, 1.09, headZ, 0.74, glowTexWarm, 0.96);
+      addNightPool(headX + dx * 0.36, headZ + dz * 0.36, 1.65, glowTexWarm, 0.54, 0.036);
+      if (horizontal) {
+        const light = new THREE.PointLight(0xffcf78, 1.65, 3.8, 1.7);
+        light.position.set(headX, 1.04, headZ);
+        nightLightsGroup.add(light);
+      }
     }
     for (const [lx, lz] of [
       [-15.1, -3.8],
@@ -1272,7 +1245,7 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
       nightLightsGroup.add(pl);
     }
 
-    void loadBlenderCityTemplate().then((template) => {
+    void (cachedCityGltfPromise ??= loadDracoModel('city_v11')).then((template) => {
       if (disposed || !template) return;
       const cityModel = template.clone(true);
       const clonedMatMap = new Map<string, THREE.Material>();
@@ -1445,38 +1418,44 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
       // Draw zero-opacity decorations once to upload glow maps and buffers
       // that compile() alone doesn't initialize for hidden meshes.
       nightDecorGroup.visible = true;
-      for (const tp of trafficPods) tp.headlights.visible = true;
       renderer.compile(scene, camera);
       renderer.render(scene, camera);
       nightDecorGroup.visible = nightBlend > 0;
-      for (const tp of trafficPods) tp.headlights.visible = nightBlend > 0;
       cityReady = true;
       scheduleSignWarmup();
       setCityLoaded(true);
     });
 
-    // Single autonomous shuttle on the grand loop.
+    // One robotaxi. Use the route tangent for steering and both axle contacts
+    // for pitch, so the car stays planted across the bridge crest.
     const trafficCurve = new THREE.CatmullRomCurve3(
-      cityTrafficPaths.grandLoop.points.map(
-        ([x, z]) =>
-          new THREE.Vector3(
-            x,
-            cityTrafficPaths.asphaltY + getBridgeRise(x, z),
-            z
-          )
-      ),
-      true,
-      'centripetal'
+      cityTrafficPaths.grandLoop.points.map(([x, z], i, points) => {
+        // Ease 8 cm towards the centre line at the two tight bridge turns
+        // to keep the front and rear overhangs clear of the outer curb.
+        const distance = Math.hypot(Math.abs(x) - 3.35, z - BRIDGE_Z);
+        const inset = 0.08 * (1 - THREE.MathUtils.smoothstep(distance, 0.7, 2));
+        const [ax, az] = points[(i + points.length - 1) % points.length];
+        const [bx, bz] = points[(i + 1) % points.length];
+        const k = inset / Math.hypot(bx - ax, bz - az);
+        return new THREE.Vector3(x + (bz - az) * k, 0, z - (bx - ax) * k);
+      }),
+      true, 'centripetal'
     );
-    const trafficSpeedU = 1.35 / cityTrafficPaths.grandLoop.length; // ~1.35 m/s serene cruising pace
-    const trafficPods: {
-      root: THREE.Group;
-      phase: number;
-      underglowMat: THREE.MeshBasicMaterial;
-      headlights: THREE.Group;
-    }[] = [];
-    const trafficGroup = new THREE.Group();
-    scene.add(trafficGroup);
+    trafficCurve.arcLengthDivisions = cityTrafficPaths.grandLoop.points.length * 4;
+    const trafficSpeedU = 1.35 / trafficCurve.getLength();
+    const podRoot = new THREE.Group();
+    const podAhead = new THREE.Vector3();
+    const podLeds: THREE.MeshStandardMaterial[] = [];
+    function positionPod(u: number) {
+      const pos = trafficCurve.getPointAt(u, podRoot.position);
+      const dir = trafficCurve.getTangentAt(u, podAhead);
+      const axle = 0.302;
+      const front = getBridgeRise(pos.x + axle * dir.x, pos.z + axle * dir.z);
+      const rear = getBridgeRise(pos.x - axle * dir.x, pos.z - axle * dir.z);
+      pos.y = cityTrafficPaths.asphaltY + (front + rear) / 2;
+      dir.y = (front - rear) / (2 * axle);
+      podRoot.lookAt(dir.add(pos));
+    }
 
     const buoy = createRiverChannelBuoy();
     const buoyHalo = new THREE.Sprite(new THREE.SpriteMaterial({
@@ -1490,78 +1469,50 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
     const drone = createDeliveryDrone(glowTexCyan);
     scene.add(drone.group);
 
-    void loadAutonomousPodTemplate().then((podTemplate) => {
-      if (disposed || !podTemplate) return;
-      const initialPhases = [0.025];
-      for (const phase of initialPhases) {
-        const podRoot = new THREE.Group();
-        const podMesh = podTemplate.clone(true);
-        podMesh.traverse((obj) => {
-          if ((obj as THREE.Mesh).isMesh) {
-            obj.castShadow = true;
-            obj.receiveShadow = true;
-          }
-        });
-        podRoot.add(podMesh);
-
-        // Grounded soft contact shadow in Day mode, gentle warm light pool in Night mode
-        const underglowMat = new THREE.MeshBasicMaterial({
-          transparent: true,
-          depthWrite: false,
-        });
-        const underglow = new THREE.Mesh(
-          new THREE.PlaneGeometry(0.33, 0.88),
-          underglowMat
-        );
-        underglow.rotation.x = -Math.PI / 2;
-        underglow.position.y = 0.008;
-        podRoot.add(underglow);
-
-        // Nighttime shuttle headlights + taillight bar
-        const headlights = new THREE.Group();
-        const beamMat = new THREE.MeshBasicMaterial({
-          map: glowTexWarm,
-          transparent: true,
-          opacity: 0.52,
-          blending: THREE.AdditiveBlending,
-          depthWrite: false,
-        });
-        const beam = new THREE.Mesh(new THREE.PlaneGeometry(0.56, 1.05), beamMat);
-        beam.rotation.x = -Math.PI / 2;
-        beam.position.set(0, 0.022, 0.82);
-        headlights.add(beam);
-        for (const sx of [-0.11, 0.11]) {
-          const orb = new THREE.Mesh(
-            new THREE.SphereGeometry(0.024, 8, 8),
-            new THREE.MeshBasicMaterial({ color: 0xfff4c2 })
-          );
-          orb.position.set(sx, 0.17, 0.48);
-          headlights.add(orb);
-        }
-        const tailBar = new THREE.Mesh(
-          new THREE.BoxGeometry(0.24, 0.026, 0.018),
-          new THREE.MeshBasicMaterial({ color: 0xff3b30 })
-        );
-        tailBar.position.set(0, 0.18, -0.48);
-        headlights.add(tailBar);
-        for (const child of headlights.children) {
-          if (child instanceof THREE.Mesh) {
-            child.material.transparent = true;
-            child.material.depthWrite = false;
-            nightDecor.set(child.material, child.material.opacity);
-          }
-        }
-        podRoot.add(headlights);
-
-        const initPos = trafficCurve.getPointAt(phase);
-        const initAhead = trafficCurve.getPointAt((phase + 0.004) % 1);
-        podRoot.position.copy(initPos);
-        podRoot.lookAt(initAhead);
-
-        trafficGroup.add(podRoot);
-        trafficPods.push({ root: podRoot, phase, underglowMat, headlights });
-        applyTheme();
+    const beamMat = new THREE.MeshBasicMaterial({
+      map: glowTexWarm, transparent: true, opacity: 0,
+      blending: THREE.AdditiveBlending, depthWrite: false,
+    });
+    const beam = new THREE.Mesh(new THREE.PlaneGeometry(0.64, 1.04), beamMat);
+    beam.rotation.x = -Math.PI / 2;
+    beam.position.set(0, 0.014, 0.81);
+    nightDecor.set(beamMat, 0.48);
+    const shadowMat = new THREE.MeshBasicMaterial({
+      map: glowTexWarm, color: 0x101521, transparent: true, opacity: 0.85, depthWrite: false,
+    });
+    const shadow = new THREE.Mesh(new THREE.PlaneGeometry(0.59, 1.29), shadowMat);
+    shadow.rotation.x = -Math.PI / 2;
+    shadow.position.y = 0.009;
+    // Low, soft spill from the two LED strips. Keep the sprites attached
+    // through daylight so switching themes only changes opacity.
+    for (const front of [true, false]) {
+      const mat = new THREE.SpriteMaterial({
+        map: glowTexWarm, color: front ? 0xf1fbff : 0xff1422,
+        blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0,
+      });
+      nightDecor.set(mat, front ? 0.42 : 0.66);
+      for (const x of [-0.14, 0, 0.14]) {
+        const glow = new THREE.Sprite(mat);
+        glow.position.set(x, front ? 0.136 : 0.193, front ? 0.498 : -0.489);
+        glow.scale.setScalar(0.21);
+        podRoot.add(glow);
       }
+    }
+    void (cachedPodGltfPromise ??= loadDracoModel('autonomous_pod')).then((template) => {
+      if (disposed || !template) return;
+      const car = template.clone(true);
+      car.traverse((obj) => {
+        if (!(obj instanceof THREE.Mesh)) return;
+        obj.castShadow = obj.receiveShadow = true;
+        if (/^Robotaxi_(Front|Rear)LED/.test(obj.material.name)) {
+          obj.material = obj.material.clone();
+          obj.material.toneMapped = false;
+          podLeds.push(obj.material);
+        }
+      });
+      podRoot.add(car, shadow, beam);
+      scene.add(podRoot);
+      applyTheme();
     });
 
     // Persistent holographic architectural signboards (01..18 + building name) above every building!
@@ -1915,11 +1866,7 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
       if (lawnMaterial) blendColor(lawnMaterial.color, 0xffffff, 0xb4cec0, nightBlend);
       livingGrass?.setNightBlend(nightBlend);
       citySurfaces?.setNightBlend(nightBlend);
-      for (const tp of trafficPods) {
-        blendColor(tp.underglowMat.color, 0x1a202c, 0xffe082, nightBlend);
-        tp.underglowMat.opacity = mix(0.22, 0.34);
-        tp.headlights.visible = nightBlend > 0;
-      }
+      for (const led of podLeds) led.emissiveIntensity = mix(1.1, 6);
       if (activeHalo) {
         blendColor(activeHalo.material.color, 0x0ec5b8, 0x4ef5bc, nightBlend);
       }
@@ -2159,9 +2106,6 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
     clock.connect(document);
     const offset = new THREE.Vector3();
     const right = new THREE.Vector3();
-    const podPos = new THREE.Vector3();
-    const podAhead = new THREE.Vector3();
-
     const animate = () => {
       animId = window.requestAnimationFrame(animate);
       clock.update();
@@ -2322,14 +2266,7 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
         gem.rotation.y = t * 1.4;
       }
 
-      // Cruise autonomous capsule pods smoothly along the exact V7 curved road loop & river bridge
-      for (const tp of trafficPods) {
-        const u = (tp.phase + t * trafficSpeedU) % 1;
-        trafficCurve.getPointAt(u, podPos);
-        trafficCurve.getPointAt((u + 0.004) % 1, podAhead);
-        tp.root.position.copy(podPos);
-        tp.root.lookAt(podAhead);
-      }
+      positionPod((0.025 + t * trafficSpeedU) % 1);
 
       if (eastYachtNode) {
         eastYachtNode.position.y = baseY + Math.sin(t * 1.35) * 0.015;
@@ -2438,6 +2375,10 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
       for (const { light } of pointLights) light.dispose();
       monumentBasePoolMat.dispose();
       nightPoolGeo.dispose();
+      beam.geometry.dispose();
+      shadow.geometry.dispose();
+      shadowMat.dispose();
+      for (const led of podLeds) led.dispose();
       glowTexWarm.dispose();
       glowTexCyan.dispose();
       glowTexIndigo.dispose();

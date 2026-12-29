@@ -1932,8 +1932,114 @@ def apply_option_a_palette():
                     break
 
 
+def build_robotaxi():
+    """Satin fastback. Longitudinal stations run from nose (-Y) to tail (+Y)."""
+    paint, glass, skirt, tyre, disc, alloy, white, ruby = (
+        'SatinTitanium', 'Panorama', 'Graphite', 'Rubber', 'Turbine', 'Machined', 'FrontLED', 'RearLED')
+    for name, color, rough, metal, coat, emission in [
+        (paint, 'f2dcb7', .31, .54, .42, 0),
+        (glass, '142539', .115, .32, .85, 0),
+        (skirt, '20232b', .34, .42, .2, 0),
+        (tyre, '11141b', .74, 0, 0, 0),
+        (disc, '424957', .28, .74, .24, 0),
+        (alloy, 'b5b7ba', .23, .85, .12, 0),
+        (white, 'effaff', .2, .05, .3, 1),
+        (ruby, 'ff0819', .2, .05, .3, 1),
+    ]:
+        materials[name] = _make_custom_mat('Robotaxi_' + name, color, rough, metal, coat, emission)
+
+    # Half sections (station, beam radius, shoulder height). Lift the sill
+    # around each axle so there is an actual recess behind the arch trim.
+    stations = [
+        (-.485,.138,.149), (-.469,.171,.163), (-.422,.185,.187),
+        (-.32,.194,.207), (-.19,.189,.218), (.005,.183,.225),
+        (.19,.19,.235), (.31,.196,.241), (.431,.19,.232), (.476,.168,.219)]
+    axles = (-.302,.302)
+    def section(y):
+        for (a,w,h),(b,v,k) in zip(stations,stations[1:]):
+            if y <= b:
+                t = (y-a)/(b-a)
+                return w+(v-w)*t, h+(k-h)*t
+
+    def ring(y, left):
+        return [(x,y,z) for x,z in left] + [(-x,y,z) for x,z in reversed(left)]
+
+    cuts = {p[0] for p in stations}
+    for axle in axles:
+        for side in (-1,1):
+            lip = []
+            for i in range(33):
+                angle = pi*i/32
+                y = axle-.096*cos(angle)
+                cuts.add(y)
+                w,_ = section(y)
+                lip.append((side*(w+.001),y,.082+.096*sin(angle)))
+            for a,b in zip(lip,lip[1:]):
+                rod(a,b,.005,skirt)
+        cuts.update([axle-.099, axle+.099])
+
+    rows = []
+    for y in sorted(cuts):
+        w,h = section(y)
+        d = abs(abs(y)-.302)
+        base = .082+math.sqrt(max(0,.096**2-d**2)) if d <= .096001 else .049 + max(0,abs(y)-.42)*.32
+        rows.append(ring(y,[(-w+.026,base),(-w,base+min(.032,(h-base)*.4)),(-w,h-.016),
+                            (-w+.009,h-.005),(-w+.042,h)]))
+    loft(rows,paint,True)
+    box(0,0,.062,.276,.84,.052,skirt)
+    for s in (-1,1):
+        box(s*.183,0,.055,.016,.409,.023,skirt)
+        box(s*.192,0,.063,.003,.38,.004,alloy)
+        box(s*.19,.138,.194,.006,.046,.006,disc)
+
+    # Continuous dark side windows, windscreen and roof with rounded shoulders.
+    rows = []
+    for y, w, top, h in [
+        (-.287,.159,.151,.216),(-.225,.17,.145,.245),
+        (-.087,.173,.136,.303),(-.036,.173,.134,.314),
+        (.025,.172,.134,.317),(.084,.17,.136,.312),
+        (.198,.168,.139,.285),(.32,.157,.144,.25),(.385,.151,.146,.236)]:
+        _,belt = section(y)
+        rows.append(ring(y,[(-w, belt-.012),(-top-.007,h-.014),
+                            (-top,h-.005),(-top+.017,h),(-.058,h+.004)]))
+    loft(rows,glass,True)
+    for side in (-1,1):
+        for a,b in zip(rows,rows[1:]):
+            edge = 2 if side < 0 else -3
+            rod(a[edge],b[edge],.0045,paint)
+
+    # Dark recessed fascias and slim LED ribbons with short corner returns.
+    for end,height,led in [(-.485,.136,white),(.476,.193,ruby)]:
+        s = 1 if end > 0 else -1
+        for mat,depth,half in [(skirt,.003,.018),(led,.006,.006)]:
+            ribbon = []
+            for x,wrap in [(-.188,.059),(-.184,.024),(-.162,0),(.162,0),(.184,.024),(.188,.059)]:
+                y = end+s*(depth-wrap)
+                ribbon.append([(x,y+dy,height+dz) for dy,dz in
+                               [(-.004,-half),(.004,-half),(.004,half),(-.004,half)]])
+            loft(ribbon,mat)
+        box(0,end-s*.001,.087,.266,.012,.017,skirt)
+
+    # Turn the tyre and stepped aero cover around the transverse axle.
+    for axle in axles:
+        for side in (-1,1):
+            def wheel(profile,mat):
+                rings = [[(side*x,axle+r*cos(i*pi/24),.082+r*sin(i*pi/24))
+                          for i in range(48)] for x,r in profile]
+                loft(rings if side>0 else rings[::-1],mat,True)
+            wheel([(.137,.072),(.142,.082),(.18,.082),(.188,.077),(.19,.067)],tyre)
+            wheel([(.189,.066),(.192,.066),(.193,.063)],alloy)
+            wheel([(.193,.063),(.194,.058),(.195,.021)],disc)
+            wheel([(.195,.016),(.197,.013)],alloy)
+            for i in range(14):
+                a = i*pi/7
+                blade = [(side*.196,axle+r*cos(a+t),.082+r*sin(a+t))
+                         for r,t in [(.021,0),(.06,.22),(.06,.42),(.021,.08)]]
+                geo.add(blade,[(0,1,2,3) if side>0 else (3,2,1,0)],skirt)
+
+
 def export_autonomous_pod(glb_path):
-    """Build and export a single bright yellow Option A passenger shuttle centered at origin facing -Y (+Z in Three.js)."""
+    """Build and export a single champagne robotaxi centered at origin facing -Y (+Z in Three.js)."""
     global group
     materials.clear()
     pod_col = bpy.data.collections.get("AutonomousPodExport")
@@ -1951,22 +2057,8 @@ def export_autonomous_pod(glb_path):
     group = pod_col
     try:
         geo.__init__()
-        pod(0.0, 0.0, forward_neg_y=True)
-        obj = geo.finish("AutonomousPod", (0, 0, 0), bevel=.001)
-        # Apply iconic bright yellow Option A shuttle livery!
-        pod_livery = {
-            WHITE: ("f4b728", 0.34, 0.02, 0.35, 0.0),
-            LED: ("262d38", 0.45, 0.10, 0.0, 0.0),
-            GLASS: ("25384c", 0.12, 0.20, 0.90, 0.0),
-            SKY: ("d8dde4", 0.36, 0.20, 0.20, 0.0),
-        }
-        for idx, slot in enumerate(obj.data.materials):
-            if not slot:
-                continue
-            for code_key, spec in pod_livery.items():
-                if slot == materials.get(code_key):
-                    obj.data.materials[idx] = _make_custom_mat(f"AutonomousPod.{code_key}", *spec)
-                    break
+        build_robotaxi()
+        obj = geo.finish("AutonomousPod", bevel=0)
         bpy.context.view_layer.update()
         # Report exact evaluated dimensions
         graph = bpy.context.evaluated_depsgraph_get()
@@ -1985,6 +2077,10 @@ def export_autonomous_pod(glb_path):
         result = bpy.ops.export_scene.gltf(
             filepath=str(path),
             export_format='GLB',
+            export_draco_mesh_compression_enable=True,
+            export_draco_mesh_compression_level=6,
+            export_draco_position_quantization=14,
+            export_draco_normal_quantization=10,
             collection=pod_col.name,
             export_yup=True,
             export_apply=True,

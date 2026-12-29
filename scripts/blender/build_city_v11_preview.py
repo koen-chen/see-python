@@ -1,4 +1,6 @@
-"""Production export and preview. Run Blender -b -P scripts/blender/build_city_v11_preview.py."""
+"""Run blender -b -P scripts/blender/build_city_v11_preview.py for a preview.
+Append -- --production to regenerate both web models and the city data.
+"""
 from pathlib import Path
 import json
 from math import sin, cos, pi, sqrt, atan2, ceil, dist
@@ -458,8 +460,9 @@ def streets(include_static_pods=True):
             box(ex, y_rail, 0.295 + er, 0.112, 0.112, 0.028, 'b88a44')
     geo.finish('South bridge',bevel=0)
     if include_static_pods:
-        c.pod(bx-.16,SOUTH+.235)
-        geo.finish('Autonomous shuttle',bevel=.001)
+        c.build_robotaxi()
+        car = geo.finish('AutonomousPod',(bx,SOUTH+.235,.021+bridge_rise(bx)),bevel=0)
+        car.rotation_euler.z = -pi/2
 
 
 def rect(x,y,w,d):
@@ -608,6 +611,10 @@ def gardens():
         for side_code,s in (('W',-1),('E',1)):
             assert plant(c.lamp,s*15.84,y,pi if s>0 else 0,
                          name=f'RoadLamp_{side_code}{i+1:02}',z=0),(side_code,y)
+    # Same setback as the outer boulevards. Local +X points towards the lane.
+    for side, y, span, yaw in (('S', SOUTH-.79, 9.2, pi/2), ('N', NORTH+.79, 6.4, -pi/2)):
+        for i, x in enumerate((-span, span), 1):
+            assert plant(c.lamp,x,y,yaw,name=f'RoadLamp_{side}{i:02}'), (side,x)
     def seat(x,y,tx,ty):
         # Backrest lies on local +Y. Rotate local -Y onto the sightline.
         angle=atan2(tx-x,y-ty)
@@ -679,8 +686,9 @@ def audit():
     lamps = [name for name,k,_ in items if k=='lamp']
     expected = [f'RiverLamp_{i:02}' for i in range(1,11)]
     expected += [f'RoadLamp_{side}{i:02}' for side in 'WE' for i in range(1,5)]
+    expected += [f'RoadLamp_{side}{i:02}' for side in 'SN' for i in (1,2)]
     assert sorted(lamps) == sorted(expected)
-    print(f'PASS: {len(lamps)} lamps (10 river, 8 road)')
+    print(f'PASS: {len(lamps)} lamps (10 river, 12 road)')
     monument, = (obj for obj,key in c.fixtures if key == "Monument")
     logo, = monument.children
     assert logo.name == "Python_Monument_Logo"
@@ -949,7 +957,14 @@ def export_v11_production(glb_path, colliders_json_path, traffic_json_path, buil
     print(f"Exported V12 production GLB -> {path} ({path.stat().st_size} bytes)", flush=True)
 
 
-if __name__=='__main__':
+if __name__ == '__main__' and '--production' in sys.argv:
+    root = Path(__file__).resolve().parents[2]
+    models = root / 'public' / 'models'
+    data = root / 'src' / 'data'
+    export_v11_production(models / 'city_v11.glb', data / 'cityColliders.json',
+                          data / 'cityTrafficPaths.json', data / 'cityBuildings.json')
+    c.export_autonomous_pod(models / 'autonomous_pod.glb')
+elif __name__ == '__main__':
     bpy.ops.wm.read_factory_settings(use_empty=True)
     c.group=bpy.context.scene.collection
     c.rng.seed(2718)
