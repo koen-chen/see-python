@@ -26,6 +26,7 @@ import {
   TEXTBOOK_LESSONS,
 } from '../data/textbook';
 import { LessonWorld3D, type SpatialBoardMode } from './LessonWorld3D';
+import { Ch01BakeryLab2D } from './Ch01BakeryLab2D';
 import { DraggableSyntaxBoard } from './DraggableSyntaxBoard';
 import { MentorLessonPane } from './MentorLessonPane';
 import { PythonSandbox } from './PythonSandbox';
@@ -79,6 +80,7 @@ export const LessonStudio: React.FC<LessonStudioProps> = ({
 
   const [qaSold, setQaSold] = useState(0);
   const [liveRun, setLiveRun] = useState<PyRunResult | null>(null);
+  const [lastRanCode, setLastRanCode] = useState('');
   const [resetCamSignal, setResetCamSignal] = useState(0);
   const [runTrigger, setRunTrigger] = useState(0);
   const [exerciseGradingActive, setExerciseGradingActive] = useState(false);
@@ -142,6 +144,7 @@ export const LessonStudio: React.FC<LessonStudioProps> = ({
     setIsPlaying(false);
     setQaSold(firstSync?.qaSold ?? 0);
     setLiveRun(null);
+    setLastRanCode('');
     setSandboxCode(nextCode);
     setExerciseGradingActive(false);
     setBoardMode('syntax');
@@ -444,6 +447,7 @@ print("剩余货值:", price * stock)`);
             }}
             onInlineRunResult={(ranCode, res) => {
               setSandboxCode(ranCode);
+              setLastRanCode(ranCode);
               handleSandboxRunResult(res);
             }}
             onPrevEpisode={() => {
@@ -457,88 +461,133 @@ print("剩余货值:", price * stock)`);
           />
 
           <div className="split-right-col">
-            {/* Full-Height Dedicated Live 3D Stage (40% width) */}
-            <section
-              className="split-stage-box split-stage-box--full"
-              aria-label="3D 概念演示舞台"
-            >
-              <div className="split-stage-bar">
-                <div className="split-stage-bar__left">
-                  <span className="split-stage-bar__title">
-                    3D 互动场景 · {chapter.zone}
-                  </span>
-                  {render3DControlsInline()}
-                </div>
-                <div className="split-stage-bar__right">
-                  <button
-                    type="button"
-                    className="stage-icon-btn"
-                    onClick={() => setResetCamSignal((n) => n + 1)}
-                    title="复位 3D 视角"
-                  >
-                    <RotateCcw size={13} aria-hidden="true" />
-                    复位视角
-                  </button>
-                  <button
-                    type="button"
-                    className="stage-icon-btn"
-                    onClick={() => setLayoutMode('stage3d')}
-                    title="放大至全屏 3D 漫游"
-                  >
-                    <Maximize2 size={13} aria-hidden="true" />
-                    全屏
-                  </button>
-                </div>
-              </div>
-
-              <div className="split-stage-canvas">
-                <LessonWorld3D
-                  mode={
-                    chapter.id === 1 ? 'bakery-step' : 'district-live'
-                  }
-                  step={activeStep}
-                  qaSold={qaSold}
-                  liveRun={liveRun}
-                  chapter={chapter}
-                  textbook={textbook}
-                  curGuide={guidedSteps[guideStepIdx] ?? guidedSteps[0]}
+            {chapter.id === 1 ? (
+              /* Chapter 1: Bespoke 2D Illustrated Bakery Concept Lab (40% width) */
+              <section
+                className="split-stage-box split-stage-box--full split-stage-box--2d"
+                aria-label="2D 概念演示实验室"
+              >
+                <Ch01BakeryLab2D
+                  episodeId={episode.id}
                   guideStepIdx={guideStepIdx}
-                  boardMode="syntax"
-                  boardOpen={false}
+                  liveRun={liveRun}
+                  ranCode={lastRanCode}
                   themeMode={themeMode}
-                  resetSignal={resetCamSignal}
-                  rightPanelOpen={false}
+                  onClearLiveRun={() => {
+                    setLiveRun(null);
+                    setLastRanCode('');
+                  }}
                 />
-              </div>
-
-              <div className="split-stage-foot" aria-live="polite">
-                {liveRun ? (
-                  liveRun.ok ? (
-                    <>
-                      <span className="split-stage-dot is-ok" aria-hidden="true" />
-                      <span>
-                        已与左侧运行结果实时联动（{liveRun.durationMs}ms）
-                        {liveRun.vars.length > 0 &&
-                          ` · ${liveRun.vars
-                            .slice(0, 3)
-                            .map((v) => `${v.name}=${v.value}`)
-                            .join('，')}`}
-                      </span>
-                    </>
+                <div className="split-stage-foot" aria-live="polite">
+                  {liveRun ? (
+                    liveRun.ok ? (
+                      <>
+                        <span className="split-stage-dot is-ok" aria-hidden="true" />
+                        <span>
+                          已与左侧运行结果实时联动（{liveRun.durationMs}ms）
+                          {liveRun.vars.length > 0 &&
+                            ` · ${liveRun.vars
+                              .slice(0, 3)
+                              .map((v) => `${v.name}=${v.value}`)
+                              .join('，')}`}
+                        </span>
+                      </>
+                    ) : (
+                      <>
+                        <span className="split-stage-dot is-err" aria-hidden="true" />
+                        <span>左侧运行发现报错，修改后再点「运行」即可同步更新 2D 实验室</span>
+                      </>
+                    )
                   ) : (
                     <>
-                      <span className="split-stage-dot is-err" aria-hidden="true" />
-                      <span>左侧运行发现报错，修改后再点「运行」即可同步更新 3D 演示</span>
+                      <span className="split-stage-dot" aria-hidden="true" />
+                      <span>在左侧任意代码块改写并点「运行」，右侧 2D 概念实验室实时响应</span>
                     </>
-                  )
-                ) : (
-                  <>
-                    <span className="split-stage-dot" aria-hidden="true" />
-                    <span>在左侧任意知识段落中直接改代码并点「运行」，右侧 3D 场景实时响应</span>
-                  </>
-                )}
-              </div>
-            </section>
+                  )}
+                </div>
+              </section>
+            ) : (
+              /* Chapters 02-18: Full-Height Dedicated Live 3D Stage (40% width) */
+              <section
+                className="split-stage-box split-stage-box--full"
+                aria-label="3D 概念演示舞台"
+              >
+                <div className="split-stage-bar">
+                  <div className="split-stage-bar__left">
+                    <span className="split-stage-bar__title">
+                      3D 互动场景 · {chapter.zone}
+                    </span>
+                    {render3DControlsInline()}
+                  </div>
+                  <div className="split-stage-bar__right">
+                    <button
+                      type="button"
+                      className="stage-icon-btn"
+                      onClick={() => setResetCamSignal((n) => n + 1)}
+                      title="复位 3D 视角"
+                    >
+                      <RotateCcw size={13} aria-hidden="true" />
+                      复位视角
+                    </button>
+                    <button
+                      type="button"
+                      className="stage-icon-btn"
+                      onClick={() => setLayoutMode('stage3d')}
+                      title="放大至全屏 3D 漫游"
+                    >
+                      <Maximize2 size={13} aria-hidden="true" />
+                      全屏
+                    </button>
+                  </div>
+                </div>
+
+                <div className="split-stage-canvas">
+                  <LessonWorld3D
+                    mode="district-live"
+                    step={activeStep}
+                    qaSold={qaSold}
+                    liveRun={liveRun}
+                    chapter={chapter}
+                    textbook={textbook}
+                    curGuide={guidedSteps[guideStepIdx] ?? guidedSteps[0]}
+                    guideStepIdx={guideStepIdx}
+                    boardMode="syntax"
+                    boardOpen={false}
+                    themeMode={themeMode}
+                    resetSignal={resetCamSignal}
+                    rightPanelOpen={false}
+                  />
+                </div>
+
+                <div className="split-stage-foot" aria-live="polite">
+                  {liveRun ? (
+                    liveRun.ok ? (
+                      <>
+                        <span className="split-stage-dot is-ok" aria-hidden="true" />
+                        <span>
+                          已与左侧运行结果实时联动（{liveRun.durationMs}ms）
+                          {liveRun.vars.length > 0 &&
+                            ` · ${liveRun.vars
+                              .slice(0, 3)
+                              .map((v) => `${v.name}=${v.value}`)
+                              .join('，')}`}
+                        </span>
+                      </>
+                    ) : (
+                      <>
+                        <span className="split-stage-dot is-err" aria-hidden="true" />
+                        <span>左侧运行发现报错，修改后再点「运行」即可同步更新 3D 演示</span>
+                      </>
+                    )
+                  ) : (
+                    <>
+                      <span className="split-stage-dot" aria-hidden="true" />
+                      <span>在左侧任意知识段落中直接改代码并点「运行」，右侧 3D 场景实时响应</span>
+                    </>
+                  )}
+                </div>
+              </section>
+            )}
           </div>
         </div>
       ) : (

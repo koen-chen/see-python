@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-29T12:31:23.934Z",
+  "generatedAt": "2026-12-29T12:45:23.499Z",
   "chapterGuides": {
     "1": {
       "chapterId": 1,
@@ -817,14 +817,14 @@
             "**它是怎么跑的？**"
           ],
           "bullets": [
-            "第 1 行 `bread_name = \"菠萝包\"`：把文字 `\"菠萝包\"` 放好，再把名为 `bread_name` 的电子名牌连向它。",
-            "第 2–3 行同理，分别让 `unit_price` 指向 `10`，`stock` 指向 `6`。",
-            "第 6 行计算 `unit_price * stock` 时，Python 顺着两根光束找到 `10` 和 `6`，乘出 `60` 并打印。",
-            "下午如果降价到 `8` 元，只要把第 2 行改成 `unit_price = 8`，下面的总货值自动就会变成 `48`，一处修改、处处生效！"
+            "第 1 行 `name = \"菠萝包\"`：把文字 `\"菠萝包\"` 放好，再把名为 `name` 的电子名牌连向它。",
+            "第 2–3 行同理，分别让 `price` 指向 `10`，`stock` 指向 `6`。",
+            "第 6 行计算 `price * stock` 时，Python 顺着两根光束找到 `10` 和 `6`，乘出 `60` 并打印。",
+            "下午如果降价到 `8` 元，只要把第 2 行改成 `price = 8`，下面的总货值自动就会变成 `48`，一处修改、处处生效！"
           ],
           "code": {
             "caption": "用等号 `=` 给数据起名字",
-            "code": "bread_name = \"菠萝包\"\nunit_price = 10\nstock = 6\n\nprint(bread_name)\nprint(unit_price * stock)",
+            "code": "name = \"菠萝包\"\nprice = 10\nstock = 6\n\nprint(name)\nprint(price * stock)",
             "output": "菠萝包\n60"
           }
         },
@@ -842,7 +842,7 @@
         {
           "heading": "3. 变量命名的 4 条硬规矩",
           "paragraphs": [
-            "**推荐习惯**：多单词组合用**全小写 + 下划线**（如 `unit_price`、`bread_name`），看名字就知道装的是什么。"
+            "**推荐习惯**：平时尽量用简短直白的英文词（如 `name`、`price`、`stock`）；遇到两个词组合时，用**全小写 + 下划线**（如 `my_price`）连接。"
           ],
           "table": {
             "headers": [
@@ -854,8 +854,8 @@
             "rows": [
               [
                 "只能含字母、数字、下划线",
-                "`unit_price`、`tray_2`",
-                "`unit-price`、`my bread`",
+                "`my_price`、`tray_2`",
+                "`my-price`、`my bread`",
                 "不能有空格、减号或标点"
               ],
               [
@@ -883,8 +883,8 @@
       "mistakes": [
         {
           "title": "名字以数字开头或中间留空格",
-          "wrongCode": "# ❌ 错误写法（都会触发 SyntaxError）\n1price = 10\nunit price = 10",
-          "rightCode": "# ✅ 正确写法\nprice_1 = 10\nunit_price = 10",
+          "wrongCode": "# ❌ 错误写法（都会触发 SyntaxError）\n1price = 10\nmy price = 10",
+          "rightCode": "# ✅ 正确写法\nprice1 = 10\nmy_price = 10",
           "reason": "都会触发 SyntaxError"
         },
         {
@@ -898,9 +898,9 @@
         {
           "id": "ex-003-1",
           "title": "动手小练习 · 变量：给货架上的数据贴名字标签",
-          "goal": "用变量记录新品蛋挞：`tart_price = 8`、`tart_stock = 9`，打印蛋挞的总货值（预期输出 `72`）。",
-          "starterCode": "tart_price = 8\ntart_stock = 9\n# 请在下方补全你的代码，并点击「运行代码」验证输出\n",
-          "solutionCode": "tart_price = 8\ntart_stock = 9\nprint(tart_price * tart_stock)",
+          "goal": "用变量记录新品蛋挞：`price = 8`、`stock = 9`，打印蛋挞的总货值（预期输出 `72`）。",
+          "starterCode": "price = 8\nstock = 9\n# 请在下方补全你的代码，并点击「运行代码」验证输出\n",
+          "solutionCode": "price = 8\nstock = 9\nprint(price * stock)",
           "expectedOutput": "72"
         }
       ],
@@ -997,7 +997,7 @@
       ],
       "syntaxCards": [
         {
-          "syntax": "item_name = \"菠萝包\"",
+          "syntax": "name = \"菠萝包\"",
           "meaning": "完整参考代码"
         }
       ],
@@ -1014,7 +1014,7 @@
           ],
           "code": {
             "caption": "完整参考代码",
-            "code": "# 1. 记录商品基础信息\nitem_name = \"菠萝包\"\nunit_price = 10\nstock = 6\n\n# 2. 上午卖出 2 个，下午补货 3 个，逐步更新 stock\nsold = 2\nstock = stock - sold\n\nrestocked = 3\nstock = stock + restocked\n\n# 3. 计算并打印交班结果\ntotal_value = unit_price * stock\nprint(\"商品:\", item_name)\nprint(\"剩余库存:\", stock)\nprint(\"剩余货值:\", total_value)",
+            "code": "# 1. 记录商品基础信息\nname = \"菠萝包\"\nprice = 10\nstock = 6\n\n# 2. 上午卖出 2 个，下午补货 3 个，逐步更新 stock\nsold = 2\nstock = stock - sold\n\nrestocked = 3\nstock = stock + restocked\n\n# 3. 计算并打印交班结果\ntotal = price * stock\nprint(\"商品:\", name)\nprint(\"剩余库存:\", stock)\nprint(\"剩余货值:\", total)",
             "output": "商品: 菠萝包\n剩余库存: 7\n剩余货值: 70"
           }
         }
@@ -1022,9 +1022,9 @@
       "mistakes": [
         {
           "title": "在库存更新之前就先算了总货值",
-          "wrongCode": "# ❌ 错误写法：还没扣掉卖出数量就先算总货值，后面改了 stock，total_value 不会自己重算！\nunit_price = 10\nstock = 6\ntotal_value = unit_price * stock\nstock = stock - 2\nprint(\"剩余库存:\", stock)\nprint(\"剩余货值:\", total_value)  # 还是 60，账对不上！",
-          "rightCode": "# ✅ 正确写法：先完成所有 stock 更新，最后再计算 total_value\nunit_price = 10\nstock = 6\nstock = stock - 2\ntotal_value = unit_price * stock\nprint(\"剩余库存:\", stock)\nprint(\"剩余货值:\", total_value)  # 正确输出 40",
-          "reason": "还没扣掉卖出数量就先算总货值，后面改了 stock，total_value 不会自己重算！"
+          "wrongCode": "# ❌ 错误写法：还没扣掉卖出数量就先算总货值，后面改了 stock，total 不会自己重算！\nprice = 10\nstock = 6\ntotal = price * stock\nstock = stock - 2\nprint(\"剩余库存:\", stock)\nprint(\"剩余货值:\", total)  # 还是 60，账对不上！",
+          "rightCode": "# ✅ 正确写法：先完成所有 stock 更新，最后再计算 total\nprice = 10\nstock = 6\nstock = stock - 2\ntotal = price * stock\nprint(\"剩余库存:\", stock)\nprint(\"剩余货值:\", total)  # 正确输出 40",
+          "reason": "还没扣掉卖出数量就先算总货值，后面改了 stock，total 不会自己重算！"
         }
       ],
       "exercises": [
@@ -1032,8 +1032,8 @@
           "id": "ex-005-1",
           "title": "动手小练习 · 本章综合实战：面包店的一笔完整库存小账",
           "goal": "帮面包店算一笔新品可颂的账：商品名 `\"可颂\"`、单价 `12` 元、早上出炉 `5` 个，卖出 `3` 个后又补货 `4` 个。请依次打印 `商品: 可颂`、`剩余库存: 6`、`剩余货值: 72`。",
-          "starterCode": "item_name = \"可颂\"\nunit_price = 12\nstock = 5\n# 请在下方补全你的代码，并点击「运行代码」验证输出\n",
-          "solutionCode": "item_name = \"可颂\"\nunit_price = 12\nstock = 5\nstock = stock - 3\nstock = stock + 4\ntotal_value = unit_price * stock\nprint(\"商品:\", item_name)\nprint(\"剩余库存:\", stock)\nprint(\"剩余货值:\", total_value)",
+          "starterCode": "name = \"可颂\"\nprice = 12\nstock = 5\n# 请在下方补全你的代码，并点击「运行代码」验证输出\n",
+          "solutionCode": "name = \"可颂\"\nprice = 12\nstock = 5\nstock = stock - 3\nstock = stock + 4\ntotal = price * stock\nprint(\"商品:\", name)\nprint(\"剩余库存:\", stock)\nprint(\"剩余货值:\", total)",
           "expectedOutput": "商品: 可颂\n剩余库存: 6\n剩余货值: 72"
         }
       ],

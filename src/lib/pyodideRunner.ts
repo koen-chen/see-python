@@ -5,12 +5,19 @@ export interface PyVarSnapshot {
   numericValue?: number;
 }
 
+export interface PyTraceStep {
+  line: number;
+  stdout: string;
+  vars: PyVarSnapshot[];
+}
+
 export interface PyRunResult {
   stdout: string;
   stderr: string;
   durationMs: number;
   ok: boolean;
   vars: PyVarSnapshot[];
+  trace?: PyTraceStep[];
 }
 
 type PyodideStatus = 'idle' | 'loading' | 'ready' | 'error';
@@ -117,32 +124,62 @@ _old_out, _old_err, _old_in = sys.stdout, sys.stderr, builtins.input
 sys.stdout, sys.stderr, builtins.input = _out, _err, _mock_input
 _ok = True
 _ns = {"__name__": "__main__"}
+_trace = []
+
+def _snapshot_vars(ns):
+    items = []
+    for _k, _v in ns.items():
+        if _k.startswith("_") or callable(_v) or type(_v).__name__ == "module":
+            continue
+        _entry = {
+            "name": _k,
+            "value": repr(_v)[:60],
+            "pyType": type(_v).__name__,
+        }
+        if isinstance(_v, (int, float)) and not isinstance(_v, bool):
+            _entry["numericValue"] = float(_v)
+        items.append(_entry)
+    return items[:12]
+
+_prev_line = [None]
+def _tracer(frame, event, arg):
+    if frame.f_code.co_filename != "<see-python>" or frame.f_code.co_name != "<module>":
+        return None
+    if event == "line":
+        if _prev_line[0] is not None and len(_trace) < 40:
+            _trace.append({
+                "line": _prev_line[0],
+                "stdout": _out.getvalue(),
+                "vars": _snapshot_vars(frame.f_locals),
+            })
+        _prev_line[0] = frame.f_lineno
+    elif event == "return":
+        if _prev_line[0] is not None and len(_trace) < 40:
+            _trace.append({
+                "line": _prev_line[0],
+                "stdout": _out.getvalue(),
+                "vars": _snapshot_vars(frame.f_locals),
+            })
+    return _tracer
+
 try:
+    sys.settrace(_tracer)
     exec(compile(__user_code__, "<see-python>", "exec"), _ns)
 except Exception:
     _ok = False
     traceback.print_exc(file=_err)
 finally:
+    sys.settrace(None)
     sys.stdout, sys.stderr, builtins.input = _old_out, _old_err, _old_in
 
-_vars = []
-for _k, _v in _ns.items():
-    if _k.startswith("_") or callable(_v) or type(_v).__name__ == "module":
-        continue
-    _entry = {
-        "name": _k,
-        "value": repr(_v)[:60],
-        "pyType": type(_v).__name__,
-    }
-    if isinstance(_v, (int, float)) and not isinstance(_v, bool):
-        _entry["numericValue"] = float(_v)
-    _vars.append(_entry)
+_vars = _snapshot_vars(_ns)
 
 json.dumps({
     "stdout": _out.getvalue(),
     "stderr": _err.getvalue(),
     "ok": _ok,
-    "vars": _vars[:12],
+    "vars": _vars,
+    "trace": _trace,
 }, ensure_ascii=False)
 `)) as string;
 
@@ -151,12 +188,14 @@ json.dumps({
       stderr: string;
       ok: boolean;
       vars: PyVarSnapshot[];
+      trace?: PyTraceStep[];
     };
     return {
       stdout: parsed.stdout,
       stderr: parsed.stderr,
       ok: parsed.ok,
       vars: parsed.vars ?? [],
+      trace: parsed.trace ?? [],
       durationMs: Math.round(performance.now() - start),
     };
   } catch (err) {
