@@ -19,6 +19,7 @@ BUILDERS = {i: getattr(buildings, f"build_building_{i:02d}") for i in range(1, 1
 X, Y, R = 16.5, 10.8, 3.6
 OUT, IN, SOUTH, NORTH = 15.05, 3.35, -9, 9
 EDGE, HALF = .7, .49
+NORTH_EXIT = -9.20
 BANK, DECK = 1.02, 1.73
 # Site centre, yaw, coordinate where the entrance meets a sidewalk or plaza.
 # The park and exchange each have a transverse walk and a north-south spine.
@@ -167,6 +168,8 @@ def coastal_foundation(ys):
                 color = rng.choice(stone)  # Keep the rest of the seeded coast unchanged.
                 if cx+radius >= X and LANDING_Y[0]-.15-radius < cy < LANDING_Y[1]+.15+radius:
                     continue
+                if cy+radius > 9.3 and abs(cx-NORTH_EXIT) <= 1.4+radius:
+                    continue
                 c.loft(rows,color)
     # Continuous submerged channel floor under the original water mesh.
     for a,b in zip(ys,ys[1:]):
@@ -207,10 +210,45 @@ def island():
     geo.finish('Limestone island and timber promenades',bevel=0)
 
 
+def north_approach():
+    # The existing westbound/eastbound pavement carries the centre of the tee.
+    # Ease the grade at both the lane edge and the seawall.
+    start = NORTH + HALF
+    x = NORTH_EXIT
+    c.roads.append(rect(x,(Y+NORTH)/2,2*EDGE,Y-NORTH))
+    c.asphalt.append(rect(x,(Y+NORTH)/2,2*HALF,Y-NORTH))
+
+    def level(y):
+        t = (y-start)/(Y-start)
+        return .021 + .259*(.55*t + .45*_smoothstep(t))
+
+    def slab(left,right,a,b,base,top,color):
+        corners = [(x+left,a),(x+right,a),(x+right,b),(x+left,b)]
+        c.loft([[(u,v,base(v)) for u,v in corners],
+                [(u,v,level(v)+top) for u,v in corners]],color)
+
+    # Include marking ends and tee corners in the same longitudinal sampling.
+    marks = [(m-.115,m+.115) for m in (9.94,10.43)]
+    cuts = sorted({start, NORTH+EDGE, Y, *(v for pair in marks for v in pair),
+                   *(start+(Y-start)*i/16 for i in range(1,16))})
+    for a,b in zip(cuts,cuts[1:]):
+        slab(-EDGE,EDGE,a,b,lambda v: -.32,-.021,'dbd2bf')
+        slab(-HALF,HALF,a,b,lambda v: level(v)-.021,0,c.ROAD)
+        if any(lo <= a and b <= hi for lo,hi in marks):
+            slab(-.0175,.0175,a,b,level,.005,c.WHITE)
+        for side in (-1,1):
+            # The first sidewalk section caps the exposed tee corner.
+            slab(*sorted((side*HALF,side*EDGE)),a,b,lambda v: level(v)-.021,.032,'c5cfd6')
+            if a >= NORTH+EDGE:
+                slab(*sorted((side*.64,side*EDGE)),a,b,lambda v: level(v)+.032,.14,'eee8da')
+    geo.finish('North Bridge Approach',bevel=0)
+
+
 def streets(include_static_pods=True):
     # Continuous perimeter and two U returns. All junctions are orthogonal tees.
     junctions=[(s*x,y) for s in (-1,1) for x in (IN,OUT) for y in (3*s,)]
     junctions += [(s*IN,SOUTH) for s in (-1,1)]
+    junctions.append((NORTH_EXIT,NORTH))
     def line(a,b):
         n=ceil(dist(a,b)/.1)
         return [(a[0]+(b[0]-a[0])*i/n,a[1]+(b[1]-a[1])*i/n) for i in range(n)]
@@ -275,7 +313,7 @@ def streets(include_static_pods=True):
             if any(rv > 0.0 for rv in seg_rises):
                 sloped_strip(lane, .021 - k*.0001, c.ROAD)
             else:
-                c.strip(*lane,.021-k*.0001,-.006,c.ROAD)
+                c.strip(*lane,.021 if k==1 and abs(mid.x-NORTH_EXIT)<EDGE and mid.y==NORTH else .021-k*.0001,-.006,c.ROAD)
             if length>=dash:
                 dash+=.49
                 if min(dist(mid,j) for j in junctions)>.82:
@@ -299,7 +337,7 @@ def streets(include_static_pods=True):
                 # Omit only curbs facing a joining avenue.
                 test=mid+n*(s*.60)
                 if any(abs(test.x-x)<EDGE and abs(test.y-y)<EDGE and
-                       (y==SOUTH and test.y>SOUTH or y!=SOUTH and IN<abs(test.x)<OUT)
+                       (test.y>y if y in (SOUTH,NORTH) else IN<abs(test.x)<OUT)
                        for x,y in junctions):
                     continue
                 curb = ribbon(s*HALF, s*EDGE)
@@ -312,6 +350,8 @@ def streets(include_static_pods=True):
     span=EDGE-HALF
     offset=(EDGE+HALF)/2
     for x,y in junctions:
+        if y == NORTH:  # Sloping corner caps are part of north_approach().
+            continue
         for side in (-1,1):
             inward=(1 if abs(x)==IN else -1)*(1 if x>0 else -1)
             dx,dy=(side,1) if y==SOUTH else (inward,side)
@@ -326,6 +366,7 @@ def streets(include_static_pods=True):
         for j in range(-3,4):
             box(x,y+j*.126,.026,.52,.069,.006,c.WHITE)
     geo.finish('Charcoal avenues and concrete sidewalks',bevel=0)
+    north_approach()
     # Grand sweeping underpass arch bridge: clear 4.24m arch spans BOTH riverside boardwalks AND the entire river!
     bx = BRIDGE_X
     def arch_soffit(xx):
@@ -501,7 +542,8 @@ def gardens():
         poly = shape(points)
         pole = road_footprint(name, poly, points)
         road_margin = .03 if lamp else .12
-        if (any(abs(a)>rim(b)-.09 or abs(b)>Y-.09 for a,b in poly[4])
+        if (kind==c.tree and poly[3]>9.3 and poly[0]<=NORTH_EXIT+1.4 and poly[2]>=NORTH_EXIT-1.4
+            or any(abs(a)>rim(b)-.09 or abs(b)>Y-.09 for a,b in poly[4])
             or any(c.box_gap(poly,p)<.12 and c.separation(poly,p)<.12
                    for p in occupied+reserved+c.banks+([] if lamp else deck_area))
             or any(c.box_gap(pole,p)<road_margin and c.separation(pole,p)<road_margin

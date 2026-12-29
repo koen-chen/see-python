@@ -498,6 +498,7 @@ const NORTH_R = 2.65, SOUTH_R = 1.9;
 const ROAD_MARGIN = 0.7 + PAVING_MARGIN; // EDGE includes both sidewalks.
 const walksAndPlazas = [
   // [minX, maxX, minZ, maxZ]
+  [-10.35, -8.05, -10.8, -8.3], // North bridge approach
   [-14.35, -4.05, -4.1, -3.2], // Fountain promenade
   [-9.65, -8.75, -3.2, 2.3], // Fountain approaches
   [-10.78, -7.62, -2.93, 0.23], // Fountain square

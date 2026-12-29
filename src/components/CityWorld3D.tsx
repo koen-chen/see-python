@@ -1,5 +1,5 @@
 import { createBayOceanEnvironment } from '../lib/bayOcean';
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
@@ -500,6 +500,11 @@ function smoothstep01(t: number): number {
 }
 
 function getBridgeRise(x: number, z: number): number {
+  // Match north_approach() from the avenue lane edge to the seawall.
+  if (Math.abs(x + 9.2) <= .7 && z < -9.49 && z >= -10.8) {
+    const t = (-z - 9.49) / 1.31;
+    return .259 * (.55 * t + .45 * smoothstep01(t));
+  }
   // Blender y = -z, SOUTH = -9.0 -> Three.js BRIDGE_Z = +9.0; north of T-junction is z < 8.3
   if (z < BRIDGE_Z - 0.7) {
     const ax = Math.abs(x);
@@ -750,7 +755,12 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
   completedRef.current = completedEpisodes;
   monumentLitRef.current = effectiveMonumentLit;
   monumentPreviewRef.current = previewMonumentLit;
-  themeRef.current = themeMode;
+  // Submit the first blend frame in the same commit as the theme button.
+  const renderThemeRef = useRef<(() => void) | null>(null);
+  useLayoutEffect(() => {
+    themeRef.current = themeMode;
+    renderThemeRef.current?.();
+  }, [themeMode]);
   onSelectRef.current = onSelectChapter;
   onEnterRef.current = onEnterChapter;
 
@@ -872,10 +882,10 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
     // Subtle drifting 3D clouds high above the skyline
     const clouds: { mesh: THREE.Group; speed: number; baseX: number }[] = [];
     const cloudConfigs: [number, number, number, number][] = [
-      [-16, 11.0, -11, 0.22],
-      [3, 12.2, -13, 0.16],
-      [16, 10.6, -7, 0.2],
-      [-9, 11.4, 12, 0.18],
+      [-16, 16.0, -11, 0.22],
+      [3, 17.2, -13, 0.16],
+      [16, 15.6, -7, 0.2],
+      [-9, 16.4, 12, 0.18],
     ];
     for (const [cx, cy, cz, sp] of cloudConfigs) {
       const c = createCloudMesh();
@@ -1367,6 +1377,8 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
       cityHolder.add(cityModel);
       cityModel.updateMatrixWorld(true);
       citySurfaces = enhanceCitySurfacesAndPromenade(cityModel);
+      const road = Array.from(clonedMatMap.values()).find(mat => /^City\.27364b\b/i.test(mat.name));
+      if (road instanceof THREE.MeshStandardMaterial) bay.bindRoad(road);
       cityHolder.add(citySurfaces.lifeGroup);
       livingGrass = createLivingGrassField(cityModel);
       cityHolder.add(livingGrass.group);
@@ -2353,8 +2365,14 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
       renderer.render(scene, camera);
     };
     animate();
+    renderThemeRef.current = () => {
+      // Replace the queued frame, keeping one clock and one animation loop.
+      window.cancelAnimationFrame(animId);
+      animate();
+    };
 
     return () => {
+      renderThemeRef.current = null;
       disposed = true;
       window.cancelAnimationFrame(animId);
       clock.dispose();
