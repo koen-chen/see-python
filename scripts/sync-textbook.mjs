@@ -49,8 +49,8 @@ const CHAPTER_META = [
   { id: 5, slug: '05-streetlights', stageId: 2, workFile: 'streetlights.py', engine: 'loop-stepper', icon: 'lamp' },
   { id: 6, slug: '06-shuttle', stageId: 2, workFile: 'bus_dispatch.py', engine: 'loop-stepper', icon: 'bus' },
   { id: 7, slug: '07-boarding-list', stageId: 2, workFile: 'boarding_queue.py', engine: 'container-lab', icon: 'queue' },
-  { id: 8, slug: '08-cat-cafe', stageId: 2, workFile: 'cat_cafe.py', engine: 'container-lab', icon: 'card' },
-  { id: 9, slug: '09-subway-transfer', stageId: 2, workFile: 'subway_transfer.py', engine: 'container-lab', icon: 'map' },
+  { id: 8, slug: '08-pet-station', stageId: 2, workFile: 'pet_station.py', engine: 'container-lab', icon: 'card' },
+  { id: 9, slug: '09-starlight-cinema', stageId: 2, workFile: 'starlight_cinema.py', engine: 'container-lab', icon: 'map' },
   { id: 10, slug: '10-ticket-machine', stageId: 3, workFile: 'ticket_machine.py', engine: 'call-stack', icon: 'hall' },
   { id: 11, slug: '11-maker-workshop', stageId: 3, workFile: 'maker_tools.py', engine: 'call-stack', icon: 'toolbox' },
   { id: 12, slug: '12-repair-station', stageId: 3, workFile: 'safe_checker.py', engine: 'call-stack', icon: 'shield' },
@@ -59,7 +59,7 @@ const CHAPTER_META = [
   { id: 15, slug: '15-parcel-sorter', stageId: 4, workFile: 'parcel_sorter.py', engine: 'api-chart', icon: 'database' },
   { id: 16, slug: '16-signal-tower', stageId: 4, workFile: 'signal_board.py', engine: 'api-chart', icon: 'board' },
   { id: 17, slug: '17-weather-roof', stageId: 4, workFile: 'weather_stats.py', engine: 'api-chart', icon: 'chart' },
-  { id: 18, slug: '18-robot-lounge', stageId: 4, workFile: 'mini_assistant.py', engine: 'agent-pipeline', icon: 'robot' },
+  { id: 18, slug: '18-tech-hq', stageId: 4, workFile: 'tech_hq_assistant.py', engine: 'agent-pipeline', icon: 'robot' },
 ];
 
 const STAGE_TAGS = ['① 概念入门', '② 核心规则', '③ 进阶用法', '④ 深入机制', '⑤ 综合实战'];

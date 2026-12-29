@@ -1,4 +1,4 @@
-"""Preview only. Run Blender -b -P scripts/blender/build_city_v11_preview.py."""
+"""Production export and preview. Run Blender -b -P scripts/blender/build_city_v11_preview.py."""
 from pathlib import Path
 import json
 from math import sin, cos, pi, sqrt, atan2, ceil, dist
@@ -12,7 +12,7 @@ import build_city_diorama as c
 import buildings
 from buildings.river_lamp import build_river_lamp
 
-BUILDERS = {i: getattr(buildings, f"build_building_{i:02d}") for i in range(1, 20)}
+BUILDERS = {i: getattr(buildings, f"build_building_{i:02d}") for i in range(1, 19)}
 
 X, Y, R = 16.5, 10.8, 3.6
 OUT, IN, SOUTH, NORTH = 15.05, 3.35, -9, 9
@@ -26,8 +26,8 @@ SITES = {
     13:(-5.6,1.35,-90,-7.62),
     4:(-13.08,-6,0,-8.3), 1:(-10.49,-6,0,-8.3),
     2:(-7.8,-6,0,-8.3), 3:(-5.37,-6,90,-4.05),
-    16:(5.74,5.75,-90,4.05), 19:(9.2,6.12,0,3.7), 15:(12.8,5.7,0,3.7),
-    18:(5.52,-.65,0,-3.55), "Compass":(8.08,-2.15,180,2.3),
+    16:(5.74,5.75,-90,4.05), 18:(9.2,6.12,0,3.7), 15:(12.8,5.7,0,3.7),
+    "Compass":(8.08,-2.15,180,2.3),
     10:(10.32,-.35,0,-3.55), 11:(13.19,-.95,-90,12.02),
     6:(5.5,-6.23,0,-8.3), 7:(8.08,-7.62,0,-8.3),
     14:(10.42,-6.2,90,11.42), 12:(13.2,-6.2,-90,12.02),
@@ -404,7 +404,7 @@ def plots():
     for label,q in walks:
         assert c.nearest(q,c.roads+[v for k,v in walks if k!=label]+
                          [pads['Fountain'],pads['Compass']])<1e-5,label
-    geo.finish('Twenty-one entry courts',bevel=.002)
+    geo.finish('Twenty entry courts',bevel=.002)
 
 
 def gardens():
@@ -469,8 +469,8 @@ def gardens():
     for x in (-11.23,-10.14,-8.2,-7.09):
         seat(x,4.31,x,3.65)
     for key,(x,y,yaw,end) in SITES.items():
-        if key in (1,4,6,8,9,10,12,14,15,16,17,19):
-            plant(c.flowers,x+(-.88 if key in (4,12,14,19) else .85),y-1.61)
+        if key in (1,4,6,8,9,10,12,14,15,16,17,18):
+            plant(c.flowers,x+(-.88 if key in (4,12,14,18) else .85),y-1.61)
         for offset in (-1.25,1.25):
             plant(c.tree,x+offset,y+1.45,size=.71 if y<0 else .85,
                        species=c.rng.choice(['green','sage','pine','grove']))
@@ -516,7 +516,7 @@ def audit():
         best[label]=min(best.get(label,(float('inf'),'')),(value,name))
         if value<=0 or value<minimum:
             raise AssertionError((label,value,name))
-    assert sorted(k for _,k,_ in items if isinstance(k,int))==list(range(1,20))
+    assert sorted(k for _,k,_ in items if isinstance(k,int))==list(range(1,19))
     lamps = [name for name,k,_ in items if k=='lamp']
     expected = [f'RiverLamp_{i:02}' for i in range(1,11)]
     expected += [f'RoadLamp_{side}{i:02}' for side in 'WE' for i in range(1,5)]
@@ -563,7 +563,7 @@ def audit():
     print(f'PASS: {len(items)} footprints, zero collisions',flush=True)
 
 
-def render():
+def render(overview_path=None):
     scene=bpy.context.scene
     scene.render.engine='CYCLES'
     scene.cycles.samples=40
@@ -601,8 +601,10 @@ def render():
             cam.type='ORTHO'
             cam.ortho_scale=width
         scene.camera=aim(cam,direction,target)
-        scene.render.filepath=str(c.ART/f'city_v13_all19_{view}.png')
+        scene.render.filepath=str(overview_path or c.ART/f'city_v13_all18_{view}.png')
         bpy.ops.render.render(write_still=True)
+        if overview_path:
+            break
 
 
 def export_v11_traffic(json_path):
@@ -683,11 +685,11 @@ def export_v11_traffic(json_path):
 
 
 def export_v11_buildings(json_path):
-    """Export exact evaluated Three.js Y-up bounds (x, z, w, d, h) for all 19 buildings."""
+    """Export exact evaluated Three.js Y-up bounds (x, z, w, d, h) for all 18 buildings."""
     bpy.context.view_layer.update()
     graph = bpy.context.evaluated_depsgraph_get()
     district_map = {}
-    for ch_id in range(1, 20):
+    for ch_id in BUILDERS:
         district_map[ch_id] = 1 if ch_id <= 4 else (2 if ch_id <= 9 else (3 if ch_id <= 14 else 4))
     items = []
     for obj, key in c.fixtures:

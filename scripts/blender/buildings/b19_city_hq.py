@@ -1,4 +1,4 @@
-"""19 科技大厦"""
+"""18 科技大厦"""
 from math import sin,cos,pi
 from pathlib import Path
 import sys
@@ -14,7 +14,7 @@ else:
     from signage import lettering_batch
 
 
-def build_building_19(collection):
+def build_building_18(collection):
     """Metres at final city scale. Apply the parcel yaw once when placing."""
     c=primitives(collection)
     b,r,ball=c.box,c.rod,c.ball
@@ -238,7 +238,7 @@ def build_building_19(collection):
     pill(.39,.455,.605,.111,'115550')
     lettering('步数 2/3 · 已核验',.355,.727,.455,.048,mint,width=.465)
     tick(.623,.455)
-    obj=c.geo.finish('Building_19',bevel=.0013)
+    obj=c.geo.finish('Building_18',bevel=.0013)
     obj['board_start']=board_start
     obj.modifiers[0].use_clamp_overlap=True
     return obj
@@ -247,7 +247,7 @@ def build_building_19(collection):
 def showcase():
     bpy.ops.wm.read_factory_settings(use_empty=True)
     sc=bpy.context.scene
-    obj=build_building_19(sc.collection)
+    obj=build_building_18(sc.collection)
     bpy.context.view_layer.update()
     print('City HQ metres',tuple(obj.dimensions),flush=True)
     assert all(a<=b+.0001 for a,b in zip(obj.dimensions,(2.31063,2.20483,4.4296)))
@@ -292,14 +292,14 @@ def showcase():
     sc.render.resolution_x,sc.render.resolution_y=1440,840
     sc.render.resolution_percentage=100
     sc.render.image_settings.file_format='PNG'
-    sc.render.filepath=str(c.ART/'building_19_tech_tower_v2.png')
+    sc.render.filepath=str(c.ART/'building_18_tech_tower_v2.png')
     bpy.ops.render.render(write_still=True)
     cam.ortho_scale=3.08
     target=Vector((0,-.41,.636))
     direction=Vector((.81,-6,1.54))
     sc.camera.location=target+direction
     sc.camera.rotation_euler=(-direction).to_track_quat('-Z','Y').to_euler()
-    sc.render.filepath=str(c.ART/'building_19_lobby_v2.png')
+    sc.render.filepath=str(c.ART/'building_18_lobby_v2.png')
     bpy.ops.render.render(write_still=True)
     if "--agent-wall" not in sys.argv:
         return
@@ -317,7 +317,7 @@ def showcase():
     direction=Vector((0,-6,0))
     sc.camera.location=target+direction
     sc.camera.rotation_euler=(-direction).to_track_quat('-Z','Y').to_euler()
-    sc.render.filepath=str(c.ART/'building_19_agent_detail_v1.png')
+    sc.render.filepath=str(c.ART/'building_18_agent_detail_v1.png')
     bpy.ops.render.render(write_still=True)
 
 

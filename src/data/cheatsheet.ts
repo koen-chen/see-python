@@ -31,9 +31,9 @@ export const COMMON_ERRORS: ErrorCardItem[] = [
 
 export const CONTAINER_MATRIX: ContainerCompareRow[] = [
   { typeName: '列表 list', syntax: '["甲", "乙"]', ordered: '有序（按位置 0, 1...）', mutable: '可变（增删改）', useCase: '候车队列、按顺序记录一批项', episodeId: 31 },
-  { typeName: '字典 dict', syntax: '{"名字": "橘座"}', ordered: '保留插入顺序（按键查）', mutable: '可变（按键更新）', useCase: '猫咪档案卡、商品属性、JSON 数据', episodeId: 36 },
-  { typeName: '元组 tuple', syntax: '(2, 5) / (2,)', ordered: '有序（按位置解包）', mutable: '不可变（防误改）', useCase: '地铁站坐标、固定配置、函数多返回值', episodeId: 41 },
-  { typeName: '集合 set', syntax: '{"广场", "北站"} / set()', ordered: '无序（自动去重）', mutable: '可变（交并差）', useCase: '站点去重、找两条地铁线的换乘站', episodeId: 43 },
+  { typeName: '字典 dict', syntax: '{"名字": "橘座"}', ordered: '保留插入顺序（按键查）', mutable: '可变（按键更新）', useCase: '萌宠档案卡、商品属性、JSON 数据', episodeId: 36 },
+  { typeName: '元组 tuple', syntax: '(3, 5) / (1,)', ordered: '有序（按位置解包）', mutable: '不可变（防误改）', useCase: '影院锁定座位、固定坐标、函数多返回值', episodeId: 41 },
+  { typeName: '集合 set', syntax: '{"星际漫游", "云端列车"} / set()', ordered: '无序（自动去重）', mutable: '可变（交并差）', useCase: '投票去重、找两人共同想看的电影片单', episodeId: 43 },
 ];
 
 export const OPERATOR_PRECEDENCE = [

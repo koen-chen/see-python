@@ -45,7 +45,7 @@ interface BuildingSpec3D {
   district: 1 | 2 | 3 | 4;
 }
 
-// Exact Three.js Y-up coordinates exported from our V13 19-building bespoke Blender city (city_diorama.glb)
+// Exact Three.js Y-up coordinates exported from our V13 18-building bespoke Blender city (city_diorama.glb)
 const BUILDINGS_3D: BuildingSpec3D[] = cityBuildings as BuildingSpec3D[];
 
 // Front-door facing offsets matching each building's V13 yaw orientation (0=South +Z, 90=East +X, -90=West -X, 180=North -Z)
@@ -223,7 +223,7 @@ function createBuildingSignTexture(
         : 'rgba(148, 226, 255, 0.65)';
   ctx.stroke();
 
-  // Left numbered badge pill (01..19)
+  // Left numbered badge pill (01..18)
   const bx = rx + 16;
   const by = ry + 16;
   const bh = rh - 32;
@@ -764,7 +764,7 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
       clickableMeshes.push(hb);
     }
 
-    // Load our V13 19-Building Bespoke Blender City GLB + Night Illumination Registry
+    // Load our V13 18-Building Bespoke Blender City GLB + Night Illumination Registry
     const cityHolder = new THREE.Group();
     scene.add(cityHolder);
     let disposed = false;
@@ -890,7 +890,7 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
       nightLightsGroup.add(roadLight);
     }
 
-    // 2) All 19 Buildings: front doorway spill pool + front fascia signage wash halo + iconic landmark beacons
+    // 2) All 18 Buildings: front doorway spill pool + front fascia signage wash halo + iconic landmark beacons
     for (const spec of BUILDINGS_3D) {
       const isWarm = WARM_BUILDINGS.has(spec.chapterId);
       const tex =
@@ -935,13 +935,9 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
     }
     const b18 = BUILDINGS_3D.find((b) => b.chapterId === 18);
     if (b18) {
-      addNightHalo(b18.x, 1.16, b18.z, 1.25, glowTexIndigo, 0.8);
-    }
-    const b19 = BUILDINGS_3D.find((b) => b.chapterId === 19);
-    if (b19) {
-      addNightHalo(b19.x, 4.18, b19.z, 1.45, glowTexWarm, 0.88);
+      addNightHalo(b18.x, 4.18, b18.z, 1.45, glowTexWarm, 0.88);
       const hqLight = new THREE.PointLight(0xffd27a, 3.0, 9.5, 1.6);
-      hqLight.position.set(b19.x, 4.25, b19.z);
+      hqLight.position.set(b18.x, 4.25, b18.z);
       nightLightsGroup.add(hqLight);
     }
     // Fountain & Compass plaza ambient night pools
@@ -953,8 +949,8 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
       [-9.2, 2.6, 6.2, 0xffd082, 2.4, 10.5],  // SW commercial row (01-04)
       [-9.2, 3.0, -2.8, 0x9ce2ff, 2.0, 10.5], // West Fountain Park (08/09/13/17)
       [8.5, 2.6, 6.2, 0xffd488, 2.3, 10.5],   // SE Transit & Bike Hub (06/07/12/14)
-      [9.4, 2.8, 0.8, 0xa8d8ff, 2.1, 10.0],   // East Compass Civic & Metro (10/11/18)
-      [9.4, 3.4, -5.8, 0x9be6ff, 2.4, 10.5],  // NE Tech Skyline (15/16/19)
+      [9.4, 2.8, 0.8, 0xa8d8ff, 2.1, 10.0],   // East Compass Plaza & Metro (10/11)
+      [9.4, 3.4, -5.8, 0x9be6ff, 2.4, 10.5],  // NE Tech Skyline (15/16/18)
     ];
     for (const [lx, ly, lz, col, inten, dist] of districtLights) {
       const pl = new THREE.PointLight(col, inten, dist, 1.7);
@@ -967,7 +963,7 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
       const cityModel = template.clone(true);
       const clonedMatMap = new Map<string, THREE.Material>();
 
-      // Walk the GLB hierarchy, enable shadows, clone materials for live Day/Night switching, and tag Building_01..19!
+      // Walk the GLB hierarchy, enable shadows, clone materials for live Day/Night switching, and tag Building_01..18!
       cityModel.traverse((obj) => {
         if ((obj as THREE.Mesh).isMesh) {
           const mesh = obj as THREE.Mesh;
@@ -1233,7 +1229,7 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
       }
     });
 
-    // Persistent holographic architectural signboards (01..19 + building name) above every building!
+    // Persistent holographic architectural signboards (01..18 + building name) above every building!
     const signboardsGroup = new THREE.Group();
     scene.add(signboardsGroup);
     const signTextureCache = new Map<string, { texture: THREE.CanvasTexture; aspect: number }>();
