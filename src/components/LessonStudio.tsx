@@ -4,14 +4,18 @@ import {
   ArrowLeft,
   ArrowRight,
   BookOpen,
+  Box,
   CheckCircle2,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
+  ChevronUp,
   Circle,
   Code2,
-  FlaskConical,
+  Columns2,
   HelpCircle,
   Lightbulb,
+  Maximize2,
   Pause,
   Play,
   RotateCcw,
@@ -31,12 +35,14 @@ import {
 } from '../data/textbook';
 import { LessonWorld3D, type SpatialBoardMode } from './LessonWorld3D';
 import { DraggableSyntaxBoard } from './DraggableSyntaxBoard';
+import { MentorLessonPane } from './MentorLessonPane';
 import { PythonSandbox } from './PythonSandbox';
 
 interface LessonStudioProps {
   chapter: Chapter;
   chapterEpisodes: Episode[];
   episode: Episode;
+  completedEpisodes: number[];
   isCompleted: boolean;
   isQuizSolved: boolean;
   totalEpisodes: number;
@@ -46,6 +52,8 @@ interface LessonStudioProps {
   onToggleComplete: (episodeId: number) => void;
   onSolveQuiz: (episodeId: number) => void;
 }
+
+type StudioLayoutMode = 'split' | 'stage3d';
 
 function renderRichText(text: string): React.ReactNode {
   const parts = text.split(/(\*\*[^*]+\*\*|`[^`]+`)/g);
@@ -68,6 +76,7 @@ export const LessonStudio: React.FC<LessonStudioProps> = ({
   chapter,
   chapterEpisodes,
   episode,
+  completedEpisodes,
   isCompleted,
   isQuizSolved,
   totalEpisodes,
@@ -86,6 +95,10 @@ export const LessonStudio: React.FC<LessonStudioProps> = ({
     [episode, chapter, textbook, chapterGuide, episodeQuiz]
   );
 
+  // Beginner-first default: Split-screen workbench (Mentor Left + 3D Stage & Live Python Right!)
+  const [layoutMode, setLayoutMode] = useState<StudioLayoutMode>('split');
+  const [stageCollapsed, setStageCollapsed] = useState(false);
+
   const [guideStepIdx, setGuideStepIdx] = useState(0);
   const [scenarioIdx, setScenarioIdx] = useState(0);
   const [stepIdx, setStepIdx] = useState(0);
@@ -94,6 +107,8 @@ export const LessonStudio: React.FC<LessonStudioProps> = ({
   const [qaSold, setQaSold] = useState(0);
   const [liveRun, setLiveRun] = useState<PyRunResult | null>(null);
   const [resetCamSignal, setResetCamSignal] = useState(0);
+  const [runTrigger, setRunTrigger] = useState(0);
+  const [exerciseGradingActive, setExerciseGradingActive] = useState(false);
 
   const initialCode =
     textbook?.sections.find((s) => s.code)?.code?.code ??
@@ -106,7 +121,6 @@ export const LessonStudio: React.FC<LessonStudioProps> = ({
   const [boardMode, setBoardMode] = useState<SpatialBoardMode>('syntax');
   const [boardOpen, setBoardOpen] = useState(true);
   const [passedExercises, setPassedExercises] = useState<string[]>([]);
-  // Auxiliary Python 3 console defaults to CLOSED so the 3D spatial classroom is 100% unobstructed!
   const [showRightHud, setShowRightHud] = useState(false);
   const [fullSheetOpen, setFullSheetOpen] = useState(false);
   const [selectedOption, setSelectedOption] = useState<string | null>(null);
@@ -119,6 +133,9 @@ export const LessonStudio: React.FC<LessonStudioProps> = ({
     setGuideStepIdx(idx);
     setIsPlaying(false);
     setLiveRun(null);
+    const isChallengeStep = idx === stepsList.length - 1;
+    setExerciseGradingActive(isChallengeStep);
+
     if (target.syncVisual) {
       if (target.syncVisual.scenarioIdx !== undefined) {
         setScenarioIdx(target.syncVisual.scenarioIdx);
@@ -156,6 +173,7 @@ export const LessonStudio: React.FC<LessonStudioProps> = ({
     setQaSold(firstSync?.qaSold ?? 0);
     setLiveRun(null);
     setSandboxCode(nextCode);
+    setExerciseGradingActive(false);
     setBoardMode('syntax');
     setPassedExercises([]);
     setSelectedOption(null);
@@ -215,9 +233,25 @@ print("剩余货值:", price * stock)`);
           setPassedExercises((prev) =>
             prev.includes(ex.id) ? prev : [...prev, ex.id]
           );
+          if (!isCompleted) onToggleComplete(episode.id);
         }
       }
     }
+  };
+
+  const primaryExercise = textbook?.exercises[0];
+
+  const handleLoadAndRun = (codeStr: string, exerciseMode = false) => {
+    setSandboxCode(codeStr);
+    setExerciseGradingActive(exerciseMode);
+    if (layoutMode === 'stage3d') setShowRightHud(true);
+    setRunTrigger((n) => n + 1);
+  };
+
+  const handleLoadCodeOnly = (codeStr: string, exerciseMode = false) => {
+    setSandboxCode(codeStr);
+    setExerciseGradingActive(exerciseMode);
+    if (layoutMode === 'stage3d') setShowRightHud(true);
   };
 
   const renderLegacyBlock = (block: ContentBlock, idx: number) => {
@@ -264,13 +298,12 @@ print("剩余货值:", price * stock)`);
                 type="button"
                 className="btn-link"
                 onClick={() => {
-                  setSandboxCode(block.code);
-                  setShowRightHud(true);
+                  handleLoadAndRun(block.code, false);
                   setFullSheetOpen(false);
                 }}
               >
                 <Play size={12} aria-hidden="true" />
-                载入代码台
+                载入代码台并运行
               </button>
             )}
           </div>
@@ -283,123 +316,173 @@ print("剩余货值:", price * stock)`);
     return null;
   };
 
+  const render3DControlsInline = () => {
+    if (visualConfig?.mode === 'memory-pointer' && activeScenario) {
+      return (
+        <div className="stage-inline-controls">
+          <div className="segmented-control" role="tablist" aria-label="切换实验模式">
+            {scenarios.map((sc, idx) => (
+              <button
+                key={sc.id}
+                type="button"
+                role="tab"
+                aria-selected={idx === scenarioIdx}
+                className={`${idx === scenarioIdx ? 'is-active' : ''} ${
+                  sc.tag === 'bug' ? 'is-bug-tab' : ''
+                }`}
+                onClick={() => {
+                  setScenarioIdx(idx);
+                  setStepIdx(0);
+                  setIsPlaying(false);
+                  setLiveRun(null);
+                  setSandboxCode(sc.code);
+                }}
+              >
+                {sc.tag === 'bug' && <AlertTriangle size={11} aria-hidden="true" />}
+                {sc.label}
+              </button>
+            ))}
+          </div>
+          <div className="cutscene-transport">
+            <button
+              type="button"
+              className="btn-secondary btn-sm"
+              disabled={stepIdx === 0}
+              onClick={() => {
+                setIsPlaying(false);
+                setLiveRun(null);
+                setStepIdx((s) => Math.max(0, s - 1));
+              }}
+              aria-label="上一步动画"
+            >
+              <ChevronLeft size={14} aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              className="btn-primary btn-sm"
+              onClick={() => {
+                setLiveRun(null);
+                if (stepIdx + 1 >= totalSteps) {
+                  setStepIdx(0);
+                  setIsPlaying(true);
+                } else {
+                  setIsPlaying((p) => !p);
+                }
+              }}
+            >
+              {isPlaying ? (
+                <>
+                  <Pause size={13} aria-hidden="true" />
+                  暂停
+                </>
+              ) : (
+                <>
+                  <Play size={13} aria-hidden="true" />
+                  {stepIdx + 1 >= totalSteps ? '重播' : '步进'}
+                </>
+              )}
+            </button>
+            <button
+              type="button"
+              className="btn-secondary btn-sm"
+              disabled={stepIdx + 1 >= totalSteps}
+              onClick={() => {
+                setIsPlaying(false);
+                setLiveRun(null);
+                setStepIdx((s) => Math.min(totalSteps - 1, s + 1));
+              }}
+              aria-label="下一步动画"
+            >
+              <ChevronRight size={14} aria-hidden="true" />
+            </button>
+            <span className="step-counter">
+              {stepIdx + 1}/{totalSteps}
+            </span>
+          </div>
+        </div>
+      );
+    }
+    if (visualConfig?.mode === 'counterexample-lab') {
+      return (
+        <div className="segmented-control" role="tablist" aria-label="选择卖出数量">
+          {[0, 1, 2, 4, 6].map((n) => (
+            <button
+              key={n}
+              type="button"
+              role="tab"
+              aria-selected={qaSold === n}
+              className={qaSold === n ? 'is-active' : ''}
+              onClick={() => handleQaSold(n)}
+            >
+              {n === 0 ? '初始 0' : `卖 ${n} 个`}
+            </button>
+          ))}
+        </div>
+      );
+    }
+    return null;
+  };
+
   return (
-    <div className="lesson-game-shell">
-      {/* FULL-SCREEN 3D SPATIAL CLASSROOM (Unobstructed 3D Models + Robot Mentor Speech Bubble!) */}
-      <LessonWorld3D
-        mode={
-          visualConfig?.mode === 'memory-pointer'
-            ? 'bakery-step'
-            : visualConfig?.mode === 'counterexample-lab'
-            ? 'bakery-qa'
-            : 'district-live'
-        }
-        step={activeStep}
-        qaSold={qaSold}
-        liveRun={liveRun}
-        chapter={chapter}
-        textbook={textbook}
-        curGuide={guidedSteps[guideStepIdx] ?? guidedSteps[0]}
-        guideStepIdx={guideStepIdx}
-        boardMode={boardMode}
-        boardOpen={boardOpen}
-        themeMode={themeMode}
-        resetSignal={resetCamSignal}
-        rightPanelOpen={showRightHud}
-      />
-
-      {/* FREELY DRAGGABLE 3D SYNTAX BOARD (Never blocks the 3D diorama; large typography + bold highlights!) */}
-      <DraggableSyntaxBoard
-        episode={episode}
-        textbook={textbook}
-        guidedSteps={guidedSteps}
-        guideStepIdx={guideStepIdx}
-        quizChoiceId={selectedOption}
-        hasNextEpisode={episode.id < totalEpisodes}
-        boardMode={boardMode}
-        passedExercises={passedExercises}
-        open={boardOpen}
-        onToggleOpen={setBoardOpen}
-        onSelectGuideStep={(idx) => applyGuideStepSync(idx)}
-        onTriggerStepDemo={(idx) => applyGuideStepSync(idx)}
-        onPickQuizOption={(optionId, isCorrect) => {
-          setSelectedOption(optionId);
-          if (isCorrect) {
-            onSolveQuiz(episode.id);
-            if (!isCompleted) onToggleComplete(episode.id);
-          }
-        }}
-        onFinishAndNext={() => {
-          if (!isCompleted) onToggleComplete(episode.id);
-          if (episode.id < totalEpisodes) onSelectEpisode(episode.id + 1);
-        }}
-        onLoadCode={(c) => {
-          setSandboxCode(c);
-          setShowRightHud(true);
-        }}
-        onOpenFullSheet={() => setFullSheetOpen(true)}
-      />
-
-      {/* Top Sub-HUD Bar: Single Compact Row — Landmark, Episodes, 3D Board Mode & Actions */}
-      <div className="lesson-subbar">
+    <div className={`lesson-game-shell lesson-game-shell--${layoutMode}`}>
+      {/* CLEAN, MINIMAL TOP SUB-BAR (Zero redundant tabs!) */}
+      <div className={`lesson-subbar ${layoutMode === 'split' ? 'lesson-subbar--split' : ''}`}>
         <div className="lesson-subbar__group">
           <span className="lesson-subbar__place" title={`${chapter.name}（场景：${chapter.zone}）`}>
             第 {String(chapter.id).padStart(2, '0')} 章 · {chapter.name}
           </span>
-          <nav className="segmented-control hud-glass-dock" aria-label="本站剧集切换">
-            {chapterEpisodes.map((ep) => (
-              <button
-                key={ep.id}
-                type="button"
-                className={ep.id === episode.id ? 'is-active' : ''}
-                aria-current={ep.id === episode.id ? 'page' : undefined}
-                onClick={() => onSelectEpisode(ep.id)}
-              >
-                {ep.code}
-              </button>
-            ))}
+          <nav className="segmented-control hud-glass-dock" aria-label="本章小节切换">
+            {chapterEpisodes.map((ep) => {
+              const epDone = completedEpisodes.includes(ep.id);
+              return (
+                <button
+                  key={ep.id}
+                  type="button"
+                  className={`${ep.id === episode.id ? 'is-active' : ''} ${
+                    epDone ? 'is-ep-done' : ''
+                  }`}
+                  aria-current={ep.id === episode.id ? 'page' : undefined}
+                  onClick={() => onSelectEpisode(ep.id)}
+                  title={`${ep.code} ${ep.title}`}
+                >
+                  {ep.code}
+                  {epDone && <span className="ep-dot-done" aria-hidden="true" />}
+                </button>
+              );
+            })}
           </nav>
+        </div>
 
-          {/* Switch what the 3D Spatial Knowledge Board displays right inside the 3D world! */}
+        <div className="lesson-subbar__group">
           <div
             className="segmented-control hud-glass-dock"
             role="tablist"
-            aria-label="切换 3D 空间教学板内容"
+            aria-label="切换学习视图模式"
           >
             <button
               type="button"
               role="tab"
-              aria-selected={boardMode === 'syntax'}
-              className={boardMode === 'syntax' ? 'is-active' : ''}
-              onClick={() => setBoardMode('syntax')}
+              aria-selected={layoutMode === 'split'}
+              className={layoutMode === 'split' ? 'is-active' : ''}
+              onClick={() => setLayoutMode('split')}
+              title="左讲义 + 右 3D 与实时代码台（最适合零基础边学边练）"
             >
-              <BookOpen size={13} aria-hidden="true" />
-              3D 语法板
+              <Columns2 size={13} aria-hidden="true" />
+              专注分屏
             </button>
             <button
               type="button"
               role="tab"
-              aria-selected={boardMode === 'mistakes'}
-              className={boardMode === 'mistakes' ? 'is-active' : ''}
-              onClick={() => setBoardMode('mistakes')}
+              aria-selected={layoutMode === 'stage3d'}
+              className={layoutMode === 'stage3d' ? 'is-active' : ''}
+              onClick={() => setLayoutMode('stage3d')}
+              title="全屏沉浸式 3D 教室漫游"
             >
-              <ShieldAlert size={13} aria-hidden="true" />
-              易错对比
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={boardMode === 'practice'}
-              className={boardMode === 'practice' ? 'is-active' : ''}
-              onClick={() => setBoardMode('practice')}
-            >
-              <FlaskConical size={13} aria-hidden="true" />
-              编程挑战
+              <Box size={13} aria-hidden="true" />
+              全屏 3D
             </button>
           </div>
-        </div>
 
-        <div className="lesson-subbar__group">
           <button
             type="button"
             className="hud-pill-btn hud-pill-btn--compact"
@@ -408,14 +491,18 @@ print("剩余货值:", price * stock)`);
             <BookOpen size={13} aria-hidden="true" />
             完整教材
           </button>
-          <button
-            type="button"
-            className={`hud-pill-btn hud-pill-btn--compact ${showRightHud ? 'is-on' : ''}`}
-            onClick={() => setShowRightHud((v) => !v)}
-          >
-            <Code2 size={13} aria-hidden="true" />
-            {showRightHud ? '关闭代码台' : '辅助代码台'}
-          </button>
+
+          {layoutMode === 'stage3d' && (
+            <button
+              type="button"
+              className={`hud-pill-btn hud-pill-btn--compact ${showRightHud ? 'is-on' : ''}`}
+              onClick={() => setShowRightHud((v) => !v)}
+            >
+              <Code2 size={13} aria-hidden="true" />
+              {showRightHud ? '关闭代码台' : '打开代码台'}
+            </button>
+          )}
+
           <button
             type="button"
             className={`hud-pill-btn hud-pill-btn--compact ${isCompleted ? 'is-done' : ''}`}
@@ -436,173 +523,286 @@ print("剩余货值:", price * stock)`);
         </div>
       </div>
 
-      {/* RIGHT FLOATING DARK-GLASS PYTHON 3 WORKBENCH (No Left Sidebar blocking the 3D classroom!) */}
-      {showRightHud && (
-        <aside className="hud-code-drawer" aria-label="Python 3 代码控制台">
-          <PythonSandbox
-            code={sandboxCode}
-            defaultCode={initialCode}
-            capstoneFile={episode.isCapstone ? chapter.workFile : undefined}
-            capstoneCode={episode.isCapstone ? chapter.workCode : undefined}
-            expectedNote={episode.review.output}
-            onChangeCode={setSandboxCode}
-            onRunResult={handleSandboxRunResult}
+      {/* =================================================================
+          MODE A (DEFAULT): BEGINNER-FIRST SPLIT WORKBENCH
+          Left = Focused Mentor Lesson | Right = Embedded 3D + Live Code IDE
+         ================================================================= */}
+      {layoutMode === 'split' ? (
+        <div className="split-workbench">
+          <MentorLessonPane
+            chapter={chapter}
+            chapterGuide={chapterGuide}
+            episode={episode}
+            textbook={textbook}
+            guidedSteps={guidedSteps}
+            guideStepIdx={guideStepIdx}
+            quizChoiceId={selectedOption}
+            passedExercises={passedExercises}
+            hasNextEpisode={episode.id < totalEpisodes}
+            onSelectGuideStep={(idx) => applyGuideStepSync(idx)}
+            onTriggerStepDemo={(idx) => {
+              setStageCollapsed(false);
+              applyGuideStepSync(idx);
+            }}
+            onPickQuizOption={(optionId, isCorrect) => {
+              setSelectedOption(optionId);
+              if (isCorrect) {
+                onSolveQuiz(episode.id);
+              }
+            }}
+            onLoadAndRunCode={handleLoadAndRun}
+            onLoadCodeOnly={handleLoadCodeOnly}
+            onFinishAndNext={() => {
+              if (!isCompleted) onToggleComplete(episode.id);
+              if (episode.id < totalEpisodes) onSelectEpisode(episode.id + 1);
+            }}
+            onSelectEpisode={onSelectEpisode}
+            onOpenFullSheet={() => setFullSheetOpen(true)}
           />
-        </aside>
-      )}
 
-      {/* BOTTOM FLOATING 3D ACTION & NAVIGATION BAR */}
-      <div className="lesson-bottom-hud">
-        <div className="game-cutscene-bar">
-          <div className="game-cutscene-bar__controls">
-            <button
-              type="button"
-              className="btn-secondary btn-sm"
-              disabled={episode.id <= 1}
-              onClick={() => onSelectEpisode(episode.id - 1)}
+          <div className="split-right-col">
+            {/* Top Embedded Live 3D Stage */}
+            <section
+              className={`split-stage-box ${stageCollapsed ? 'is-collapsed' : ''}`}
+              aria-label="3D 概念演示舞台"
             >
-              <ArrowLeft size={14} aria-hidden="true" />
-              上一站
-            </button>
-
-            {visualConfig?.mode === 'memory-pointer' && activeScenario ? (
-              <>
-                <div className="segmented-control" role="tablist" aria-label="切换实验模式">
-                  {scenarios.map((sc, idx) => (
-                    <button
-                      key={sc.id}
-                      type="button"
-                      role="tab"
-                      aria-selected={idx === scenarioIdx}
-                      className={`${idx === scenarioIdx ? 'is-active' : ''} ${
-                        sc.tag === 'bug' ? 'is-bug-tab' : ''
-                      }`}
-                      onClick={() => {
-                        setScenarioIdx(idx);
-                        setStepIdx(0);
-                        setIsPlaying(false);
-                        setLiveRun(null);
-                        setSandboxCode(sc.code);
-                      }}
-                    >
-                      {sc.tag === 'bug' && <AlertTriangle size={12} aria-hidden="true" />}
-                      {sc.label}
-                    </button>
-                  ))}
+              <div className="split-stage-bar">
+                <div className="split-stage-bar__left">
+                  <span className="split-stage-bar__title">
+                    3D 互动演示 · {chapter.zone}
+                  </span>
+                  {!stageCollapsed && render3DControlsInline()}
                 </div>
+                <div className="split-stage-bar__right">
+                  {!stageCollapsed && (
+                    <>
+                      <button
+                        type="button"
+                        className="stage-icon-btn"
+                        onClick={() => setResetCamSignal((n) => n + 1)}
+                        title="复位 3D 视角"
+                      >
+                        <RotateCcw size={13} aria-hidden="true" />
+                      </button>
+                      <button
+                        type="button"
+                        className="stage-icon-btn"
+                        onClick={() => setLayoutMode('stage3d')}
+                        title="放大至全屏 3D 漫游"
+                      >
+                        <Maximize2 size={13} aria-hidden="true" />
+                      </button>
+                    </>
+                  )}
+                  <button
+                    type="button"
+                    className="stage-toggle-btn"
+                    onClick={() => setStageCollapsed((v) => !v)}
+                  >
+                    {stageCollapsed ? (
+                      <>
+                        <ChevronDown size={13} aria-hidden="true" />
+                        展开 3D 舞台
+                      </>
+                    ) : (
+                      <>
+                        <ChevronUp size={13} aria-hidden="true" />
+                        收起给代码腾空间
+                      </>
+                    )}
+                  </button>
+                </div>
+              </div>
+
+              {!stageCollapsed && (
+                <div className="split-stage-canvas">
+                  <LessonWorld3D
+                    mode={
+                      visualConfig?.mode === 'memory-pointer'
+                        ? 'bakery-step'
+                        : visualConfig?.mode === 'counterexample-lab'
+                        ? 'bakery-qa'
+                        : 'district-live'
+                    }
+                    step={activeStep}
+                    qaSold={qaSold}
+                    liveRun={liveRun}
+                    chapter={chapter}
+                    textbook={textbook}
+                    curGuide={guidedSteps[guideStepIdx] ?? guidedSteps[0]}
+                    guideStepIdx={guideStepIdx}
+                    boardMode="syntax"
+                    boardOpen={false}
+                    themeMode={themeMode}
+                    resetSignal={resetCamSignal}
+                    rightPanelOpen={false}
+                  />
+                </div>
+              )}
+            </section>
+
+            {/* Bottom Always-Open Python 3 Code Lab */}
+            <div className="split-sandbox-box">
+              <PythonSandbox
+                code={sandboxCode}
+                defaultCode={initialCode}
+                capstoneFile={episode.isCapstone ? chapter.workFile : undefined}
+                capstoneCode={episode.isCapstone ? chapter.workCode : undefined}
+                expectedOutput={
+                  exerciseGradingActive && primaryExercise
+                    ? primaryExercise.expectedOutput
+                    : undefined
+                }
+                activeExerciseTitle={
+                  exerciseGradingActive && primaryExercise
+                    ? primaryExercise.title
+                    : undefined
+                }
+                expectedNote={!exerciseGradingActive ? episode.review.output : undefined}
+                runTrigger={runTrigger}
+                hasNextEpisode={episode.id < totalEpisodes}
+                onNextEpisode={() => {
+                  if (!isCompleted) onToggleComplete(episode.id);
+                  if (episode.id < totalEpisodes) onSelectEpisode(episode.id + 1);
+                }}
+                onChangeCode={setSandboxCode}
+                onRunResult={handleSandboxRunResult}
+              />
+            </div>
+          </div>
+        </div>
+      ) : (
+        /* =================================================================
+           MODE B (OPTIONAL): IMMERSIVE FULL-SCREEN 3D CLASSROOM
+           ================================================================= */
+        <>
+          <LessonWorld3D
+            mode={
+              visualConfig?.mode === 'memory-pointer'
+                ? 'bakery-step'
+                : visualConfig?.mode === 'counterexample-lab'
+                ? 'bakery-qa'
+                : 'district-live'
+            }
+            step={activeStep}
+            qaSold={qaSold}
+            liveRun={liveRun}
+            chapter={chapter}
+            textbook={textbook}
+            curGuide={guidedSteps[guideStepIdx] ?? guidedSteps[0]}
+            guideStepIdx={guideStepIdx}
+            boardMode={boardMode}
+            boardOpen={boardOpen}
+            themeMode={themeMode}
+            resetSignal={resetCamSignal}
+            rightPanelOpen={showRightHud}
+          />
+
+          <DraggableSyntaxBoard
+            episode={episode}
+            textbook={textbook}
+            guidedSteps={guidedSteps}
+            guideStepIdx={guideStepIdx}
+            quizChoiceId={selectedOption}
+            hasNextEpisode={episode.id < totalEpisodes}
+            boardMode={boardMode}
+            passedExercises={passedExercises}
+            open={boardOpen}
+            onToggleOpen={setBoardOpen}
+            onSelectGuideStep={(idx) => applyGuideStepSync(idx)}
+            onTriggerStepDemo={(idx) => applyGuideStepSync(idx)}
+            onPickQuizOption={(optionId, isCorrect) => {
+              setSelectedOption(optionId);
+              if (isCorrect) {
+                onSolveQuiz(episode.id);
+                if (!isCompleted) onToggleComplete(episode.id);
+              }
+            }}
+            onFinishAndNext={() => {
+              if (!isCompleted) onToggleComplete(episode.id);
+              if (episode.id < totalEpisodes) onSelectEpisode(episode.id + 1);
+            }}
+            onLoadCode={(c) => {
+              handleLoadCodeOnly(c, false);
+              setShowRightHud(true);
+            }}
+            onOpenFullSheet={() => setFullSheetOpen(true)}
+          />
+
+          {showRightHud && (
+            <aside className="hud-code-drawer" aria-label="Python 3 代码控制台">
+              <PythonSandbox
+                code={sandboxCode}
+                defaultCode={initialCode}
+                capstoneFile={episode.isCapstone ? chapter.workFile : undefined}
+                capstoneCode={episode.isCapstone ? chapter.workCode : undefined}
+                expectedOutput={
+                  exerciseGradingActive && primaryExercise
+                    ? primaryExercise.expectedOutput
+                    : undefined
+                }
+                expectedNote={episode.review.output}
+                runTrigger={runTrigger}
+                onChangeCode={setSandboxCode}
+                onRunResult={handleSandboxRunResult}
+              />
+            </aside>
+          )}
+
+          <div className="lesson-bottom-hud">
+            <div className="game-cutscene-bar">
+              <div className="game-cutscene-bar__controls">
+                <button
+                  type="button"
+                  className="btn-secondary btn-sm"
+                  disabled={episode.id <= 1}
+                  onClick={() => onSelectEpisode(episode.id - 1)}
+                >
+                  <ArrowLeft size={14} aria-hidden="true" />
+                  上一节
+                </button>
+
+                {render3DControlsInline() ?? (
+                  <div className="segmented-control" role="tablist" aria-label="切换本节实验代码">
+                    {episode.codeBlocks.map((sn, idx) => (
+                      <button
+                        key={sn.index}
+                        type="button"
+                        role="tab"
+                        onClick={() => handleLoadAndRun(sn.code, false)}
+                      >
+                        实验 {idx + 1}
+                      </button>
+                    ))}
+                  </div>
+                )}
 
                 <div className="cutscene-transport">
                   <button
                     type="button"
-                    className="btn-secondary btn-sm"
-                    disabled={stepIdx === 0}
-                    onClick={() => {
-                      setIsPlaying(false);
-                      setLiveRun(null);
-                      setStepIdx((s) => Math.max(0, s - 1));
-                    }}
+                    className="btn-ghost btn-sm"
+                    onClick={() => setResetCamSignal((n) => n + 1)}
+                    title="复位 3D 镜头"
                   >
-                    <ChevronLeft size={15} aria-hidden="true" />
+                    <RotateCcw size={14} aria-hidden="true" />
                   </button>
                   <button
                     type="button"
                     className="btn-primary btn-sm"
-                    onClick={() => {
-                      setLiveRun(null);
-                      if (stepIdx + 1 >= totalSteps) {
-                        setStepIdx(0);
-                        setIsPlaying(true);
-                      } else {
-                        setIsPlaying((p) => !p);
-                      }
-                    }}
+                    disabled={episode.id >= totalEpisodes}
+                    onClick={() => onSelectEpisode(episode.id + 1)}
                   >
-                    {isPlaying ? (
-                      <>
-                        <Pause size={14} aria-hidden="true" />
-                        暂停
-                      </>
-                    ) : (
-                      <>
-                        <Play size={14} aria-hidden="true" />
-                        {stepIdx + 1 >= totalSteps ? '重播 3D' : '自动步进'}
-                      </>
-                    )}
+                    下一节
+                    <ArrowRight size={14} aria-hidden="true" />
                   </button>
-                  <button
-                    type="button"
-                    className="btn-secondary btn-sm"
-                    disabled={stepIdx + 1 >= totalSteps}
-                    onClick={() => {
-                      setIsPlaying(false);
-                      setLiveRun(null);
-                      setStepIdx((s) => Math.min(totalSteps - 1, s + 1));
-                    }}
-                  >
-                    <ChevronRight size={15} aria-hidden="true" />
-                  </button>
-                  <span className="step-counter">
-                    {stepIdx + 1}/{totalSteps}
-                  </span>
                 </div>
-              </>
-            ) : visualConfig?.mode === 'counterexample-lab' ? (
-              <div className="segmented-control" role="tablist" aria-label="选择卖出数量">
-                {[0, 1, 2, 4, 6].map((n) => (
-                  <button
-                    key={n}
-                    type="button"
-                    role="tab"
-                    aria-selected={qaSold === n}
-                    className={qaSold === n ? 'is-active' : ''}
-                    onClick={() => handleQaSold(n)}
-                  >
-                    {n === 0 ? '初始 0 个' : `卖出 ${n} 个`}
-                  </button>
-                ))}
               </div>
-            ) : (
-              <div className="segmented-control" role="tablist" aria-label="切换本节实验代码">
-                {episode.codeBlocks.map((sn, idx) => (
-                  <button
-                    key={sn.index}
-                    type="button"
-                    role="tab"
-                    onClick={() => {
-                      setSandboxCode(sn.code);
-                      setShowRightHud(true);
-                    }}
-                  >
-                    实验 {idx + 1}
-                  </button>
-                ))}
-              </div>
-            )}
-
-            <div className="cutscene-transport">
-              <button
-                type="button"
-                className="btn-ghost btn-sm"
-                onClick={() => setResetCamSignal((n) => n + 1)}
-                title="复位 3D 镜头"
-              >
-                <RotateCcw size={14} aria-hidden="true" />
-              </button>
-              <button
-                type="button"
-                className="btn-primary btn-sm"
-                disabled={episode.id >= totalEpisodes}
-                onClick={() => onSelectEpisode(episode.id + 1)}
-              >
-                下一站
-                <ArrowRight size={14} aria-hidden="true" />
-              </button>
             </div>
           </div>
-        </div>
-      </div>
+        </>
+      )}
 
-      {/* OPTIONAL FULL TEXTBOOK REFERENCE DIALOG (Native <dialog>, zero left-side clutter!) */}
+      {/* FULL TEXTBOOK REFERENCE DIALOG */}
       <dialog
         ref={sheetDialogRef}
         className="app-dialog app-dialog--wide"
@@ -735,13 +935,12 @@ print("剩余货值:", price * stock)`);
                             type="button"
                             className="btn-link"
                             onClick={() => {
-                              setSandboxCode(sec.code!.code);
-                              setShowRightHud(true);
+                              handleLoadAndRun(sec.code!.code, false);
                               setFullSheetOpen(false);
                             }}
                           >
                             <Play size={12} aria-hidden="true" />
-                            载入 3D 实验室运行
+                            载入代码台运行
                           </button>
                         </div>
                         <pre>
@@ -843,8 +1042,7 @@ print("剩余货值:", price * stock)`);
                               type="button"
                               className="btn-primary btn-sm"
                               onClick={() => {
-                                setSandboxCode(ex.starterCode);
-                                setShowRightHud(true);
+                                handleLoadCodeOnly(ex.starterCode, true);
                                 setFullSheetOpen(false);
                               }}
                             >
@@ -855,8 +1053,7 @@ print("剩余货值:", price * stock)`);
                               type="button"
                               className="btn-secondary btn-sm"
                               onClick={() => {
-                                setSandboxCode(ex.solutionCode);
-                                setShowRightHud(true);
+                                handleLoadCodeOnly(ex.solutionCode, true);
                                 setFullSheetOpen(false);
                               }}
                             >

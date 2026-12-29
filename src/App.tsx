@@ -168,6 +168,7 @@ export const App: React.FC = () => {
             chapter={activeChapter}
             chapterEpisodes={activeChapterEpisodes}
             episode={activeEpisode}
+            completedEpisodes={progress.completedEpisodes}
             isCompleted={progress.completedEpisodes.includes(activeEpisode.id)}
             isQuizSolved={progress.solvedQuizzes.includes(activeEpisode.id)}
             totalEpisodes={curriculum.totalEpisodes}

@@ -1,5 +1,13 @@
 import React, { useMemo, useState } from 'react';
-import { ArrowRight, CheckCircle2, Compass, Play, RotateCcw } from 'lucide-react';
+import {
+  ArrowRight,
+  BookOpen,
+  CheckCircle2,
+  Compass,
+  ListTree,
+  Play,
+  RotateCcw,
+} from 'lucide-react';
 import type { Chapter, CurriculumData, Episode, UserProgress } from '../types';
 import type { WorldThemeMode } from '../lib/threeHelpers';
 import { CHAPTER_GUIDES } from '../data/textbook';
@@ -12,12 +20,15 @@ interface CityMapHomeProps {
   onSelectEpisode: (episodeId: number) => void;
 }
 
+type HomeViewMode = 'map' | 'syllabus';
+
 export const CityMapHome: React.FC<CityMapHomeProps> = ({
   data,
   progress,
   themeMode,
   onSelectEpisode,
 }) => {
+  const [viewMode, setViewMode] = useState<HomeViewMode>('map');
   const [selectedChapterId, setSelectedChapterId] = useState<number>(() => {
     if (progress.lastEpisodeId) {
       const ep = data.episodes.find((e) => e.id === progress.lastEpisodeId);
@@ -43,6 +54,25 @@ export const CityMapHome: React.FC<CityMapHomeProps> = ({
     return map;
   }, [data.episodes]);
 
+  // Compute recommended next episode for beginner quick-start CTA
+  const recommendedEpisode: Episode = useMemo(() => {
+    if (progress.lastEpisodeId) {
+      const last = data.episodes.find((e) => e.id === progress.lastEpisodeId);
+      if (last) {
+        if (!completedSet.has(last.id)) return last;
+        const nextAfterLast = data.episodes.find((e) => e.id === last.id + 1);
+        if (nextAfterLast && !completedSet.has(nextAfterLast.id)) return nextAfterLast;
+      }
+    }
+    const firstIncomplete = data.episodes.find((e) => !completedSet.has(e.id));
+    return firstIncomplete ?? data.episodes[0];
+  }, [data.episodes, progress.lastEpisodeId, completedSet]);
+
+  const isBrandNew = progress.completedEpisodes.length === 0 && !progress.lastEpisodeId;
+  const pctDone = Math.round(
+    (progress.completedEpisodes.length / data.totalEpisodes) * 100
+  );
+
   const selectedChapter: Chapter =
     data.chapters.find((c) => c.id === selectedChapterId) ?? data.chapters[0];
   const selectedGuide = CHAPTER_GUIDES[selectedChapter.id];
@@ -58,6 +88,165 @@ export const CityMapHome: React.FC<CityMapHomeProps> = ({
       if (firstInStage) setSelectedChapterId(firstInStage.id);
     }
   };
+
+  if (viewMode === 'syllabus') {
+    const visibleStages = stageFilter
+      ? data.stages.filter((s) => s.id === stageFilter)
+      : data.stages;
+
+    return (
+      <div className="syllabus-shell">
+        <div className="syllabus-inner">
+          {/* Beginner Quick-Start Hero Banner */}
+          <section className="syllabus-hero">
+            <div className="syllabus-hero__text">
+              <div className="syllabus-hero__kicker">
+                零基础系统学 Python 3 · 共 4 阶段 / 19 章 / 95 节
+              </div>
+              <h1>循序渐进课程大纲</h1>
+              <p>
+                每节课均提供「导师分步精讲 + 实时可运行 Python 3 代码台 + 中文报错诊断 + 随堂测验」。按顺序从 001 学起，零安装即可上手。
+              </p>
+              <div className="syllabus-hero__actions">
+                <button
+                  type="button"
+                  className="btn-primary"
+                  onClick={() => onSelectEpisode(recommendedEpisode.id)}
+                >
+                  <Play size={15} aria-hidden="true" />
+                  {isBrandNew
+                    ? '从第 001 课开始零基础学习'
+                    : `继续学习：${recommendedEpisode.code} ${recommendedEpisode.title}`}
+                </button>
+                <button
+                  type="button"
+                  className="btn-secondary"
+                  onClick={() => setViewMode('map')}
+                >
+                  <Compass size={15} aria-hidden="true" />
+                  切换回 3D 城市地图
+                </button>
+              </div>
+            </div>
+
+            <div className="syllabus-progress-card">
+              <div className="syllabus-progress-card__num">
+                <strong>{progress.completedEpisodes.length}</strong>
+                <span>/ {data.totalEpisodes} 节已掌握（{pctDone}%）</span>
+              </div>
+              <div className="syllabus-progress-bar" aria-hidden="true">
+                <div style={{ width: `${pctDone}%` }} />
+              </div>
+              <div className="syllabus-stage-filter" role="tablist" aria-label="按学习阶段筛选">
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={stageFilter === null}
+                  className={stageFilter === null ? 'is-active' : ''}
+                  onClick={() => setStageFilter(null)}
+                >
+                  全部 4 阶段
+                </button>
+                {data.stages.map((st) => (
+                  <button
+                    key={st.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={stageFilter === st.id}
+                    className={stageFilter === st.id ? 'is-active' : ''}
+                    onClick={() => setStageFilter(st.id)}
+                  >
+                    0{st.id} {st.badge}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </section>
+
+          {/* Stages & Chapters Grid */}
+          {visibleStages.map((stage) => {
+            const stageChapters = data.chapters.filter((c) => c.stageId === stage.id);
+            return (
+              <section key={stage.id} className="syllabus-stage-block">
+                <div className="syllabus-stage-head">
+                  <div>
+                    <h2>{stage.name}</h2>
+                    <p>{stage.goal}</p>
+                  </div>
+                  <span className="syllabus-stage-range">第 {stage.range} 课</span>
+                </div>
+
+                <div className="syllabus-chapter-grid">
+                  {stageChapters.map((ch) => {
+                    const guide = CHAPTER_GUIDES[ch.id];
+                    const eps = episodesByChapter.get(ch.id) ?? [];
+                    const doneCount = eps.filter((e) => completedSet.has(e.id)).length;
+                    return (
+                      <article key={ch.id} className="syllabus-ch-card">
+                        <div className="syllabus-ch-card__head">
+                          <span className="syllabus-ch-num">
+                            第 {String(ch.id).padStart(2, '0')} 章 · {ch.zone}
+                          </span>
+                          <span className="syllabus-ch-prog">
+                            {doneCount}/5 已掌握
+                          </span>
+                        </div>
+                        <h3>{ch.name}</h3>
+                        {guide && (
+                          <>
+                            <p className="syllabus-ch-intro">{guide.mentorIntro}</p>
+                            <div className="syllabus-ch-model">
+                              <strong>心智模型：</strong>
+                              {guide.keyMentalModel}
+                            </div>
+                          </>
+                        )}
+
+                        <ol className="syllabus-ep-list">
+                          {eps.map((ep) => {
+                            const done = completedSet.has(ep.id);
+                            const role = guide?.learningPath.find(
+                              (r) => r.episodeId === ep.id
+                            );
+                            return (
+                              <li key={ep.id}>
+                                <button
+                                  type="button"
+                                  className={`syllabus-ep-row ${done ? 'is-done' : ''}`}
+                                  onClick={() => onSelectEpisode(ep.id)}
+                                >
+                                  <span className="syllabus-ep-row__code">{ep.code}</span>
+                                  {role && (
+                                    <span className="syllabus-ep-row__tag">
+                                      {role.stageTag}
+                                    </span>
+                                  )}
+                                  <span className="syllabus-ep-row__title">{ep.title}</span>
+                                  {done ? (
+                                    <CheckCircle2
+                                      size={14}
+                                      className="icon-done"
+                                      aria-label="已掌握"
+                                    />
+                                  ) : (
+                                    <ArrowRight size={13} aria-hidden="true" />
+                                  )}
+                                </button>
+                              </li>
+                            );
+                          })}
+                        </ol>
+                      </article>
+                    );
+                  })}
+                </div>
+              </section>
+            );
+          })}
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="overworld-shell">
@@ -76,12 +265,40 @@ export const CityMapHome: React.FC<CityMapHomeProps> = ({
         }}
       />
 
-      {/* Top-Left Minimal Floating Title Card (never blocks the 3D center) */}
-      <section className="hud-corner-intro" aria-label="城市漫游导览">
+      {/* Top-Left Beginner Quick-Start Card (Unmistakable Primary Entry!) */}
+      <section className="hud-corner-intro hud-quickstart" aria-label="快速开始学习">
         <h1>和机器人漫游一座城</h1>
         <p>
-          游览 19 处城市地标，用真实 Python 3 代码揭开每一处运转的底层原理。
+          19 处城市地标 · 95 节边学边敲的 Python 3 互动课，浏览器直接写代码运行。
         </p>
+        <div className="hud-quickstart__actions">
+          <button
+            type="button"
+            className="btn-primary btn-sm hud-quickstart__cta"
+            onClick={() => onSelectEpisode(recommendedEpisode.id)}
+          >
+            <Play size={14} aria-hidden="true" />
+            {isBrandNew
+              ? '从第 001 课开始学习'
+              : `继续第 ${recommendedEpisode.code} 课`}
+          </button>
+          <button
+            type="button"
+            className="btn-secondary btn-sm"
+            onClick={() => setViewMode('syllabus')}
+          >
+            <ListTree size={14} aria-hidden="true" />
+            课程大纲
+          </button>
+        </div>
+        {!isBrandNew && (
+          <div className="hud-quickstart__next">
+            <BookOpen size={12} aria-hidden="true" />
+            <span>
+              下一节：{recommendedEpisode.code} {recommendedEpisode.title}
+            </span>
+          </div>
+        )}
       </section>
 
       {/* Right Floating Translucent Glass Landmark Inspector Card */}
@@ -144,12 +361,12 @@ export const CityMapHome: React.FC<CityMapHomeProps> = ({
             onClick={() => onSelectEpisode(selectedChapter.startEp)}
           >
             <Play size={14} aria-hidden="true" />
-            进入探索（按 E）
+            进入第 {String(selectedChapter.startEp).padStart(3, '0')} 课
           </button>
         </div>
       </aside>
 
-      {/* Bottom-Center Floating Game Dock: District Camera Jumps + WASD Controls Hint */}
+      {/* Bottom-Center Floating Game Dock: District Camera Jumps + View Mode */}
       <div className="hud-bottom-dock">
         <div
           className="segmented-control hud-glass-dock"
@@ -210,12 +427,12 @@ export const CityMapHome: React.FC<CityMapHomeProps> = ({
             }}
             title="居中俯瞰整个城市"
           >
-            <RotateCcw size={14} aria-hidden="true" /> 居中俯瞰
+            <RotateCcw size={14} aria-hidden="true" /> 居中
           </button>
         </div>
 
         <div className="hud-controls-tip">
-          左键拖拽旋转 · 右键 / 按住<kbd>空格</kbd>拖拽左右平移 · <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 悬浮漫游 · 点击建筑选中
+          点击 3D 建筑选章节，或点左上角「从第 001 课开始 / 课程大纲」直接进入系统学习
         </div>
       </div>
     </div>
