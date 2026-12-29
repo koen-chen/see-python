@@ -1,0 +1,122 @@
+# See Python 3D City — Development & Reuse Guide
+
+本指南用于帮助新会话或开发者快速复用、改造和部署 `see-python` 的 3D 城市沙盘工程（`https://koen-chen.github.io/see-python/`）。
+
+---
+
+## 1. 目录结构速览
+
+| 路径 | 职责 |
+|---|---|
+| `scripts/blender/build_city_v11_preview.py` | **3D 城市总装与生产导出入口**：岛屿、S 形河道、长跨拱桥、路网、18 盏路灯、绿化、零碰撞审计 `audit()` 与 `export_v11_production()` |
+| `scripts/blender/build_city_diorama.py` | 基础几何原语库（`box`/`cyl`/`rod`/`hoop`/`loft`/`strip`/`tree`/`bench`/`lamp`/`cafe_set`）与碰撞 JSON 导出工具 |
+| `scripts/blender/buildings/b01_bakery.py` ~ `b19_city_hq.py` | **19 栋独立建筑模块**（可单独运行 `showcase()` 渲染特写，也可被总装脚本按 1:1 真实米制装配） |
+| `scripts/blender/buildings/river_lamp.py` | 沿河 10 盏直杆顶装复古铁艺灯独立模块（`BULB_X = 0.0`, `BULB_Z = 1.06`） |
+| `scripts/blender/buildings/signage.py` | 中文 3D 招牌文字生成工具（使用系统字体 `/System/Library/Fonts/STHeiti Medium.ttc`） |
+| `public/models/city_diorama.glb` | 导出的 Draco 压缩生产级 3D 城市模型 |
+| `src/data/cityBuildings.json` | 自动导出的 19 栋建筑 Three.js Y-up 包围盒与坐标 |
+| `src/data/cityColliders.json` | 自动导出的建筑/树木/座椅/路灯精确多边形与圆杆碰撞体 |
+| `src/data/cityTrafficPaths.json` | 自动导出的无人穿梭车闭合巡航路线 |
+| `src/components/CityWorld3D.tsx` | Three.js 场景渲染、昼夜光照切换、招牌自发光控制、拱桥高程同步、机器人 A* 寻路、游船/无人车/无人机动画 |
+| `src/lib/cityCollision.ts` | 机器人碰撞解析与 A* 寻路引擎（岛屿边界 `±15.8 × ±10.2`） |
+| `src/styles/main.css` | 全局与昼夜模式（`.game-viewport--night`）UI 样式与文字配色 |
+
+---
+
+## 2. 坐标系与尺寸约定（核心防坑）
+
+- **岛屿尺寸**：`33.0 m × 21.6 m`（Blender 中 `X ∈ [-16.5, +16.5]`, `Y ∈ [-10.8, +10.8]`，Z 向上）。
+- **Blender → Three.js 坐标转换**（导出启用 `export_yup=True`）：
+  - `three.x = blender.x`
+  - `three.y = blender.z`（高度）
+  - `three.z = -blender.y`
+- **建筑朝向（`SITES` 中 `yaw` 角度）**：
+  - `0°`：朝南（Blender `-Y`，Three.js `+Z`）
+  - `90°`：朝东（`+X`）
+  - `-90°`：朝西（`-X`）
+  - `180°`：朝北（Blender `+Y`，Three.js `-Z`）
+  - 修改任意建筑朝向时，需同步更新 `CityWorld3D.tsx` 中的 `EAST_FACING` / `WEST_FACING` / `NORTH_FACING` 集合，确保机器人停靠在正门前。
+- **跨河拱桥与路口高程**：
+  - 南侧跨河桥（Blender `y = -9.0` / Three.js `z = +9.0`）采用水平平接 T 字路口（标高 `+0.16 m`）+ 四向纯一维缓坡 + 中部 `4.24 m` 净宽大跨拱券（桥冠 `+0.54 m`），东西两岸木栈道从桥下全线穿行。
+  - 若修改 `build_city_v11_preview.py` 中的 `bridge_rise(x, y)` 参数，**必须同步修改** `CityWorld3D.tsx` 中的 `getBridgeRise(x, z)`，以保持无人车与机器人贴坡高度一致。
+
+---
+
+## 3. 19 栋建筑与路灯清单
+
+| 编号 | 建筑名称 | 模块文件 | 朝向 |
+|---|---|---|---|
+| 01 | 面包店 | `b01_bakery.py` | 南 (`0°`) |
+| 02 | 智能便利店（24h 发光招牌） | `b02_convenience.py` | 南 (`0°`) |
+| 03 | 街角咖啡亭 | `b03_kiosk.py` | 东 (`90°`) |
+| 04 | 配送服务站 | `b04_delivery.py` | 南 (`0°`) |
+| 05 | 路灯控制塔 | `b05_lamp_tower.py` | 南 (`0°`) |
+| 06 | 公交总站 | `b06_bus_terminal.py` | 南 (`0°`) |
+| 07 | 公交站台（贴南侧路边） | `b07_bus_stop.py` | 南 (`0°`) |
+| 08 | 市民中心 | `b08_civic_center.py` | 东 (`90°`) |
+| 09 | 城市规划馆 | `b09_map_room.py` | 南 (`0°`) |
+| 10 | 城轨站 | `b10_metro_station.py` | 南 (`0°`) |
+| 11 | 创客工坊 | `b11_maker_lab.py` | 西 (`-90°`) |
+| 12 | 应急检修站 | `b12_emergency_station.py` | 西 (`-90°`) |
+| 13 | 图书馆 | `b13_library.py` | 西 (`-90°`) |
+| 14 | 共享单车站 | `b14_bike_station.py` | 东 (`90°`) |
+| 15 | 数据中心 | `b15_data_center.py` | 南 (`0°`) |
+| 16 | 通信塔 | `b16_comm_tower.py` | 西 (`-90°`) |
+| 17 | 气象站 | `b17_weather_station.py` | 南 (`0°`) |
+| 18 | AI 体验馆 | `b18_ai_pavilion.py` | 南 (`0°`) |
+| 19 | 科技大厦 | `b19_city_hq.py` | 南 (`0°`) |
+
+- **18 盏路灯**：
+  - 沿河 10 盏复古铁艺灯：`RiverLamp_01`–`RiverLamp_10`（等距 `Y = -6.6, -2.7, 1.2, 5.1, 9.0`，用于第 05 章循环点亮演示；**切勿更改命名**）。
+  - 东西外环道 8 盏现代路灯：`RoadLamp_W01`–`W04`（`x = -15.84`）、`RoadLamp_E01`–`E04`（`x = +15.84`）。
+
+---
+
+## 4. 昼夜灯光与发光材质规范
+
+- **路灯灯泡材质**：沿河与道路路灯灯泡统一使用 `c.HONEY`（导出材质名 `City.ffe2a2*`），`CityWorld3D.tsx` 会在白天自动熄灭（`0.06`）、夜晚高亮（`4.8`）并叠加金色光晕与地面光池。
+- **02 智能便利店招牌**：使用独立发光材质 `City.fffff6`（白底灯箱，夜景 `1.05`）与 `City.008f4c` / `City.f2540c`（高饱和绿字 `24` 与橙袋，夜景 `0.55`），避免 ACES 色调映射泛白；不要在招牌正面叠放白色 Sprite 光晕。
+- **建筑玻璃内透**：`CityWorld3D.tsx` 会自动检测建筑内 `transparent && opacity < 0.72` 的玻璃材质，在夜景下按区域赋予暖黄或冷青室内灯光。
+
+---
+
+## 5. 标准修改、导出与部署工作流
+
+### ① 用 Blender 重新导出 GLB 与全部 JSON
+> 注意：macOS 下 Blender 需在沙箱外运行。
+
+```bash
+cd scripts/blender && /Applications/Blender.app/Contents/MacOS/Blender --background --python-expr \
+  "import sys; sys.path.insert(0, '.'); import build_city_v11_preview as v; \
+   v.export_v11_production('../../public/models/city_diorama.glb', \
+   '../../src/data/cityColliders.json', \
+   '../../src/data/cityTrafficPaths.json', \
+   '../../src/data/cityBuildings.json')"
+```
+
+导出过程中会自动执行 `audit()`，确认输出包含：
+- `PASS: 18 lamps (10 river, 8 road)`
+- `PASS: 19 aligned entrances, 27 pedestrian paths`
+- `PASS: ... footprints, zero collisions`
+
+### ② 清理缓存并构建前端
+```bash
+rm -rf scripts/blender/__pycache__ scripts/blender/buildings/__pycache__
+npm run build
+```
+
+### ③ 离线验证 19 栋建筑寻路全可达（可选，耗时 <1s）
+```bash
+./node_modules/.bin/esbuild src/lib/cityCollision.ts --bundle --platform=node --format=cjs --outfile=/tmp/test_col.cjs && \
+node -e "const col=require('/tmp/test_col.cjs'); const blds=require('./src/data/cityBuildings.json'); const E=new Set([3,8,14]),W=new Set([11,12,13,16]),N=new Set(); const stand=(b)=>{let x=b.x,z=b.z; if(E.has(b.chapterId))x+=b.w/2+0.85; else if(W.has(b.chapterId))x-=b.w/2+0.85; else if(N.has(b.chapterId))z-=b.d/2+0.85; else z=Math.min(9.6,z+b.d/2+0.85); return col.resolveRobotCollision(x,z,0.34);}; const s0=stand(blds[0]); let ok=0; for(const b of blds){const s=stand(b); if(col.findCityPath(s0.x,s0.z,s.x,s.z).length>0) ok++; else console.error('FAIL',b.chapterId);} console.log('Reachability:', ok+'/'+blds.length);" && \
+rm -f /tmp/test_col.cjs
+```
+
+### ④ 提交并自动部署到 GitHub Pages
+推送至 `main` 分支后，GitHub Actions（`Deploy See Python to GitHub Pages`）会自动构建并发布到 `https://koen-chen.github.io/see-python/`。
+
+---
+
+## 6. 复用为新项目的快速切入点
+- **换学科/换主题**：替换 `src/data/curriculum.json`（或课程同步脚本 `scripts/sync-lessons.mjs`），并在 `scripts/blender/buildings/bXX_*.py` 中更新对应建筑外观与中文招牌。
+- **单栋建筑快速预览**：每栋 `b01`–`b19` 及 `river_lamp.py` 均支持单独运行 `Blender --background --python scripts/blender/buildings/bXX_*.py` 渲染高清特写图。
