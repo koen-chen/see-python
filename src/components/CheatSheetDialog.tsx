@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Check,
+  Code2,
   Copy,
   ExternalLink,
   Search,
@@ -11,6 +12,7 @@ import {
   PYTHON_CHEATSHEET_CATEGORIES,
   type CheatsheetSection,
 } from '../data/pythonCheatsheet';
+import { highlightPythonLine } from '../lib/pythonHighlight';
 
 interface CheatSheetDialogProps {
   open: boolean;
@@ -282,13 +284,20 @@ export const CheatSheetDialog: React.FC<CheatSheetDialogProps> = ({
                     );
                   }
                   const isCopied = copiedKey === key;
+                  const codeLines = blk.code.split('\n');
                   return (
                     <div key={key} className="cs-code-wrap">
                       <div className="cs-code-head">
-                        <span>{blk.caption || '代码示例'}</span>
+                        <div className="cs-code-title">
+                          <span className="cs-code-lang" aria-hidden="true">
+                            <Code2 size={12} />
+                            Python
+                          </span>
+                          <span>{blk.caption || '代码示例'}</span>
+                        </div>
                         <button
                           type="button"
-                          className="cs-copy-btn cs-copy-btn--inline"
+                          className={`cs-copy-btn cs-copy-btn--inline ${isCopied ? 'is-copied' : ''}`}
                           onClick={() => handleCopy(key, blk.code)}
                           aria-label="复制代码"
                         >
@@ -306,7 +315,18 @@ export const CheatSheetDialog: React.FC<CheatSheetDialogProps> = ({
                         </button>
                       </div>
                       <pre className="cs-code-pre">
-                        <code>{blk.code}</code>
+                        <code className="cs-code-lines">
+                          {codeLines.map((line, li) => (
+                            <span key={li} className="cs-code-line">
+                              <span className="cs-code-ln" aria-hidden="true">
+                                {li + 1}
+                              </span>
+                              <span className="cs-code-text">
+                                {highlightPythonLine(line)}
+                              </span>
+                            </span>
+                          ))}
+                        </code>
                       </pre>
                     </div>
                   );
