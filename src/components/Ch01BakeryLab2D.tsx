@@ -1,21 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import {
-  AlertTriangle,
-  ArrowRight,
-  CheckCircle2,
-  ChevronLeft,
-  ChevronRight,
-  Play,
-  RotateCcw,
-  ScanLine,
-  Sparkles,
-  StickyNote,
-  Tag,
-  XCircle,
-} from 'lucide-react';
-import type { PyRunResult, PyVarSnapshot } from '../lib/pyodideRunner';
+import { RotateCcw } from 'lucide-react';
+import type { PyRunResult } from '../lib/pyodideRunner';
 import type { WorldThemeMode } from '../lib/threeHelpers';
-import { highlightPythonLine } from '../lib/pythonHighlight';
 
 export interface Ch01BakeryLab2DProps {
   episodeId: number; // 1..5
@@ -26,1434 +12,787 @@ export interface Ch01BakeryLab2DProps {
   onClearLiveRun: () => void;
 }
 
+type PastryKind = 'pineapple' | 'croissant' | 'tart' | 'toast';
+
+function detectPastryKind(text: string): PastryKind {
+  if (/可颂|牛角/.test(text)) return 'croissant';
+  if (/蛋挞/.test(text)) return 'tart';
+  if (/吐司|切片/.test(text)) return 'toast';
+  return 'pineapple';
+}
+
 /* =========================================================
-   Tactile Illustrated Bakery SVG Sprites
+   Hand-Crafted SVG Pastries, Robot Baker & Bakery Props
    ========================================================= */
-const PineappleBunSvg: React.FC<{ faded?: boolean; isNew?: boolean }> = ({
-  faded,
-  isNew,
-}) => (
-  <svg
-    viewBox="0 0 64 52"
-    className={`b2d-bun-svg ${faded ? 'is-faded' : ''} ${isNew ? 'is-new' : ''}`}
-    aria-hidden="true"
-  >
-    <ellipse cx="32" cy="45" rx="24" ry="5" fill="rgb(112 66 20 / 0.18)" />
-    <path
-      d="M8 34 C8 14, 18 7, 32 7 C46 7, 56 14, 56 34 C56 41, 48 44, 32 44 C16 44, 8 41, 8 34 Z"
-      fill="#F4B254"
-      stroke="#B46218"
-      strokeWidth="2"
-    />
-    <path
-      d="M12 27 C13 13, 21 8, 32 8 C43 8, 51 13, 52 27 C46 31, 18 31, 12 27 Z"
-      fill="#FDE09E"
-      stroke="#C97724"
-      strokeWidth="1.5"
-    />
-    {/* Iconic golden pineapple-bun diamond crust */}
-    <path
-      d="M21 12 L34 28 M31 10 L44 26 M42 12 L27 28 M32 10 L18 26"
-      stroke="#C97724"
-      strokeWidth="1.5"
-      strokeLinecap="round"
-      opacity="0.7"
-    />
-    <ellipse cx="25" cy="15" rx="4" ry="2" fill="#FFF7DF" opacity="0.75" />
-  </svg>
-);
-
-const CroissantSvg: React.FC<{ faded?: boolean; isNew?: boolean }> = ({
-  faded,
-  isNew,
-}) => (
-  <svg
-    viewBox="0 0 64 52"
-    className={`b2d-bun-svg ${faded ? 'is-faded' : ''} ${isNew ? 'is-new' : ''}`}
-    aria-hidden="true"
-  >
-    <ellipse cx="32" cy="44" rx="23" ry="5" fill="rgb(112 66 20 / 0.18)" />
-    <path
-      d="M9 36 C10 22, 18 11, 32 11 C46 11, 54 22, 55 36 C50 40, 44 37, 41 33 C37 36, 27 36, 23 33 C20 37, 14 40, 9 36 Z"
-      fill="#E99A3B"
-      stroke="#9F5312"
-      strokeWidth="2"
-      strokeLinejoin="round"
-    />
-    <path
-      d="M22 14 C25 22, 25 28, 23 33 M42 14 C39 22, 39 28, 41 33 M32 11 C31 20, 31 28, 32 34"
-      stroke="#A85B16"
-      strokeWidth="1.8"
-      strokeLinecap="round"
-      fill="none"
-    />
-    <ellipse cx="32" cy="17" rx="6" ry="2.2" fill="#FFE6B0" opacity="0.7" />
-  </svg>
-);
-
-const BakeryTray2D: React.FC<{
-  count: number;
-  soldGhost?: number;
-  addedHighlight?: number;
-  itemName?: string;
-  caption?: string;
-}> = ({ count, soldGhost = 0, addedHighlight = 0, itemName = '菠萝包', caption }) => {
-  const safeCount = Math.max(0, Math.min(10, Math.round(count)));
-  const isCroissant = itemName.includes('可颂') || itemName.includes('牛角');
-  const BunIcon = isCroissant ? CroissantSvg : PineappleBunSvg;
-  const slots = Math.max(safeCount + soldGhost, 6);
-  const displaySlots = Math.min(slots, 10);
-
+const PastrySvg: React.FC<{
+  kind: PastryKind;
+  state?: 'normal' | 'sold' | 'added';
+  delayMs?: number;
+}> = ({ kind, state = 'normal', delayMs = 0 }) => {
+  const style = { animationDelay: `${delayMs}ms` } as React.CSSProperties;
   return (
-    <div className="b2d-tray-card">
-      <div className="b2d-tray-head">
-        <span className="b2d-tray-title">柜台实木托盘 · {itemName}</span>
-        <span className={`b2d-tray-count ${safeCount === 0 ? 'is-empty' : ''}`}>
-          {safeCount === 0 ? '已售罄（0 个）' : `当前 ${safeCount} 个`}
-        </span>
-      </div>
-      <div className="b2d-tray-wood">
-        {safeCount === 0 && soldGhost === 0 ? (
-          <div className="b2d-tray-empty-note">托盘空空如也 · 剩 0 个</div>
-        ) : (
-          <div className="b2d-tray-grid">
-            {Array.from({ length: displaySlots }).map((_, i) => {
-              if (i < safeCount) {
-                const isAdded = addedHighlight > 0 && i >= safeCount - addedHighlight;
-                return (
-                  <div key={i} className="b2d-tray-slot">
-                    <BunIcon isNew={isAdded} />
-                    {isAdded && <span className="b2d-slot-badge is-add">+补</span>}
-                  </div>
-                );
-              }
-              if (i < safeCount + soldGhost) {
-                return (
-                  <div key={i} className="b2d-tray-slot">
-                    <BunIcon faded />
-                    <span className="b2d-slot-badge is-sold">已售</span>
-                  </div>
-                );
-              }
-              return <div key={i} className="b2d-tray-slot is-blank" />;
-            })}
-          </div>
-        )}
-      </div>
-      {caption && <div className="b2d-tray-caption">{caption}</div>}
+    <div className={`bk-pastry bk-pastry--${state}`} style={style}>
+      {state !== 'sold' && (
+        <svg className="bk-steam" viewBox="0 0 28 18" aria-hidden="true">
+          <path d="M8 16 Q6 10 9 4" />
+          <path d="M18 16 Q21 10 17 3" />
+        </svg>
+      )}
+      {kind === 'pineapple' && (
+        <svg viewBox="0 0 64 52" className="bk-pastry-svg" aria-hidden="true">
+          <ellipse cx="32" cy="45" rx="23" ry="5" fill="rgb(102 54 14 / 0.22)" />
+          <path
+            d="M8 34 C8 14, 18 7, 32 7 C46 7, 56 14, 56 34 C56 41, 48 44, 32 44 C16 44, 8 41, 8 34 Z"
+            fill="#F4B254"
+            stroke="#A85712"
+            strokeWidth="2"
+          />
+          <path
+            d="M12 27 C13 13, 21 8, 32 8 C43 8, 51 13, 52 27 C46 31, 18 31, 12 27 Z"
+            fill="#FDE2A2"
+            stroke="#C5721E"
+            strokeWidth="1.5"
+          />
+          <path
+            d="M21 12 L34 28 M31 10 L44 26 M42 12 L27 28 M32 10 L18 26"
+            stroke="#C5721E"
+            strokeWidth="1.5"
+            strokeLinecap="round"
+            opacity="0.72"
+          />
+          <ellipse cx="25" cy="15" rx="4.5" ry="2" fill="#FFF9E6" opacity="0.8" />
+        </svg>
+      )}
+      {kind === 'croissant' && (
+        <svg viewBox="0 0 64 52" className="bk-pastry-svg" aria-hidden="true">
+          <ellipse cx="32" cy="45" rx="23" ry="5" fill="rgb(102 54 14 / 0.22)" />
+          <path
+            d="M9 36 C10 21, 18 11, 32 11 C46 11, 54 21, 55 36 C50 40, 44 37, 41 33 C37 36, 27 36, 23 33 C20 37, 14 40, 9 36 Z"
+            fill="#EA9A3A"
+            stroke="#9B4E10"
+            strokeWidth="2"
+            strokeLinejoin="round"
+          />
+          <path
+            d="M22 14 C25 22, 25 28, 23 33 M42 14 C39 22, 39 28, 41 33 M32 11 C31 20, 31 28, 32 34"
+            stroke="#9B4E10"
+            strokeWidth="1.7"
+            strokeLinecap="round"
+            fill="none"
+          />
+          <ellipse cx="32" cy="17" rx="6" ry="2.2" fill="#FFE8B5" opacity="0.75" />
+        </svg>
+      )}
+      {kind === 'tart' && (
+        <svg viewBox="0 0 64 52" className="bk-pastry-svg" aria-hidden="true">
+          <ellipse cx="32" cy="45" rx="21" ry="5" fill="rgb(102 54 14 / 0.22)" />
+          <path
+            d="M11 24 L17 42 C22 45, 42 45, 47 42 L53 24 Z"
+            fill="#E3A157"
+            stroke="#9C591A"
+            strokeWidth="2"
+            strokeLinejoin="round"
+          />
+          <ellipse cx="32" cy="24" rx="21" ry="9" fill="#F2BE6F" stroke="#9C591A" strokeWidth="2" />
+          <ellipse cx="32" cy="24" rx="15" ry="6.2" fill="#FFD966" />
+          <ellipse cx="35" cy="23" rx="4.5" ry="2" fill="#B85C14" opacity="0.55" />
+          <ellipse cx="26" cy="22" rx="3" ry="1.3" fill="#FFF7D6" opacity="0.85" />
+        </svg>
+      )}
+      {kind === 'toast' && (
+        <svg viewBox="0 0 64 52" className="bk-pastry-svg" aria-hidden="true">
+          <ellipse cx="32" cy="46" rx="21" ry="4.5" fill="rgb(102 54 14 / 0.22)" />
+          <path
+            d="M14 21 C11 11, 21 7, 32 7 C43 7, 53 11, 50 21 L49 41 C49 43, 47 44, 45 44 L19 44 C17 44, 15 43, 15 41 Z"
+            fill="#D4863B"
+            stroke="#8F4C14"
+            strokeWidth="2"
+          />
+          <path
+            d="M18 22 C16 14, 23 11, 32 11 C41 11, 48 14, 46 22 L45 40 L19 40 Z"
+            fill="#FFF0CE"
+          />
+          <circle cx="27" cy="25" r="1.4" fill="#D9A86C" opacity="0.6" />
+          <circle cx="37" cy="31" r="1.2" fill="#D9A86C" opacity="0.6" />
+          <circle cx="33" cy="21" r="1.1" fill="#D9A86C" opacity="0.6" />
+        </svg>
+      )}
     </div>
   );
 };
 
-/* Type-shaped visual badge so str / int / float / bool look unmistakably different! */
-const DataValueCard: React.FC<{
+const RobotBakerSvg: React.FC<{ mood: 'idle' | 'happy' | 'oops' }> = ({ mood }) => (
+  <svg
+    viewBox="0 0 88 104"
+    className={`bk-robot bk-robot--${mood}`}
+    aria-hidden="true"
+  >
+    {/* Soft hovering shadow glow */}
+    <ellipse cx="44" cy="96" rx="20" ry="5" fill="#2be8d8" opacity="0.32" />
+    {/* Cute Chef Hat */}
+    <path
+      d="M27 25 C21 20, 23 10, 32 12 C35 5, 53 5, 56 12 C65 10, 67 20, 61 25 Z"
+      fill="#FFFFFF"
+      stroke="#CBD5E1"
+      strokeWidth="2"
+    />
+    <rect x="29" y="23" width="30" height="6" rx="3" fill="#FFF7ED" stroke="#E2E8F0" strokeWidth="1.5" />
+    {/* Capsule Body */}
+    <rect x="24" y="55" width="40" height="32" rx="16" fill="#F8FAFC" stroke="#CBD5E1" strokeWidth="2" />
+    {/* Little Baker Apron */}
+    <path d="M32 62 L56 62 L54 84 C49 87, 39 87, 34 84 Z" fill="#E85D2A" opacity="0.9" />
+    <rect x="39" y="68" width="10" height="6" rx="2" fill="#FFF4E6" opacity="0.85" />
+    {/* Ceramic Head */}
+    <rect x="20" y="27" width="48" height="32" rx="15" fill="#FFFFFF" stroke="#CBD5E1" strokeWidth="2" />
+    {/* Dark Visor */}
+    <rect x="26" y="34" width="36" height="18" rx="9" fill="#0F172A" />
+    {/* Expressive Eyes */}
+    {mood === 'happy' ? (
+      <>
+        <path d="M33 44 Q37 38 41 44" stroke="#34D399" strokeWidth="2.8" strokeLinecap="round" fill="none" />
+        <path d="M47 44 Q51 38 55 44" stroke="#34D399" strokeWidth="2.8" strokeLinecap="round" fill="none" />
+      </>
+    ) : mood === 'oops' ? (
+      <>
+        <path d="M34 39 L40 45 M40 39 L34 45" stroke="#FB7185" strokeWidth="2.5" strokeLinecap="round" />
+        <path d="M48 39 L54 45 M54 39 L48 45" stroke="#FB7185" strokeWidth="2.5" strokeLinecap="round" />
+      </>
+    ) : (
+      <>
+        <circle cx="37" cy="43" r="3.2" fill="#38BDF8" className="bk-eye" />
+        <circle cx="51" cy="43" r="3.2" fill="#38BDF8" className="bk-eye" />
+      </>
+    )}
+    {/* Arms */}
+    <ellipse
+      cx="17"
+      cy={mood === 'happy' ? '56' : '69'}
+      rx="5.5"
+      ry="9"
+      transform={mood === 'happy' ? 'rotate(-36 17 56)' : 'rotate(12 17 69)'}
+      fill="#F1F5F9"
+      stroke="#CBD5E1"
+      strokeWidth="1.8"
+    />
+    <ellipse
+      cx="71"
+      cy={mood === 'happy' ? '56' : '69'}
+      rx="5.5"
+      ry="9"
+      transform={mood === 'happy' ? 'rotate(36 71 56)' : 'rotate(-12 71 69)'}
+      fill="#F1F5F9"
+      stroke="#CBD5E1"
+      strokeWidth="1.8"
+    />
+  </svg>
+);
+
+/* =========================================================
+   Derived Visual State From Live Run OR Episode Defaults
+   ========================================================= */
+interface TypeScanItem {
+  expr: string;
+  pyType: 'str' | 'int' | 'float' | 'bool';
+}
+
+interface TagBinding {
+  name: string;
   value: string;
   pyType: string;
-  label?: string;
-  dimmed?: boolean;
-  active?: boolean;
-  onClick?: () => void;
-}> = ({ value, pyType, label, dimmed, active, onClick }) => {
-  const kind =
-    pyType === 'str'
-      ? 'str'
-      : pyType === 'float'
-      ? 'float'
-      : pyType === 'bool'
-      ? 'bool'
-      : 'int';
-  const kindMeta: Record<string, { badge: string; hint: string }> = {
-    str: { badge: 'str · 文字牌', hint: '穿引号外套' },
-    int: { badge: 'int · 整数块', hint: '直接算数' },
-    float: { badge: 'float · 电子秤', hint: '带小数点' },
-    bool: { badge: 'bool · 真假灯', hint: 'True / False' },
-  };
-  const meta = kindMeta[kind];
-
-  return (
-    <button
-      type="button"
-      className={`b2d-val-card b2d-val-card--${kind} ${dimmed ? 'is-dimmed' : ''} ${
-        active ? 'is-active' : ''
-      }`}
-      onClick={onClick}
-    >
-      <div className="b2d-val-card__top">
-        <span className="b2d-val-type">{meta.badge}</span>
-        {label && <span className="b2d-val-label">{label}</span>}
-      </div>
-      <div className="b2d-val-card__body">
-        {kind === 'str' && <span className="b2d-quote-hook" aria-hidden="true">❝</span>}
-        <code className="b2d-val-code">{value}</code>
-        {kind === 'str' && <span className="b2d-quote-hook" aria-hidden="true">❞</span>}
-        {kind === 'float' && (
-          <span className="b2d-scale-dial" aria-hidden="true">
-            <span></span>
-            <span></span>
-            <span></span>
-          </span>
-        )}
-      </div>
-      <div className="b2d-val-card__hint">{meta.hint}</div>
-    </button>
-  );
-};
-
-/* =========================================================
-   EPISODE 001: print() & # Comments
-   ========================================================= */
-interface Ep001Demo {
-  id: string;
-  label: string;
-  lines: { text: string; kind: 'print' | 'comment' | 'inline-comment'; output?: string; note: string }[];
-  takeaway: string;
+  oldValue?: string;
 }
 
-const EP001_DEMOS: Ep001Demo[] = [
-  {
-    id: 'basic',
-    label: '1. 逐行打印',
-    lines: [
-      {
-        text: 'print("欢迎光临面包店！")',
-        kind: 'print',
-        output: '欢迎光临面包店！',
-        note: '第 1 行：带英文引号的是文字，print() 把它送上电子欢迎屏。',
-      },
-      {
-        text: 'print(7)',
-        kind: 'print',
-        output: '7',
-        note: '第 2 行：从上往下接着执行，数字 7 不用引号也能直接打印。',
-      },
-    ],
-    takeaway: 'Python 像看书一样从上往下逐行执行；每执行一次 print()，屏幕就亮出一行。',
-  },
-  {
-    id: 'comma',
-    label: '2. 逗号拼多项',
-    lines: [
-      {
-        text: 'print("今日招牌：", "菠萝包", 10, "元")',
-        kind: 'print',
-        output: '今日招牌： 菠萝包 10 元',
-        note: '英文逗号 , 把 4 样内容排在同一行，Python 自动在每项之间补 1 个空格。',
-      },
-      {
-        text: 'print("买 2 个一共：", 10 + 10, "元")',
-        kind: 'print',
-        output: '买 2 个一共： 20 元',
-        note: '括号里的 10 + 10 会先算出 20，再把结果拼到屏幕上！',
-      },
-    ],
-    takeaway: 'print() 括号里用英文逗号分隔多项时，自动留空格；算式会先算出结果再显示。',
-  },
-  {
-    id: 'comment',
-    label: '3. 注释 # 跳过',
-    lines: [
-      {
-        text: '# 这是面包店的开店提示，电脑会自动忽略',
-        kind: 'comment',
-        note: '整行以 # 开头 → 便签注释！Python 直接跳过，欢迎屏完全不亮字。',
-      },
-      {
-        text: 'print("菠萝包刚刚出炉！")  # 也可以跟在行尾',
-        kind: 'inline-comment',
-        output: '菠萝包刚刚出炉！',
-        note: '前半句正常执行并输出；# 后面的行尾备注同样被自动忽略。',
-      },
-    ],
-    takeaway: '# 后面的文字只给人看，电脑运行时一律跳过——写错排查时也常用 # 临时注释掉某一行。',
-  },
-];
-
-const Ep001PrintLab: React.FC<{
-  guideStepIdx: number;
-  liveRun: PyRunResult | null;
-  ranCode: string;
-  onClearLiveRun: () => void;
-}> = ({ guideStepIdx, liveRun, ranCode, onClearLiveRun }) => {
-  const [demoIdx, setDemoIdx] = useState(0);
-  const [cursor, setCursor] = useState(1);
-
-  useEffect(() => {
-    if (guideStepIdx >= 1 && guideStepIdx <= 3) {
-      setDemoIdx(guideStepIdx - 1);
-      setCursor(EP001_DEMOS[guideStepIdx - 1].lines.length - 1);
-    }
-  }, [guideStepIdx]);
-
-  const demo = EP001_DEMOS[demoIdx];
-  const isLive = Boolean(liveRun?.ok && ranCode.trim().length > 0);
-
-  const liveLines = useMemo(() => {
-    if (!isLive) return [];
-    const executedSet = new Set((liveRun?.trace ?? []).map((t) => t.line));
-    return ranCode.split('\n').map((raw, idx) => {
-      const t = raw.trim();
-      const lineNo = idx + 1;
-      const isPureComment = t.startsWith('#');
-      const hasInlineComment = !isPureComment && /#/.test(t);
-      const isBlank = t.length === 0;
-      const didRun = executedSet.size > 0 ? executedSet.has(lineNo) : !isPureComment && !isBlank;
-      return { lineNo, raw, isPureComment, hasInlineComment, isBlank, didRun };
-    });
-  }, [isLive, ranCode, liveRun]);
-
-  const screenLines = isLive
-    ? (liveRun?.stdout ?? '').replace(/\n$/, '').split('\n').filter((l) => l !== '')
-    : demo.lines
-        .slice(0, cursor + 1)
-        .map((l) => l.output)
-        .filter((x): x is string => Boolean(x));
-
-  const activeDemoLine = demo.lines[Math.min(cursor, demo.lines.length - 1)];
-
-  return (
-    <div className="b2d-lab-body">
-      {/* Mode bar */}
-      <div className="b2d-toolbar">
-        {isLive ? (
-          <div className="b2d-live-pill">
-            <span className="b2d-live-dot" />
-            正在实时映射你刚才运行的代码
-            <button type="button" className="b2d-link-btn" onClick={onClearLiveRun}>
-              切回分步演示
-            </button>
-          </div>
-        ) : (
-          <div className="b2d-tab-row" role="tablist" aria-label="选择 001 演示场景">
-            {EP001_DEMOS.map((d, i) => (
-              <button
-                key={d.id}
-                type="button"
-                role="tab"
-                aria-selected={i === demoIdx}
-                className={`b2d-tab ${i === demoIdx ? 'is-active' : ''}`}
-                onClick={() => {
-                  setDemoIdx(i);
-                  setCursor(0);
-                }}
-              >
-                {d.label}
-              </button>
-            ))}
-          </div>
-        )}
-      </div>
-
-      {/* Bakery LED Marquee Screen */}
-      <div className="b2d-led-board">
-        <div className="b2d-led-board__head">
-          <span className="b2d-led-lights" aria-hidden="true">
-            <i />
-            <i />
-            <i />
-          </span>
-          <span>面包店门口 · 电子欢迎屏（stdout 输出）</span>
-          <span className="b2d-led-count">{screenLines.length} 行输出</span>
-        </div>
-        <div className="b2d-led-board__screen">
-          {screenLines.length === 0 ? (
-            <div className="b2d-led-empty">（屏幕待机中：本行是 # 注释，没有打印任何文字）</div>
-          ) : (
-            screenLines.map((line, i) => (
-              <div key={`${i}-${line}`} className="b2d-led-line">
-                <span className="b2d-led-ln">{i + 1}</span>
-                <span className="b2d-led-text">{line}</span>
-              </div>
-            ))
-          )}
-        </div>
-      </div>
-
-      {/* Code Scanner */}
-      <div className="b2d-scanner-card">
-        <div className="b2d-scanner-head">
-          <span>Python 逐行执行扫描器（从上往下）</span>
-          {!isLive && (
-            <div className="b2d-stepper">
-              <button
-                type="button"
-                disabled={cursor <= 0}
-                onClick={() => setCursor((c) => Math.max(0, c - 1))}
-                aria-label="上一行"
-              >
-                <ChevronLeft size={14} />
-              </button>
-              <span>
-                第 {cursor + 1}/{demo.lines.length} 行
-              </span>
-              <button
-                type="button"
-                disabled={cursor >= demo.lines.length - 1}
-                onClick={() => setCursor((c) => Math.min(demo.lines.length - 1, c + 1))}
-                aria-label="下一行"
-              >
-                <ChevronRight size={14} />
-              </button>
-            </div>
-          )}
-        </div>
-
-        <div className="b2d-scanner-lines">
-          {isLive
-            ? liveLines.map((ln) => (
-                <div
-                  key={ln.lineNo}
-                  className={`b2d-scan-row ${
-                    ln.isPureComment
-                      ? 'is-comment'
-                      : ln.didRun
-                      ? 'is-executed'
-                      : 'is-idle'
-                  }`}
-                >
-                  <span className="b2d-scan-ln">{ln.lineNo}</span>
-                  <code className="b2d-scan-code">{highlightPythonLine(ln.raw)}</code>
-                  {ln.isPureComment ? (
-                    <span className="b2d-scan-tag is-skip">
-                      <StickyNote size={11} /> 注释跳过
-                    </span>
-                  ) : ln.isBlank ? null : (
-                    <span className="b2d-scan-tag is-run">
-                      <Play size={10} /> 已执行
-                    </span>
-                  )}
-                </div>
-              ))
-            : demo.lines.map((ln, idx) => {
-                const isCur = idx === cursor;
-                const isDone = idx <= cursor;
-                return (
-                  <button
-                    key={idx}
-                    type="button"
-                    className={`b2d-scan-row ${
-                      ln.kind === 'comment'
-                        ? 'is-comment'
-                        : isDone
-                        ? 'is-executed'
-                        : 'is-idle'
-                    } ${isCur ? 'is-current' : ''}`}
-                    onClick={() => setCursor(idx)}
-                  >
-                    <span className="b2d-scan-ln">{idx + 1}</span>
-                    <code className="b2d-scan-code">{highlightPythonLine(ln.text)}</code>
-                    {ln.kind === 'comment' ? (
-                      <span className="b2d-scan-tag is-skip">
-                        <StickyNote size={11} /> 跳过
-                      </span>
-                    ) : isDone ? (
-                      <span className="b2d-scan-tag is-run">
-                        <ArrowRight size={11} /> 上屏
-                      </span>
-                    ) : (
-                      <span className="b2d-scan-tag is-wait">待执行</span>
-                    )}
-                  </button>
-                );
-              })}
-        </div>
-
-        <div className="b2d-explain-bar">
-          <Sparkles size={14} aria-hidden="true" />
-          <span>
-            {isLive
-              ? `左侧代码共输出 ${screenLines.length} 行，所有 # 开头的便签注释都被 Python 自动跳过了！`
-              : activeDemoLine.note}
-          </span>
-        </div>
-      </div>
-    </div>
-  );
-};
-
-/* =========================================================
-   EPISODE 002: int / float / str & type()
-   ========================================================= */
-interface TypeSpecimen {
-  id: string;
-  code: string;
-  pyType: 'str' | 'int' | 'float' | 'bool';
-  label: string;
-  why: string;
+interface BakeryStageState {
+  mood: 'idle' | 'happy' | 'oops';
+  bubble: string;
+  marqueeLines: string[];
+  skippedComments: number;
+  pastryKind: PastryKind;
+  pastryName: string;
+  trayCount: number;
+  soldCount: number;
+  addedCount: number;
+  priceDisplay: string | null;
+  oldPriceDisplay?: string | null;
+  weightDisplay: string | null; // digital scale when float is present
+  receiptTitle: string | null;
+  receiptLines: string[];
+  receiptAlarm?: boolean;
+  typeItems: TypeScanItem[];
+  bindings: TagBinding[];
+  isLive: boolean;
 }
 
-const DEFAULT_SPECIMENS: TypeSpecimen[] = [
-  {
-    id: 'bun-name',
-    code: '"菠萝包"',
-    pyType: 'str',
-    label: '商品名称',
-    why: '套着一对英文双引号 → 电脑把它当成文字（str），用来展示给顾客看。',
-  },
-  {
-    id: 'bun-count',
-    code: '6',
-    pyType: 'int',
-    label: '托盘个数',
-    why: '不带引号、也没有小数点 → 整数（int），可以直接拿来做加减乘除。',
-  },
-  {
-    id: 'bun-weight',
-    code: '85.5',
-    pyType: 'float',
-    label: '电子秤克重',
-    why: '带有小数点 → 浮点数（float）。哪怕写成 10.0，只要有小数点也是 float！',
-  },
-  {
-    id: 'str-six',
-    code: '"6"',
-    pyType: 'str',
-    label: '带引号的 6',
-    why: '别被外形骗了！套上引号的 "6" 是一张写着数字的文字牌（str），不能直接和数字相加。',
-  },
-];
-
-function extractLiveTypeSpecimens(code: string, stdout: string): TypeSpecimen[] {
+function parseTypeItems(code: string, stdout: string): TypeScanItem[] {
   const calls = Array.from(code.matchAll(/type\(\s*([^)\n]+?)\s*\)/g)).map((m) =>
     m[1].trim()
   );
-  const outLines = stdout
+  const outClasses = stdout
     .split('\n')
-    .map((l) => l.trim())
-    .filter((l) => l.startsWith("<class '"));
-  if (calls.length === 0 || outLines.length === 0) return [];
+    .map((l) => l.trim().match(/<class '(\w+)'>/)?.[1])
+    .filter((x): x is string => Boolean(x));
 
-  return calls.slice(0, 6).map((expr, i) => {
-    const out = outLines[i] ?? '';
-    const m = out.match(/<class '(\w+)'>/);
-    const rawType = m?.[1] ?? 'str';
-    const pyType: TypeSpecimen['pyType'] =
-      rawType === 'int' || rawType === 'float' || rawType === 'bool' ? rawType : 'str';
-    const whyMap: Record<TypeSpecimen['pyType'], string> = {
-      str: `你传入的 ${expr} 带有引号，Python 的 type() 鉴定为文字字符串 str。`,
-      int: `你传入的 ${expr} 是不带小数点的纯数字，鉴定为整数 int。`,
-      float: `你传入的 ${expr} 包含小数点，鉴定为浮点数 float。`,
-      bool: `你传入的 ${expr} 表达真/假，鉴定为布尔值 bool。`,
-    };
-    return {
-      id: `live-${i}-${expr}`,
-      code: expr,
-      pyType,
-      label: `第 ${i + 1} 项`,
-      why: whyMap[pyType],
-    };
+  if (calls.length === 0 || outClasses.length === 0) return [];
+  return calls.slice(0, 4).map((expr, i) => {
+    const raw = outClasses[i] ?? 'str';
+    const pyType: TypeScanItem['pyType'] =
+      raw === 'int' || raw === 'float' || raw === 'bool' ? raw : 'str';
+    return { expr, pyType };
   });
 }
 
-const Ep002TypeLab: React.FC<{
-  liveRun: PyRunResult | null;
-  ranCode: string;
-  onClearLiveRun: () => void;
-}> = ({ liveRun, ranCode, onClearLiveRun }) => {
-  const [tab, setTab] = useState<'scanner' | 'compare'>('scanner');
-  const [selectedId, setSelectedId] = useState<string>(DEFAULT_SPECIMENS[0].id);
-
-  const liveSpecimens = useMemo(() => {
-    if (!liveRun?.ok) return [];
-    return extractLiveTypeSpecimens(ranCode, liveRun.stdout);
-  }, [liveRun, ranCode]);
-
-  const isLive = liveSpecimens.length > 0;
-  const specimens = isLive ? liveSpecimens : DEFAULT_SPECIMENS;
-
-  useEffect(() => {
-    if (specimens.length > 0 && !specimens.some((s) => s.id === selectedId)) {
-      setSelectedId(specimens[0].id);
-    }
-  }, [specimens, selectedId]);
-
-  const active = specimens.find((s) => s.id === selectedId) ?? specimens[0];
-
-  return (
-    <div className="b2d-lab-body">
-      <div className="b2d-toolbar">
-        {isLive ? (
-          <div className="b2d-live-pill">
-            <span className="b2d-live-dot" />
-            已同步你刚才运行的 {liveSpecimens.length} 项 type() 鉴定
-            <button type="button" className="b2d-link-btn" onClick={onClearLiveRun}>
-              切回默认样本
-            </button>
-          </div>
-        ) : (
-          <div className="b2d-tab-row" role="tablist" aria-label="切换 002 演示">
-            <button
-              type="button"
-              role="tab"
-              aria-selected={tab === 'scanner'}
-              className={`b2d-tab ${tab === 'scanner' ? 'is-active' : ''}`}
-              onClick={() => setTab('scanner')}
-            >
-              1. type() 分拣扫描仪
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={tab === 'compare'}
-              className={`b2d-tab ${tab === 'compare' ? 'is-active' : ''}`}
-              onClick={() => setTab('compare')}
-            >
-              2. "10" vs 10 踩坑对比
-            </button>
-          </div>
-        )}
-      </div>
-
-      {!isLive && tab === 'compare' ? (
-        <div className="b2d-compare-stack">
-          <div className="b2d-compare-box is-ok">
-            <div className="b2d-compare-box__head">
-              <CheckCircle2 size={15} />
-              <span>两边都是数字 int → 可以直接相加</span>
-            </div>
-            <div className="b2d-compare-visual">
-              <span className="b2d-chip-int">10 (int)</span>
-              <strong>+</strong>
-              <span className="b2d-chip-int">6 (int)</span>
-              <strong>=</strong>
-              <span className="b2d-chip-result is-ok">16</span>
-            </div>
-          </div>
-
-          <div className="b2d-compare-box is-err">
-            <div className="b2d-compare-box__head">
-              <XCircle size={15} />
-              <span>文字牌 str + 整数 int → 触发 TypeError！</span>
-            </div>
-            <div className="b2d-compare-visual">
-              <span className="b2d-chip-str">"10" (str)</span>
-              <strong>+</strong>
-              <span className="b2d-chip-int">6 (int)</span>
-              <strong>=</strong>
-              <span className="b2d-chip-result is-err">TypeError 报错</span>
-            </div>
-            <p className="b2d-compare-note">
-              电脑困惑：你到底想做算术得到 16，还是想把字拼成 "106"？所以直接拦住你！
-            </p>
-          </div>
-        </div>
-      ) : (
-        <>
-          <div className="b2d-section-hint">点击任意面包店样本，看 `type()` 扫描仪如何辨认它：</div>
-          <div className="b2d-specimen-grid">
-            {specimens.map((sp) => (
-              <DataValueCard
-                key={sp.id}
-                value={sp.code}
-                pyType={sp.pyType}
-                label={sp.label}
-                active={active?.id === sp.id}
-                onClick={() => setSelectedId(sp.id)}
-              />
-            ))}
-          </div>
-
-          {active && (
-            <div className="b2d-type-readout">
-              <div className="b2d-type-readout__head">
-                <ScanLine size={15} />
-                <span>type() 扫描结果</span>
-                <code className="b2d-type-call">type({active.code})</code>
-              </div>
-              <div className="b2d-type-result-row">
-                <span className="b2d-type-arrow">输出</span>
-                <code className={`b2d-class-pill is-${active.pyType}`}>
-                  {`<class '${active.pyType}'>`}
-                </code>
-              </div>
-              <p className="b2d-type-why">{active.why}</p>
-            </div>
-          )}
-        </>
-      )}
-    </div>
-  );
-};
-
-/* =========================================================
-   EPISODE 003: Variables & Naming Rules
-   ========================================================= */
-const NAMING_SAMPLES = [
-  { name: 'price', ok: true, rule: '简短直白的全小写英文词，最推荐！' },
-  { name: 'my_price', ok: true, rule: '多词用全小写 + 下划线连接，规范易读' },
-  { name: '1price', ok: false, rule: '不能以数字开头 → 报 SyntaxError' },
-  { name: 'my-price', ok: false, rule: '不能含减号 -（会被当成减法）→ SyntaxError' },
-  { name: 'my price', ok: false, rule: '变量名中间不能有空格 → SyntaxError' },
-  { name: 'for', ok: false, rule: 'for / if / class 是 Python 保留关键字，不能用作变量名' },
-];
-
-const Ep003VariableLab: React.FC<{
-  guideStepIdx: number;
-  liveRun: PyRunResult | null;
-  onClearLiveRun: () => void;
-}> = ({ guideStepIdx, liveRun, onClearLiveRun }) => {
-  const [tab, setTab] = useState<'binding' | 'naming'>('binding');
-  const [demoPrice, setDemoPrice] = useState<10 | 8>(10);
-  const [pickedRule, setPickedRule] = useState(0);
-
-  useEffect(() => {
-    if (guideStepIdx === 3) setTab('naming');
-    else if (guideStepIdx === 1 || guideStepIdx === 2) setTab('binding');
-  }, [guideStepIdx]);
-
-  const isLive = Boolean(liveRun?.ok && liveRun.vars.length > 0);
-
-  const bindings: PyVarSnapshot[] = isLive
-    ? liveRun!.vars.slice(0, 5)
-    : [
-        { name: 'name', value: "'菠萝包'", pyType: 'str' },
-        { name: 'price', value: String(demoPrice), pyType: 'int', numericValue: demoPrice },
-        { name: 'stock', value: '6', pyType: 'int', numericValue: 6 },
-      ];
-
-  const liveStdoutLines = isLive
-    ? (liveRun?.stdout ?? '').trim().split('\n').filter(Boolean)
-    : [];
-
-  return (
-    <div className="b2d-lab-body">
-      <div className="b2d-toolbar">
-        {isLive ? (
-          <div className="b2d-live-pill">
-            <span className="b2d-live-dot" />
-            已实时绑定你创建的 {bindings.length} 个变量名牌
-            <button type="button" className="b2d-link-btn" onClick={onClearLiveRun}>
-              切回教材演示
-            </button>
-          </div>
-        ) : (
-          <div className="b2d-tab-row" role="tablist" aria-label="切换 003 演示">
-            <button
-              type="button"
-              role="tab"
-              aria-selected={tab === 'binding'}
-              className={`b2d-tab ${tab === 'binding' ? 'is-active' : ''}`}
-              onClick={() => setTab('binding')}
-            >
-              1. 电子名牌绑定墙
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={tab === 'naming'}
-              className={`b2d-tab ${tab === 'naming' ? 'is-active' : ''}`}
-              onClick={() => setTab('naming')}
-            >
-              2. 命名 4 规矩安检门
-            </button>
-          </div>
-        )}
-      </div>
-
-      {!isLive && tab === 'naming' ? (
-        <div className="b2d-naming-lab">
-          <div className="b2d-section-hint">点击任意变量名，通过 Python 命名安检门：</div>
-          <div className="b2d-naming-grid">
-            {NAMING_SAMPLES.map((s, idx) => (
-              <button
-                key={s.name}
-                type="button"
-                className={`b2d-name-chip ${s.ok ? 'is-ok' : 'is-bad'} ${
-                  pickedRule === idx ? 'is-selected' : ''
-                }`}
-                onClick={() => setPickedRule(idx)}
-              >
-                <code>{s.name}</code>
-                <span>{s.ok ? '✅ 合法' : '❌ 非法'}</span>
-              </button>
-            ))}
-          </div>
-          <div
-            className={`b2d-gate-verdict ${
-              NAMING_SAMPLES[pickedRule].ok ? 'is-ok' : 'is-bad'
-            }`}
-          >
-            {NAMING_SAMPLES[pickedRule].ok ? (
-              <CheckCircle2 size={16} />
-            ) : (
-              <XCircle size={16} />
-            )}
-            <div>
-              <strong>
-                <code>{NAMING_SAMPLES[pickedRule].name}</code>{' '}
-                {NAMING_SAMPLES[pickedRule].ok ? '通过安检！' : '被语法拦下！'}
-              </strong>
-              <p>{NAMING_SAMPLES[pickedRule].rule}</p>
-            </div>
-          </div>
-        </div>
-      ) : (
-        <>
-          {!isLive && (
-            <div className="b2d-action-strip">
-              <span>试试下午打折（只改源头 <code>price</code>）：</span>
-              <button
-                type="button"
-                className={`b2d-mini-pill ${demoPrice === 10 ? 'is-active' : ''}`}
-                onClick={() => setDemoPrice(10)}
-              >
-                原价 10 元
-              </button>
-              <button
-                type="button"
-                className={`b2d-mini-pill ${demoPrice === 8 ? 'is-active' : ''}`}
-                onClick={() => setDemoPrice(8)}
-              >
-                特惠 8 元
-              </button>
-            </div>
-          )}
-
-          {/* Two-column Nameplate -> Arrow -> Typed Value Binding Wall */}
-          <div className="b2d-binding-wall">
-            <div className="b2d-binding-cols-head">
-              <span>左侧 · 电子名牌（变量名）</span>
-              <span>右侧 · 内存里的真实值</span>
-            </div>
-            {bindings.map((v) => (
-              <div key={v.name} className="b2d-binding-row">
-                <div className="b2d-nameplate">
-                  <Tag size={13} aria-hidden="true" />
-                  <code>{v.name}</code>
-                </div>
-                <div className="b2d-wire" aria-hidden="true">
-                  <span className="b2d-wire-eq">=</span>
-                  <svg viewBox="0 0 68 18" className="b2d-wire-svg">
-                    <line x1="2" y1="9" x2="58" y2="9" stroke="#10b981" strokeWidth="2.5" strokeDasharray="5 3" />
-                    <polygon points="56,4 66,9 56,14" fill="#10b981" />
-                  </svg>
-                </div>
-                <div className={`b2d-mem-box is-${v.pyType}`}>
-                  <code>{v.value}</code>
-                  <span>{v.pyType}</span>
-                </div>
-              </div>
-            ))}
-          </div>
-
-          <div className="b2d-formula-box">
-            {isLive ? (
-              <>
-                <span className="b2d-formula-label">运行输出</span>
-                <code>{liveStdoutLines.join('  |  ') || '（变量已创建，尚未调用 print 输出）'}</code>
-              </>
-            ) : (
-              <>
-                <span className="b2d-formula-label">顺着名牌自动算账</span>
-                <code>
-                  price * stock → {demoPrice} * 6 = <strong>{demoPrice * 6} 元</strong>
-                </code>
-              </>
-            )}
-          </div>
-        </>
-      )}
-    </div>
-  );
-};
-
-/* =========================================================
-   EPISODE 004: Reassignment & Eager Evaluation
-   ========================================================= */
-const Ep004ReassignLab: React.FC<{
-  guideStepIdx: number;
-  liveRun: PyRunResult | null;
-  onClearLiveRun: () => void;
-}> = ({ guideStepIdx, liveRun, onClearLiveRun }) => {
-  const [tab, setTab] = useState<'reassign' | 'eager'>('reassign');
-  const [reassignStep, setReassignStep] = useState<0 | 1 | 2>(2);
-  const [eagerStep, setEagerStep] = useState<0 | 1 | 2>(2);
-
-  useEffect(() => {
-    if (guideStepIdx === 2) setTab('eager');
-    else if (guideStepIdx === 1) setTab('reassign');
-  }, [guideStepIdx]);
-
-  // Extract variable history from real Pyodide execution trace!
-  const liveHistory = useMemo(() => {
-    if (!liveRun?.ok || !liveRun.trace || liveRun.trace.length === 0) return null;
-    const history = new Map<string, { value: string; pyType: string; line: number }[]>();
-    for (const step of liveRun.trace) {
-      for (const v of step.vars) {
-        const arr = history.get(v.name) ?? [];
-        const prev = arr[arr.length - 1];
-        if (!prev || prev.value !== v.value) {
-          arr.push({ value: v.value, pyType: v.pyType, line: step.line });
-          history.set(v.name, arr);
-        }
-      }
-    }
-    if (history.size === 0) return null;
-    return history;
-  }, [liveRun]);
-
-  const isLive = Boolean(liveHistory && liveRun?.ok);
-
-  if (isLive && liveHistory) {
-    const entries = Array.from(liveHistory.entries()).slice(0, 5);
-    const stockHist = liveHistory.get('stock');
-    const latestStock = stockHist ? Number(stockHist[stockHist.length - 1].value) : null;
-    const initStock = stockHist ? Number(stockHist[0].value) : null;
-    const soldGhost =
-      latestStock !== null && initStock !== null && initStock > latestStock
-        ? Math.min(6, initStock - latestStock)
-        : 0;
-
-    return (
-      <div className="b2d-lab-body">
-        <div className="b2d-toolbar">
-          <div className="b2d-live-pill">
-            <span className="b2d-live-dot" />
-            已追踪你刚才的每次变量改绑轨迹
-            <button type="button" className="b2d-link-btn" onClick={onClearLiveRun}>
-              切回对比演示
-            </button>
-          </div>
-        </div>
-
-        {latestStock !== null && !Number.isNaN(latestStock) && (
-          <BakeryTray2D
-            count={latestStock}
-            soldGhost={soldGhost}
-            caption={
-              initStock !== null && initStock !== latestStock
-                ? `库存变化轨迹：${stockHist!.map((h) => h.value).join(' → ')}`
-                : undefined
-            }
-          />
-        )}
-
-        <div className="b2d-trace-wall">
-          <div className="b2d-binding-cols-head">
-            <span>变量名牌</span>
-            <span>指向演变（旧值变灰 → 箭头指向最新值）</span>
-          </div>
-          {entries.map(([name, hist]) => (
-            <div key={name} className="b2d-trace-row">
-              <div className="b2d-nameplate">
-                <Tag size={13} />
-                <code>{name}</code>
-              </div>
-              <div className="b2d-trace-chain">
-                {hist.map((h, idx) => {
-                  const isLatest = idx === hist.length - 1;
-                  return (
-                    <React.Fragment key={`${h.line}-${idx}`}>
-                      {idx > 0 && <ArrowRight size={13} className="b2d-chain-arrow" />}
-                      <span
-                        className={`b2d-trace-node ${isLatest ? 'is-latest' : 'is-old'}`}
-                        title={`第 ${h.line} 行`}
-                      >
-                        <code>{h.value}</code>
-                        {!isLatest && <small>旧值</small>}
-                      </span>
-                    </React.Fragment>
-                  );
-                })}
-              </div>
-            </div>
-          ))}
-        </div>
-
-        {liveRun?.stdout.trim() && (
-          <div className="b2d-formula-box">
-            <span className="b2d-formula-label">终端打印</span>
-            <code>{liveRun.stdout.trim().split('\n').join('  |  ')}</code>
-          </div>
-        )}
-      </div>
-    );
+function buildDefaultStageState(episodeId: number): BakeryStageState {
+  if (episodeId === 1) {
+    return {
+      mood: 'idle',
+      bubble: '改改左边的 print()，看我点亮门口欢迎屏！',
+      marqueeLines: ['欢迎光临面包店！', '7'],
+      skippedComments: 1,
+      pastryKind: 'pineapple',
+      pastryName: '菠萝包',
+      trayCount: 6,
+      soldCount: 0,
+      addedCount: 0,
+      priceDisplay: null,
+      weightDisplay: null,
+      receiptTitle: null,
+      receiptLines: [],
+      typeItems: [],
+      bindings: [],
+      isLive: false,
+    };
   }
-
-  return (
-    <div className="b2d-lab-body">
-      <div className="b2d-toolbar">
-        <div className="b2d-tab-row" role="tablist" aria-label="切换 004 演示">
-          <button
-            type="button"
-            role="tab"
-            aria-selected={tab === 'reassign'}
-            className={`b2d-tab ${tab === 'reassign' ? 'is-active' : ''}`}
-            onClick={() => setTab('reassign')}
-          >
-            1. 不赋值 vs 重新赋值
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={tab === 'eager'}
-            className={`b2d-tab ${tab === 'eager' ? 'is-active' : ''}`}
-            onClick={() => setTab('eager')}
-          >
-            2. 即时求值（纸质小票）
-          </button>
-        </div>
-      </div>
-
-      {tab === 'reassign' ? (
-        <>
-          <div className="b2d-step-pills">
-            <button
-              type="button"
-              className={reassignStep === 0 ? 'is-active' : ''}
-              onClick={() => setReassignStep(0)}
-            >
-              ① 开张 stock = 6
-            </button>
-            <button
-              type="button"
-              className={reassignStep === 1 ? 'is-active is-warn' : ''}
-              onClick={() => setReassignStep(1)}
-            >
-              ② 踩坑 print(stock - 2)
-            </button>
-            <button
-              type="button"
-              className={reassignStep === 2 ? 'is-active is-ok' : ''}
-              onClick={() => setReassignStep(2)}
-            >
-              ③ 正确 stock = stock - 2
-            </button>
-          </div>
-
-          <BakeryTray2D
-            count={reassignStep === 0 ? 6 : 4}
-            soldGhost={reassignStep === 0 ? 0 : 2}
-            caption={
-              reassignStep === 0
-                ? '开张时柜台 6 个，账本 stock 也指向 6。'
-                : reassignStep === 1
-                ? '⚠️ 卖了 2 个（盘里剩 4），但没写回 stock，账本仍停在 6！'
-                : '✅ 先算右边 6 - 2 = 4，再把 stock 箭头从 6 改指向 4，账实对齐！'
-            }
-          />
-
-          <div className="b2d-binding-wall">
-            <div className="b2d-trace-row">
-              <div className={`b2d-nameplate ${reassignStep === 1 ? 'is-warn' : ''}`}>
-                <Tag size={13} />
-                <code>stock</code>
-              </div>
-              <div className="b2d-trace-chain">
-                {reassignStep === 0 && (
-                  <span className="b2d-trace-node is-latest">
-                    <code>6</code>
-                    <small>初始</small>
-                  </span>
-                )}
-                {reassignStep === 1 && (
-                  <>
-                    <span className="b2d-trace-node is-stale">
-                      <code>6</code>
-                      <small>仍指着 6!</small>
-                    </span>
-                    <span className="b2d-floating-calc">计算器闪一下 4（未保存）</span>
-                  </>
-                )}
-                {reassignStep === 2 && (
-                  <>
-                    <span className="b2d-trace-node is-old">
-                      <code>6</code>
-                      <small>旧值作废</small>
-                    </span>
-                    <ArrowRight size={14} className="b2d-chain-arrow" />
-                    <span className="b2d-trace-node is-latest">
-                      <code>4</code>
-                      <small>已写回</small>
-                    </span>
-                  </>
-                )}
-              </div>
-            </div>
-          </div>
-        </>
-      ) : (
-        <>
-          <div className="b2d-step-pills">
-            <button
-              type="button"
-              className={eagerStep === 0 ? 'is-active' : ''}
-              onClick={() => setEagerStep(0)}
-            >
-              ① 早上定原价
-            </button>
-            <button
-              type="button"
-              className={eagerStep === 1 ? 'is-active' : ''}
-              onClick={() => setEagerStep(1)}
-            >
-              ② 立刻印小票 60
-            </button>
-            <button
-              type="button"
-              className={eagerStep === 2 ? 'is-active is-ok' : ''}
-              onClick={() => setEagerStep(2)}
-            >
-              ③ 下午改 price = 8
-            </button>
-          </div>
-
-          <div className="b2d-eager-stage">
-            <div className="b2d-binding-wall">
-              <div className="b2d-trace-row">
-                <div className="b2d-nameplate">
-                  <Tag size={13} />
-                  <code>price</code>
-                </div>
-                <div className="b2d-trace-chain">
-                  {eagerStep < 2 ? (
-                    <span className="b2d-trace-node is-latest">
-                      <code>10</code>
-                      <small>早上原价</small>
-                    </span>
-                  ) : (
-                    <>
-                      <span className="b2d-trace-node is-old">
-                        <code>10</code>
-                        <small>旧价</small>
-                      </span>
-                      <ArrowRight size={14} className="b2d-chain-arrow" />
-                      <span className="b2d-trace-node is-latest">
-                        <code>8</code>
-                        <small>下午降价</small>
-                      </span>
-                    </>
-                  )}
-                </div>
-              </div>
-              <div className="b2d-trace-row">
-                <div className="b2d-nameplate">
-                  <Tag size={13} />
-                  <code>stock</code>
-                </div>
-                <div className="b2d-trace-chain">
-                  <span className="b2d-trace-node is-latest">
-                    <code>6</code>
-                    <small>数量</small>
-                  </span>
-                </div>
-              </div>
-            </div>
-
-            {/* Stamped Paper Receipt Snapshot! */}
-            <div className={`b2d-paper-receipt ${eagerStep >= 1 ? 'is-printed' : 'is-pending'}`}>
-              <div className="b2d-paper-receipt__top">
-                <span>🧾 morning_value（固化小票）</span>
-                {eagerStep >= 1 && <span className="b2d-stamp">已落盘</span>}
-              </div>
-              {eagerStep === 0 ? (
-                <div className="b2d-paper-receipt__empty">等待执行 morning_value = price * stock ...</div>
-              ) : (
-                <>
-                  <div className="b2d-paper-receipt__val">60 元</div>
-                  <div className="b2d-paper-receipt__note">
-                    {eagerStep === 1
-                      ? '执行当下立刻算出 10 × 6 = 60 并印在纸上！'
-                      : '✅ price 已改成 8，但印好的 60 元小票纹丝不动（不是活公式）！若要新价，另算 price * stock = 48。'}
-                  </div>
-                </>
-              )}
-            </div>
-          </div>
-        </>
-      )}
-    </div>
-  );
-};
-
-/* =========================================================
-   EPISODE 005: Bakery Shift Ledger Dashboard
-   ========================================================= */
-interface ShiftPreset {
-  id: string;
-  label: string;
-  itemName: string;
-  unitPrice: number;
-  initStock: number;
-  sold: number;
-  restocked: number;
+  if (episodeId === 2) {
+    return {
+      mood: 'idle',
+      bubble: '运行左边的 type()，我用激光帮它验明正身！',
+      marqueeLines: [],
+      skippedComments: 0,
+      pastryKind: 'pineapple',
+      pastryName: '菠萝包',
+      trayCount: 6,
+      soldCount: 0,
+      addedCount: 0,
+      priceDisplay: null,
+      weightDisplay: '85.5',
+      receiptTitle: null,
+      receiptLines: [],
+      typeItems: [
+        { expr: '"菠萝包"', pyType: 'str' },
+        { expr: '6', pyType: 'int' },
+        { expr: '85.5', pyType: 'float' },
+        { expr: '"6"', pyType: 'str' },
+      ],
+      bindings: [],
+      isLive: false,
+    };
+  }
+  if (episodeId === 3) {
+    return {
+      mood: 'idle',
+      bubble: '改改左边的 name / price / stock，货架立刻跟着变！',
+      marqueeLines: ['菠萝包', '60'],
+      skippedComments: 0,
+      pastryKind: 'pineapple',
+      pastryName: '菠萝包',
+      trayCount: 6,
+      soldCount: 0,
+      addedCount: 0,
+      priceDisplay: '10',
+      weightDisplay: null,
+      receiptTitle: null,
+      receiptLines: [],
+      typeItems: [],
+      bindings: [
+        { name: 'name', value: '"菠萝包"', pyType: 'str' },
+        { name: 'price', value: '10', pyType: 'int' },
+        { name: 'stock', value: '6', pyType: 'int' },
+      ],
+      isLive: false,
+    };
+  }
+  if (episodeId === 4) {
+    return {
+      mood: 'idle',
+      bubble: '试着修改 stock 或 price 运行，看旧小票动不动！',
+      marqueeLines: ['60', '48'],
+      skippedComments: 0,
+      pastryKind: 'pineapple',
+      pastryName: '菠萝包',
+      trayCount: 4,
+      soldCount: 2,
+      addedCount: 0,
+      priceDisplay: '8',
+      oldPriceDisplay: '10',
+      weightDisplay: null,
+      receiptTitle: 'morning_value（已印小票）',
+      receiptLines: ['¥60（纹丝不动）'],
+      typeItems: [],
+      bindings: [
+        { name: 'price', value: '8', pyType: 'int', oldValue: '10' },
+        { name: 'stock', value: '4', pyType: 'int', oldValue: '6' },
+      ],
+      isLive: false,
+    };
+  }
+  // Episode 005: Complete shift ledger
+  return {
+    mood: 'idle',
+    bubble: '在左边调整卖出与补货再运行，柜台实时结账！',
+    marqueeLines: [],
+    skippedComments: 0,
+    pastryKind: 'pineapple',
+    pastryName: '菠萝包',
+    trayCount: 7,
+    soldCount: 0,
+    addedCount: 3,
+    priceDisplay: '10',
+    weightDisplay: null,
+    receiptTitle: '交班小票',
+    receiptLines: ['商品: 菠萝包', '剩余库存: 7', '剩余货值: 70'],
+    typeItems: [],
+    bindings: [
+      { name: 'name', value: '"菠萝包"', pyType: 'str' },
+      { name: 'price', value: '10', pyType: 'int' },
+      { name: 'stock', value: '7', pyType: 'int', oldValue: '6' },
+      { name: 'total', value: '70', pyType: 'int' },
+    ],
+    isLive: false,
+  };
 }
 
-const SHIFT_PRESETS: ShiftPreset[] = [
-  { id: 'std', label: '标准交班 (卖2补3)', itemName: '菠萝包', unitPrice: 10, initStock: 6, sold: 2, restocked: 3 },
-  { id: 'soldout', label: '卖光极限验算 (卖6补0)', itemName: '菠萝包', unitPrice: 10, initStock: 6, sold: 6, restocked: 0 },
-  { id: 'croissant', label: '练习预览 · 可颂', itemName: '可颂', unitPrice: 12, initStock: 5, sold: 3, restocked: 4 },
-];
+function buildLiveStageState(
+  episodeId: number,
+  liveRun: PyRunResult,
+  ranCode: string
+): BakeryStageState {
+  const base = buildDefaultStageState(episodeId);
 
-const Ep005LedgerLab: React.FC<{
-  liveRun: PyRunResult | null;
-  onClearLiveRun: () => void;
-}> = ({ liveRun, onClearLiveRun }) => {
-  const [presetId, setPresetId] = useState<string>('std');
-
-  const preset = SHIFT_PRESETS.find((p) => p.id === presetId) ?? SHIFT_PRESETS[0];
-  const isLive = Boolean(liveRun?.ok && (liveRun.vars.length > 0 || liveRun.stdout.trim()));
-
-  const metrics = useMemo(() => {
-    if (!isLive || !liveRun) {
-      const finalStock = preset.initStock - preset.sold + preset.restocked;
-      return {
-        itemName: preset.itemName,
-        unitPrice: preset.unitPrice,
-        initStock: preset.initStock,
-        sold: preset.sold,
-        restocked: preset.restocked,
-        finalStock,
-        totalValue: preset.unitPrice * finalStock,
-        mismatch: false,
-        receiptLines: [
-          `商品: ${preset.itemName}`,
-          `剩余库存: ${finalStock}`,
-          `剩余货值: ${preset.unitPrice * finalStock}`,
-        ],
-      };
-    }
-
-    const findNum = (names: string[], fallback: number) => {
-      for (const n of names) {
-        const v = liveRun.vars.find((x) => x.name === n);
-        if (typeof v?.numericValue === 'number') return v.numericValue;
-      }
-      return fallback;
-    };
-    const itemVar = liveRun.vars.find((x) =>
-      ['item_name', 'bread_name', 'name'].includes(x.name)
-    );
-    const itemName = itemVar
-      ? itemVar.value.replace(/^['"]|['"]$/g, '')
-      : '菠萝包';
-
-    const unitPrice = findNum(['unit_price', 'price'], 10);
-    const finalStock = findNum(['stock', 'remain'], 0);
-    const sold = findNum(['sold'], 0);
-    const restocked = findNum(['restocked'], 0);
-
-    // Inspect initial stock from trace if available
-    let initStock = finalStock + sold - restocked;
-    if (liveRun.trace && liveRun.trace.length > 0) {
-      const firstStock = liveRun.trace
-        .map((t) => t.vars.find((v) => v.name === 'stock')?.numericValue)
-        .find((n): n is number => typeof n === 'number');
-      if (firstStock !== undefined) initStock = firstStock;
-    }
-
-    const expectedTotal = unitPrice * finalStock;
-    const totalVar = liveRun.vars.find((x) =>
-      ['total_value', 'total', 'value'].includes(x.name)
-    );
-    const totalValue =
-      typeof totalVar?.numericValue === 'number'
-        ? totalVar.numericValue
-        : expectedTotal;
-    const mismatch =
-      typeof totalVar?.numericValue === 'number' &&
-      Math.abs(totalValue - expectedTotal) > 1e-6;
-
-    const receiptLines = liveRun.stdout.trim()
-      ? liveRun.stdout.trim().split('\n')
-      : [
-          `商品: ${itemName}`,
-          `剩余库存: ${finalStock}`,
-          `剩余货值: ${totalValue}`,
-        ];
-
+  if (!liveRun.ok) {
     return {
-      itemName,
-      unitPrice,
-      initStock,
-      sold,
-      restocked,
-      finalStock,
-      totalValue,
-      mismatch,
-      receiptLines,
+      ...base,
+      mood: 'oops',
+      bubble: '哎呀，代码有小报错！修好再点运行，灯箱就亮啦～',
+      marqueeLines: ['⚠️ 运行出错，请查看左侧排错提示'],
+      isLive: true,
     };
-  }, [isLive, liveRun, preset]);
+  }
 
-  return (
-    <div className="b2d-lab-body">
-      <div className="b2d-toolbar">
-        {isLive ? (
-          <div className="b2d-live-pill">
-            <span className="b2d-live-dot" />
-            已实时同步你的交班代码数据
-            <button type="button" className="b2d-link-btn" onClick={onClearLiveRun}>
-              切回快捷模拟
-            </button>
-          </div>
-        ) : (
-          <div className="b2d-tab-row" role="tablist" aria-label="选择交班模拟场景">
-            {SHIFT_PRESETS.map((p) => (
-              <button
-                key={p.id}
-                type="button"
-                role="tab"
-                aria-selected={p.id === presetId}
-                className={`b2d-tab ${p.id === presetId ? 'is-active' : ''}`}
-                onClick={() => setPresetId(p.id)}
-              >
-                {p.label}
-              </button>
-            ))}
-          </div>
-        )}
-      </div>
+  const outLines = liveRun.stdout
+    .replace(/\n$/, '')
+    .split('\n')
+    .filter((l) => l.length > 0);
+  const skippedComments = ranCode
+    .split('\n')
+    .filter((l) => l.trim().startsWith('#')).length;
 
-      <BakeryTray2D
-        count={metrics.finalStock}
-        soldGhost={metrics.finalStock === 0 ? Math.min(6, Math.max(0, metrics.initStock)) : 0}
-        addedHighlight={metrics.restocked > 0 ? Math.min(metrics.restocked, metrics.finalStock) : 0}
-        itemName={metrics.itemName}
-      />
+  const typeItems = parseTypeItems(ranCode, liveRun.stdout);
 
-      {/* Shift Flow Timeline */}
-      <div className="b2d-shift-flow">
-        <div className="b2d-shift-cell">
-          <span>初始出炉</span>
-          <strong>{metrics.initStock} 个</strong>
-        </div>
-        <ArrowRight size={13} className="b2d-chain-arrow" />
-        <div className="b2d-shift-cell is-sold">
-          <span>卖出</span>
-          <strong>-{metrics.sold}</strong>
-        </div>
-        <ArrowRight size={13} className="b2d-chain-arrow" />
-        <div className="b2d-shift-cell is-add">
-          <span>补货</span>
-          <strong>+{metrics.restocked}</strong>
-        </div>
-        <ArrowRight size={13} className="b2d-chain-arrow" />
-        <div className="b2d-shift-cell is-final">
-          <span>最终结余</span>
-          <strong>{metrics.finalStock} 个</strong>
-        </div>
-      </div>
+  // Extract variable history from trace (detect old -> new reassignments!)
+  const history = new Map<string, { value: string; pyType: string }[]>();
+  for (const step of liveRun.trace ?? []) {
+    for (const v of step.vars) {
+      const arr = history.get(v.name) ?? [];
+      const prev = arr[arr.length - 1];
+      if (!prev || prev.value !== v.value) {
+        arr.push({ value: v.value, pyType: v.pyType });
+        history.set(v.name, arr);
+      }
+    }
+  }
 
-      {metrics.mismatch && (
-        <div className="b2d-bug-alert">
-          <AlertTriangle size={15} />
-          <span>
-            抓到经典坑！当前剩余库存 {metrics.finalStock} × 单价 {metrics.unitPrice} 应为{' '}
-            <strong>{metrics.unitPrice * metrics.finalStock}</strong>，但你的{' '}
-            <code>total</code> 是 <strong>{metrics.totalValue}</strong>——是不是在更新{' '}
-            <code>stock</code> 之前就提前算了总货值？
-          </span>
-        </div>
-      )}
+  const bindings: TagBinding[] = liveRun.vars.slice(0, 5).map((v) => {
+    const hist = history.get(v.name);
+    const oldValue =
+      hist && hist.length > 1 ? hist[hist.length - 2].value : undefined;
+    return {
+      name: v.name,
+      value: v.value,
+      pyType: v.pyType,
+      oldValue,
+    };
+  });
 
-      {/* Live Counter KPI + Thermal Shift Receipt */}
-      <div className="b2d-ledger-bottom">
-        <div className="b2d-kpi-col">
-          <div className="b2d-kpi-tile">
-            <span>电子价签</span>
-            <strong>¥{metrics.unitPrice}</strong>
-          </div>
-          <div className={`b2d-kpi-tile is-total ${metrics.mismatch ? 'is-err' : ''}`}>
-            <span>剩余货值</span>
-            <strong>¥{metrics.totalValue}</strong>
-          </div>
-        </div>
+  const findVar = (names: string[]) =>
+    liveRun.vars.find((v) => names.includes(v.name));
 
-        <div className="b2d-thermal-receipt">
-          <div className="b2d-thermal-receipt__head">🧾 面包店交班小票</div>
-          {metrics.receiptLines.map((line, i) => (
-            <div key={i} className="b2d-thermal-receipt__line">
-              {line}
-            </div>
-          ))}
-        </div>
-      </div>
-    </div>
-  );
-};
+  const nameVar = findVar(['name', 'bread_name', 'item_name']);
+  const rawNameText = nameVar
+    ? nameVar.value.replace(/^['"]|['"]$/g, '')
+    : `${ranCode} ${liveRun.stdout}`;
+  const pastryKind = detectPastryKind(rawNameText);
+  const pastryName = nameVar
+    ? nameVar.value.replace(/^['"]|['"]$/g, '')
+    : pastryKind === 'croissant'
+    ? '可颂'
+    : pastryKind === 'tart'
+    ? '蛋挞'
+    : pastryKind === 'toast'
+    ? '吐司'
+    : '菠萝包';
+
+  const stockVar = findVar(['stock', 'count', 'tart_stock']);
+  const soldVar = findVar(['sold']);
+  const restockVar = findVar(['restocked']);
+  const priceVar = findVar(['price', 'unit_price', 'tart_price']);
+  const totalVar = findVar(['total', 'total_value', 'morning_value', 'bill']);
+  const floatVar = liveRun.vars.find((v) => v.pyType === 'float');
+  const floatTypeItem = typeItems.find((t) => t.pyType === 'float');
+
+  let trayCount =
+    typeof stockVar?.numericValue === 'number'
+      ? Math.max(0, Math.min(10, Math.round(stockVar.numericValue)))
+      : base.trayCount;
+
+  // Detect sold/added animation count from trace!
+  let soldCount = 0;
+  let addedCount = 0;
+  const stockHist = stockVar ? history.get(stockVar.name) : undefined;
+  if (stockHist && stockHist.length > 1) {
+    const firstNum = Number(stockHist[0].value);
+    const lastNum = Number(stockHist[stockHist.length - 1].value);
+    if (!Number.isNaN(firstNum) && !Number.isNaN(lastNum)) {
+      if (lastNum < firstNum) soldCount = Math.min(6, firstNum - lastNum);
+      if (lastNum > firstNum) addedCount = Math.min(6, lastNum - firstNum);
+    }
+  }
+  if (typeof restockVar?.numericValue === 'number' && restockVar.numericValue > 0) {
+    addedCount = Math.min(trayCount, Math.round(restockVar.numericValue));
+  }
+  if (trayCount === 0 && typeof soldVar?.numericValue === 'number' && soldVar.numericValue > 0) {
+    soldCount = Math.min(6, Math.round(soldVar.numericValue));
+  }
+
+  const priceHist = priceVar ? history.get(priceVar.name) : undefined;
+  const oldPriceDisplay =
+    priceHist && priceHist.length > 1 ? priceHist[priceHist.length - 2].value : null;
+
+  // Detect stale total bug in Ch 01 Ep 005
+  let receiptAlarm = false;
+  if (
+    episodeId === 5 &&
+    typeof priceVar?.numericValue === 'number' &&
+    typeof stockVar?.numericValue === 'number' &&
+    typeof totalVar?.numericValue === 'number'
+  ) {
+    if (Math.abs(totalVar.numericValue - priceVar.numericValue * stockVar.numericValue) > 1e-6) {
+      receiptAlarm = true;
+    }
+  }
+
+  // Decide whether receipt printer prints out
+  const hasReceipt =
+    Boolean(totalVar) ||
+    episodeId === 5 ||
+    (episodeId === 4 && bindings.some((b) => /value|bill|total/i.test(b.name)));
+
+  const receiptLines = hasReceipt
+    ? outLines.length > 0
+      ? outLines.slice(0, 5)
+      : totalVar
+      ? [`${totalVar.name} = ¥${totalVar.value}`]
+      : []
+    : [];
+
+  let bubble = '运行成功！面包店已经按你的代码动起来啦 ✨';
+  if (receiptAlarm) {
+    bubble = '咦？账单和剩余库存对不上！是不是改库存前就先算了总价？';
+  } else if (typeItems.length > 0) {
+    bubble = `扫描完毕！一眼看穿 ${typeItems.length} 样数据的真实类型！`;
+  } else if (skippedComments > 0 && outLines.length > 0 && liveRun.vars.length === 0) {
+    bubble = `跳过 ${skippedComments} 条便签注释，欢迎屏亮出 ${outLines.length} 行！`;
+  } else if (soldCount > 0 && addedCount === 0) {
+    bubble = `托盘里少了 ${soldCount} 个${pastryName}，库存牌已同步更新！`;
+  } else if (addedCount > 0) {
+    bubble = `新鲜出炉补货 +${addedCount} 个${pastryName}，热气腾腾！`;
+  } else if (outLines.length > 0 && liveRun.vars.length === 0) {
+    bubble = `欢迎屏已实时亮出你的 ${outLines.length} 行输出！`;
+  }
+
+  // If only print() without vars/types (e.g. ep 001), keep tray nice & cozy
+  if (liveRun.vars.length === 0 && typeItems.length === 0) {
+    trayCount = 5;
+  }
+
+  return {
+    mood: receiptAlarm ? 'oops' : 'happy',
+    bubble,
+    marqueeLines: typeItems.length === 0 ? outLines.slice(0, 4) : [],
+    skippedComments,
+    pastryKind,
+    pastryName,
+    trayCount,
+    soldCount,
+    addedCount,
+    priceDisplay: priceVar ? priceVar.value : null,
+    oldPriceDisplay,
+    weightDisplay: floatVar
+      ? floatVar.value
+      : floatTypeItem
+      ? floatTypeItem.expr
+      : null,
+    receiptTitle: hasReceipt ? (totalVar ? `小票 · ${totalVar.name}` : '交班小票') : null,
+    receiptLines,
+    receiptAlarm,
+    typeItems,
+    bindings,
+    isLive: true,
+  };
+}
 
 /* =========================================================
-   Main Exported Chapter 1 2D Bakery Concept Lab
+   Main Animated 2D Illustrated Bakery Stage (Zero Clutter!)
    ========================================================= */
-const EP_SUBTITLES: Record<number, string> = {
-  1: '001 · 电子欢迎屏与 # 注释扫描器',
-  2: '002 · 数据类型分拣台与 type() 扫描仪',
-  3: '003 · 货架电子名牌绑定墙与命名安检门',
-  4: '004 · 指针改绑对比与纸质小票即时求值',
-  5: '005 · 面包店实时交班仪表台',
-};
-
 export const Ch01BakeryLab2D: React.FC<Ch01BakeryLab2DProps> = ({
   episodeId,
-  guideStepIdx,
   liveRun,
   ranCode,
   themeMode,
   onClearLiveRun,
 }) => {
+  const [animKey, setAnimKey] = useState(0);
+
+  // Replay CSS entrance animations cleanly every time code is run or episode changes
+  useEffect(() => {
+    setAnimKey((k) => k + 1);
+  }, [episodeId, liveRun, ranCode]);
+
+  const stage = useMemo(
+    () =>
+      liveRun
+        ? buildLiveStageState(episodeId, liveRun, ranCode)
+        : buildDefaultStageState(episodeId),
+    [episodeId, liveRun, ranCode]
+  );
+
+  const showTray =
+    stage.typeItems.length === 0 || episodeId === 2;
+  const visibleSlots = Math.min(10, Math.max(stage.trayCount + stage.soldCount, stage.trayCount > 0 ? stage.trayCount : 4));
+
   return (
-    <div className={`b2d-shell b2d-shell--${themeMode}`}>
-      {/* Tactile Illustrated Bakery Awning Header */}
-      <div className="b2d-awning" aria-hidden="true" />
-      <div className="b2d-header">
-        <div className="b2d-header__title">
-          <span className="b2d-shop-badge">🥐 面包店 · 2D 概念实验室</span>
-          <span className="b2d-ep-sub">{EP_SUBTITLES[episodeId] ?? '第 01 章互动演示'}</span>
+    <div className={`bk-stage bk-stage--${themeMode}`}>
+      {/* Window Backdrop: Sky, Clouds / Twinkling Night Stars, Warm Pendant Lamps */}
+      <div className="bk-backdrop" aria-hidden="true">
+        <div className="bk-window-glass">
+          {themeMode === 'night' ? (
+            <>
+              <span className="bk-moon" />
+              <span className="bk-star s1" />
+              <span className="bk-star s2" />
+              <span className="bk-star s3" />
+              <span className="bk-star s4" />
+            </>
+          ) : (
+            <>
+              <span className="bk-sun" />
+              <span className="bk-cloud c1" />
+              <span className="bk-cloud c2" />
+            </>
+          )}
         </div>
-        {liveRun && (
-          <button
-            type="button"
-            className="b2d-reset-btn"
-            onClick={onClearLiveRun}
-            title="恢复本节默认演示状态"
-          >
-            <RotateCcw size={12} />
-            重置演示
-          </button>
-        )}
+        <div className="bk-lamps">
+          <div className="bk-lamp"><i /></div>
+          <div className="bk-lamp"><i /></div>
+          <div className="bk-lamp"><i /></div>
+        </div>
       </div>
 
-      {/* Live Error Callout if learner's code failed */}
-      {liveRun && !liveRun.ok && (
-        <div className="b2d-error-banner" role="status">
-          <AlertTriangle size={15} />
-          <span>左侧代码触发了报错，先根据左侧「导师排错提示」改好再点运行，2D 教具会立刻同步！</span>
+      {/* Striped Bakery Awning + Tiny Corner Replay Button */}
+      <div className="bk-awning-wrap">
+        <div className="bk-awning" aria-hidden="true" />
+        <div className="bk-topbar-float">
+          <span className="bk-shop-pill">
+            🥐 面包店实时橱窗
+            {stage.isLive && <em className="bk-live-tag">● 实时联动</em>}
+          </span>
+          <button
+            type="button"
+            className="bk-replay-btn"
+            onClick={() => {
+              if (stage.isLive) setAnimKey((k) => k + 1);
+              else onClearLiveRun();
+            }}
+            title="重播当前动画"
+          >
+            <RotateCcw size={12} />
+            重播
+          </button>
         </div>
-      )}
+      </div>
 
-      {/* Episode-Specific 2D Interactive Concept Lab */}
-      <div className="b2d-scroll">
-        {episodeId === 1 && (
-          <Ep001PrintLab
-            guideStepIdx={guideStepIdx}
-            liveRun={liveRun}
-            ranCode={ranCode}
-            onClearLiveRun={onClearLiveRun}
-          />
+      {/* Animated Living Scene Interior */}
+      <div key={animKey} className="bk-interior">
+        {/* UPPER WALL: Hanging LED Welcome Marquee OR Type Scanner Beam */}
+        {stage.marqueeLines.length > 0 && (
+          <div className={`bk-marquee ${stage.mood === 'oops' ? 'is-err' : ''}`}>
+            <div className="bk-marquee-chains" aria-hidden="true">
+              <span />
+              <span />
+            </div>
+            <div className="bk-marquee-frame">
+              {stage.marqueeLines.map((line, i) => (
+                <div
+                  key={`${i}-${line}`}
+                  className="bk-marquee-line"
+                  style={{ animationDelay: `${i * 140}ms` }}
+                >
+                  {line}
+                </div>
+              ))}
+            </div>
+          </div>
         )}
-        {episodeId === 2 && (
-          <Ep002TypeLab
-            liveRun={liveRun}
-            ranCode={ranCode}
-            onClearLiveRun={onClearLiveRun}
-          />
+
+        {/* TYPE SCANNER DISPLAY (when running type() or Episode 002) */}
+        {stage.typeItems.length > 0 && (
+          <div className="bk-type-shelf">
+            <div className="bk-scan-beam" aria-hidden="true" />
+            {stage.typeItems.map((item, idx) => (
+              <div
+                key={`${idx}-${item.expr}`}
+                className={`bk-type-prop bk-type-prop--${item.pyType}`}
+                style={{ animationDelay: `${idx * 110}ms` }}
+              >
+                <span className="bk-prop-icon" aria-hidden="true">
+                  {item.pyType === 'str'
+                    ? '🏷️'
+                    : item.pyType === 'float'
+                    ? '⚖️'
+                    : item.pyType === 'bool'
+                    ? '💡'
+                    : '🧱'}
+                </span>
+                <code className="bk-prop-expr">{item.expr}</code>
+                <span className="bk-prop-badge">{item.pyType}</span>
+              </div>
+            ))}
+          </div>
         )}
-        {episodeId === 3 && (
-          <Ep003VariableLab
-            guideStepIdx={guideStepIdx}
-            liveRun={liveRun}
-            onClearLiveRun={onClearLiveRun}
-          />
+
+        {/* FLOATING ELECTRONIC NAMEPLATES (Variables tied to bakery values) */}
+        {stage.bindings.length > 0 && (
+          <div className="bk-tags-rack">
+            {stage.bindings.map((b, idx) => (
+              <div
+                key={`${b.name}-${idx}`}
+                className="bk-tag-pair"
+                style={{ animationDelay: `${idx * 90}ms` }}
+              >
+                <span className="bk-tag-key">{b.name}</span>
+                <span className="bk-tag-beam" aria-hidden="true" />
+                {b.oldValue && (
+                  <span className="bk-tag-old" title="旧值">
+                    {b.oldValue}
+                  </span>
+                )}
+                <span className={`bk-tag-val is-${b.pyType}`}>{b.value}</span>
+              </div>
+            ))}
+          </div>
         )}
-        {episodeId === 4 && (
-          <Ep004ReassignLab
-            guideStepIdx={guideStepIdx}
-            liveRun={liveRun}
-            onClearLiveRun={onClearLiveRun}
-          />
-        )}
-        {episodeId >= 5 && (
-          <Ep005LedgerLab liveRun={liveRun} onClearLiveRun={onClearLiveRun} />
-        )}
+
+        {/* MIDDLE CHARACTER ZONE: Robot Baker + Speech + Floating Comment Sticky Note */}
+        <div className="bk-character-row">
+          <div className="bk-robot-wrap">
+            <RobotBakerSvg mood={stage.mood} />
+            {stage.skippedComments > 0 && (
+              <div className="bk-sticky-note" title="Python 自动跳过的 # 注释">
+                # 注释×{stage.skippedComments}
+              </div>
+            )}
+          </div>
+          <div className={`bk-bubble ${stage.mood === 'oops' ? 'is-err' : ''}`}>
+            {stage.bubble}
+          </div>
+        </div>
+
+        {/* LOWER COUNTER: Wooden Pastry Tray + Digital Price/Scale + Rolling Receipt Printer */}
+        <div className="bk-counter-surface">
+          <div className="bk-counter-props">
+            {/* Wooden Display Tray with Animated Pastries */}
+            {showTray && (
+              <div className="bk-tray-box">
+                <div className="bk-tray-rim">
+                  {stage.trayCount === 0 && stage.soldCount === 0 ? (
+                    <div className="bk-tray-zero">售罄 · 0 个</div>
+                  ) : (
+                    <div className="bk-tray-pastry-grid">
+                      {Array.from({ length: visibleSlots }).map((_, i) => {
+                        if (i < stage.trayCount) {
+                          const isAdded =
+                            stage.addedCount > 0 && i >= stage.trayCount - stage.addedCount;
+                          return (
+                            <PastrySvg
+                              key={i}
+                              kind={stage.pastryKind}
+                              state={isAdded ? 'added' : 'normal'}
+                              delayMs={i * 55}
+                            />
+                          );
+                        }
+                        if (i < stage.trayCount + stage.soldCount) {
+                          return (
+                            <PastrySvg
+                              key={i}
+                              kind={stage.pastryKind}
+                              state="sold"
+                              delayMs={i * 55}
+                            />
+                          );
+                        }
+                        return null;
+                      })}
+                    </div>
+                  )}
+                </div>
+                <div className="bk-tray-plaque">
+                  {stage.pastryName} · <strong>{stage.trayCount}</strong> 个
+                </div>
+              </div>
+            )}
+
+            {/* Right Counter Gadgets: Price Stand, Kitchen Scale, Receipt Printer */}
+            {(stage.priceDisplay || stage.weightDisplay || stage.receiptLines.length > 0) && (
+              <div className="bk-gadgets-col">
+                {stage.priceDisplay && (
+                  <div className="bk-price-stand">
+                    <span className="bk-gadget-label">单价牌</span>
+                    <div className="bk-price-nums">
+                      {stage.oldPriceDisplay && (
+                        <s className="bk-price-old">¥{stage.oldPriceDisplay}</s>
+                      )}
+                      <strong className="bk-price-now">¥{stage.priceDisplay}</strong>
+                    </div>
+                  </div>
+                )}
+
+                {stage.weightDisplay && (
+                  <div className="bk-scale-widget">
+                    <span className="bk-gadget-label">电子秤 (float)</span>
+                    <div className="bk-scale-screen">{stage.weightDisplay} g</div>
+                  </div>
+                )}
+
+                {stage.receiptLines.length > 0 && (
+                  <div className={`bk-printer ${stage.receiptAlarm ? 'is-alarm' : ''}`}>
+                    <div className="bk-printer-slot">
+                      <span>{stage.receiptTitle || '小票机'}</span>
+                      {stage.receiptAlarm && <em>⚠️ 账实不符</em>}
+                    </div>
+                    <div className="bk-paper-slip">
+                      {stage.receiptLines.map((ln, i) => (
+                        <div key={i} className="bk-paper-line">
+                          {ln}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+          <div className="bk-counter-wood" aria-hidden="true" />
+        </div>
       </div>
     </div>
   );

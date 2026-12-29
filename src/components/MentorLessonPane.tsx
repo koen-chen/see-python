@@ -146,14 +146,12 @@ export const MentorLessonPane: React.FC<MentorLessonPaneProps> = ({
           defaultCode={defaultCode}
           predictOutput={output}
           demoButtonLabel={
-            demoStepIdx !== undefined
-              ? chapter.id === 1
-                ? '右侧演示'
-                : '3D 演示'
+            demoStepIdx !== undefined && chapter.id !== 1
+              ? '3D 演示'
               : undefined
           }
           onTriggerDemo={
-            demoStepIdx !== undefined
+            demoStepIdx !== undefined && chapter.id !== 1
               ? () => onTriggerStepDemo(demoStepIdx)
               : undefined
           }
