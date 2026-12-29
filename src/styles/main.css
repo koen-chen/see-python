@@ -5014,6 +5014,45 @@ dialog.app-dialog.app-dialog--cheatsheet:not([open]) {
 .bk-robot-wrap {
   position: relative;
   flex-shrink: 0;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  cursor: pointer;
+}
+
+.bk-robot-wrap.is-speaking .bk-robot {
+  animation: bk-talk-bob 380ms ease-in-out infinite;
+}
+
+.bk-voice-waves {
+  position: absolute;
+  inset-block-start: 28px;
+  inset-inline-end: -10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 2.5px;
+  pointer-events: none;
+}
+
+.bk-voice-waves i {
+  display: block;
+  inline-size: 3px;
+  border-radius: 999px;
+  background: #10b981;
+  animation: bk-wave-bar 520ms ease-in-out infinite alternate;
+}
+
+.bk-voice-waves i:nth-child(1) { block-size: 8px; animation-delay: 0ms; }
+.bk-voice-waves i:nth-child(2) { block-size: 14px; animation-delay: 140ms; }
+.bk-voice-waves i:nth-child(3) { block-size: 10px; animation-delay: 280ms; }
+
+.hud-pill-btn.is-voice-on {
+  border-color: rgb(16 185 129 / 0.5);
+  color: var(--emerald-dark);
+}
+
+.game-viewport--night .hud-pill-btn.is-voice-on {
+  color: #6ee7b7;
 }
 
 .bk-robot {
@@ -5054,7 +5093,11 @@ dialog.app-dialog.app-dialog--cheatsheet:not([open]) {
 
 .bk-bubble {
   flex: 1 1 auto;
-  padding: 9px 13px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px 11px 9px 13px;
   border-radius: 14px 14px 14px 4px;
   background: rgb(255 255 255 / 0.92);
   border: 1.5px solid rgb(16 185 129 / 0.42);
@@ -5064,6 +5107,36 @@ dialog.app-dialog.app-dialog--cheatsheet:not([open]) {
   line-height: 1.45;
   color: #1e293b;
   animation: bk-pop-in 320ms ease both;
+}
+
+.bk-speak-btn {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 28px;
+  block-size: 28px;
+  border-radius: 999px;
+  border: 1px solid rgb(16 185 129 / 0.35);
+  background: rgb(16 185 129 / 0.12);
+  color: #059669;
+  transition: transform 140ms ease, background-color 140ms ease;
+}
+
+.bk-speak-btn:hover,
+.bk-speak-btn.is-speaking {
+  background: #10b981;
+  color: #fff;
+  transform: scale(1.06);
+}
+
+.bk-stage--night .bk-speak-btn {
+  color: #6ee7b7;
+}
+
+.bk-stage--night .bk-speak-btn:hover,
+.bk-stage--night .bk-speak-btn.is-speaking {
+  color: #fff;
 }
 
 .bk-stage--night .bk-bubble {
@@ -5365,6 +5438,16 @@ dialog.app-dialog.app-dialog--cheatsheet:not([open]) {
   0%, 100% { transform: translateX(0); }
   25% { transform: translateX(-5px); }
   75% { transform: translateX(5px); }
+}
+
+@keyframes bk-talk-bob {
+  0%, 100% { transform: translateY(0) scale(1); }
+  50% { transform: translateY(-4px) scale(1.03); }
+}
+
+@keyframes bk-wave-bar {
+  from { transform: scaleY(0.5); opacity: 0.65; }
+  to { transform: scaleY(1.25); opacity: 1; }
 }
 
 @media (max-width: 960px) {

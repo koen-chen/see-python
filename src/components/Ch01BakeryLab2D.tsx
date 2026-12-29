@@ -1,7 +1,8 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { RotateCcw } from 'lucide-react';
+import { RotateCcw, Volume2 } from 'lucide-react';
 import type { PyRunResult } from '../lib/pyodideRunner';
 import type { WorldThemeMode } from '../lib/threeHelpers';
+import { formatPythonStdoutForSpeech } from '../lib/robotVoice';
 
 export interface Ch01BakeryLab2DProps {
   episodeId: number; // 1..5
@@ -9,6 +10,9 @@ export interface Ch01BakeryLab2DProps {
   liveRun: PyRunResult | null;
   ranCode: string;
   themeMode: WorldThemeMode;
+  isSpeaking?: boolean;
+  speechAvailable?: boolean;
+  onSpeakOutput?: (text: string) => void;
   onClearLiveRun: () => void;
 }
 
@@ -548,6 +552,9 @@ export const Ch01BakeryLab2D: React.FC<Ch01BakeryLab2DProps> = ({
   liveRun,
   ranCode,
   themeMode,
+  isSpeaking = false,
+  speechAvailable = false,
+  onSpeakOutput,
   onClearLiveRun,
 }) => {
   const [animKey, setAnimKey] = useState(0);
@@ -564,6 +571,30 @@ export const Ch01BakeryLab2D: React.FC<Ch01BakeryLab2DProps> = ({
         : buildDefaultStageState(episodeId),
     [episodeId, liveRun, ranCode]
   );
+
+  const speakableOutput = useMemo(() => {
+    if (liveRun?.ok && liveRun.stdout.trim()) {
+      return formatPythonStdoutForSpeech(liveRun.stdout);
+    }
+    if (stage.marqueeLines.length > 0) {
+      return stage.marqueeLines.join('，');
+    }
+    if (stage.receiptLines.length > 0) {
+      return stage.receiptLines.join('，');
+    }
+    if (stage.typeItems.length > 0) {
+      return stage.typeItems
+        .map((it) => `${it.expr} 是 ${it.pyType} 类型`)
+        .join('，');
+    }
+    return stage.bubble;
+  }, [liveRun, stage]);
+
+  const handleReplaySpeech = () => {
+    if (onSpeakOutput && speakableOutput) {
+      onSpeakOutput(speakableOutput);
+    }
+  };
 
   const showTray =
     stage.typeItems.length === 0 || episodeId === 2;
@@ -691,18 +722,42 @@ export const Ch01BakeryLab2D: React.FC<Ch01BakeryLab2DProps> = ({
           </div>
         )}
 
-        {/* MIDDLE CHARACTER ZONE: Robot Baker + Speech + Floating Comment Sticky Note */}
+        {/* MIDDLE CHARACTER ZONE: Robot Baker + Animated Voice Waves + Speech */}
         <div className="bk-character-row">
-          <div className="bk-robot-wrap">
+          <button
+            type="button"
+            className={`bk-robot-wrap ${isSpeaking ? 'is-speaking' : ''}`}
+            onClick={handleReplaySpeech}
+            title="点击让机器人朗读当前输出内容"
+            aria-label="让机器人朗读输出内容"
+          >
             <RobotBakerSvg mood={stage.mood} />
+            {isSpeaking && (
+              <span className="bk-voice-waves" aria-hidden="true">
+                <i />
+                <i />
+                <i />
+              </span>
+            )}
             {stage.skippedComments > 0 && (
               <div className="bk-sticky-note" title="Python 自动跳过的 # 注释">
                 # 注释×{stage.skippedComments}
               </div>
             )}
-          </div>
+          </button>
           <div className={`bk-bubble ${stage.mood === 'oops' ? 'is-err' : ''}`}>
-            {stage.bubble}
+            <span>{stage.bubble}</span>
+            {speechAvailable && (
+              <button
+                type="button"
+                className={`bk-speak-btn ${isSpeaking ? 'is-speaking' : ''}`}
+                onClick={handleReplaySpeech}
+                title="朗读当前输出内容"
+                aria-label="朗读当前输出内容"
+              >
+                <Volume2 size={13} aria-hidden="true" />
+              </button>
+            )}
           </div>
         </div>
 
