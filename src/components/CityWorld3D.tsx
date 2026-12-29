@@ -22,6 +22,12 @@ import {
   updateSkyDome,
   type WorldThemeMode,
 } from '../lib/threeHelpers';
+import {
+  createLawnPbrTextures,
+  createLivingGrassField,
+  enhanceIslandLawnMesh,
+  type LivingGrassField,
+} from '../lib/grassField';
 import { IsometricCityMap } from './IsometricCityMap';
 
 interface CityWorld3DProps {
@@ -944,6 +950,9 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
     const nightGlasses: NightGlassRec[] = [];
     const monumentEmissives: MonumentEmissiveRec[] = [];
     let monumentLogoNode: THREE.Object3D | null = null;
+    const lawnTextures = createLawnPbrTextures();
+    let livingGrass: LivingGrassField | null = null;
+    let lawnMaterial: THREE.MeshStandardMaterial | null = null;
 
     // Dedicated Night-Mode lighting group (streetlamp halos/pools, building doorway & signboard glows, landmark PointLights)
     const nightLightsGroup = new THREE.Group();
@@ -1324,11 +1333,22 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
             mesh.material = mesh.material.map(processMat);
           } else if (mesh.material) {
             mesh.material = processMat(mesh.material);
+            if (
+              (mesh.material as THREE.MeshStandardMaterial).isMeshStandardMaterial &&
+              /^City\.84bc82\b/i.test(mesh.material.name)
+            ) {
+              const grassMat = mesh.material as THREE.MeshStandardMaterial;
+              enhanceIslandLawnMesh(mesh, grassMat, lawnTextures);
+              lawnMaterial = grassMat;
+            }
           }
         }
       });
 
       cityHolder.add(cityModel);
+      cityModel.updateMatrixWorld(true);
+      livingGrass = createLivingGrassField(cityModel);
+      cityHolder.add(livingGrass.group);
       applyThemeRef.current?.(themeRef.current);
       applyMonumentStateRef.current?.();
       setCityLoaded(true);
@@ -1804,6 +1824,10 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
       }
       nightLightsGroup.visible = isNight;
       riverBoat.nightGlow.visible = isNight;
+      if (lawnMaterial) {
+        lawnMaterial.color.setHex(isNight ? 0xb4cec0 : 0xffffff);
+      }
+      livingGrass?.setNightMode(isNight);
       for (const tp of trafficPods) {
         tp.underglowMat.color.setHex(isNight ? 0xffe082 : 0x1a202c);
         tp.underglowMat.opacity = isNight ? 0.34 : 0.22;
@@ -2216,6 +2240,11 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
         monumentLogoNode.rotation.y -= dt * 0.36;
       }
 
+      // Gently animate rolling breeze across the 3D lawn grass tufts & wildflowers
+      if (livingGrass) {
+        livingGrass.windUniform.value = t;
+      }
+
       // Gently pulse active selection halo, Python Monument celebratory halos & spin floating crystals
       if (activeHalo) {
         const s = 1 + Math.sin(t * 3.2) * 0.045;
@@ -2334,6 +2363,8 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
       for (const m of nightPoolMats) {
         m.dispose();
       }
+      livingGrass?.dispose();
+      lawnTextures.dispose();
       controls.dispose();
       pmrem.dispose();
       renderer.dispose();
