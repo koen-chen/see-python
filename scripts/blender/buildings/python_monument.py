@@ -20,10 +20,13 @@ BLUE, GOLD, BEACON = '2f7cf6', 'ffc933', '7ef6e8'
 BRASS, SLATE, NAVY = 'dda64e', '243952', '0c203a'
 STONE, TRIM = 'efd6ac', 'fff0cf'
 STRIP = 'ffd978'
+PLAQUE_TXT, SPOT_LENS = 'fff7df', 'ffe8a6'
 DAIS_TOP = .280
 PLAQUE_Z = .831
 PEDESTAL_TOP = 1.347
-CAPITAL_TOP = PEDESTAL_TOP + 1.200
+SHAFT_HEIGHT = 1.700
+NECK = PEDESTAL_TOP + .050 + SHAFT_HEIGHT
+CAPITAL_TOP = NECK + .250
 CENTER = CAPITAL_TOP + .643
 
 
@@ -103,7 +106,7 @@ def _crown(c):
                          for u,v in ((.019,0),(0,w),(-.018,0),(0,-w))])
         c.loft(rows,BRASS)
     lotus_top = max(z for _, _, z in c.geo.vertices)
-    for radius, tube, yaw in ((.586,.019,0),(.534,.011,.23)):
+    for radius, tube, yaw in ((.676,.019,0),(.590,.014,.23)):
         rows = []
         for i in range(129):
             a = tau*i/128
@@ -116,18 +119,18 @@ def _crown(c):
             rows.append(row)
         c.loft(rows,BRASS,True,False)
     for side in (-1,1):
-        c.ball(side*.586,0,CENTER,.041,BRASS,.059,20)
-        c.ball(side*.586,-.03,CENTER,.022,BEACON)
-    c.cyl(0,0,CENTER+.571,.031,.09,BRASS,.046)
+        c.ball(side*.676,0,CENTER,.041,BRASS,.059,20)
+        c.ball(side*.676,-.03,CENTER,.022,BEACON)
+    c.cyl(0,0,CENTER+.661,.031,.09,BRASS,.046)
     # Faceted eight-point compass star, with a taller zenith ray.
     rim = []
     for i in range(16):
         a = i*tau/16
         r = .04 if i%2 else (.074 if i%4 else .111)
-        rim.append((r*cos(a),0,CENTER+.658+r*sin(a)))
+        rim.append((r*cos(a),0,CENTER+.748+r*sin(a)))
     for i in range(16):
         p,q = rim[i],rim[(i+1)%16]
-        c.geo.add([p,q,(0,-.055,CENTER+.658),(0,.055,CENTER+.658)],[(0,1,2),(1,0,3)],BEACON)
+        c.geo.add([p,q,(0,-.055,CENTER+.748),(0,.055,CENTER+.748)],[(0,1,2),(1,0,3)],BEACON)
         c.rod(p,q,.004,BRASS,8)
     return lotus_top
 
@@ -141,18 +144,18 @@ def _ashlar(c,z,w,d,h,col,taper=0):
 def _fluted_block(c, foot, neck, x, y, taper):
     """Cut a stepped diagonal groove into each corner of a tapered stone block."""
     # Cross-section from the east wall around the NE corner to the north wall.
-    # Brass returns shield the diffuser, set 9 mm behind the chamfer.
-    profile = [(0,.046), (0,.038), (.009,.029), (.015,.035),
-               (.019,.031), (.031,.019), (.035,.015), (.029,.009),
-               (.038,0), (.046,0)]
-    finishes = [BRASS, BRASS, SLATE, SLATE, STRIP, SLATE, SLATE, BRASS, BRASS, STONE]
+    # Brass returns shield the diffuser, set 3 mm behind the chamfer.
+    profile = [(0,.056), (0,.050), (.006,.044), (.008,.046),
+               (.020,.034), (.034,.020), (.046,.008), (.044,.006),
+               (.050,0), (.056,0)]
+    finishes = [BRASS, BRASS, NAVY, NAVY, STRIP, NAVY, NAVY, BRASS, BRASS, STONE]
     def top(a,b):
         return (a-copysign(taper,a), b-copysign(taper,b), neck)
 
     for sx, sy in ((1,1),(-1,1),(-1,-1),(1,-1)):
         edge = profile if sx == sy else profile[::-1]
         # Join to the next corner along the flat stone face.
-        end = (-sx*(x-.046), sy*y) if sx == sy else (sx*x, -sy*(y-.046))
+        end = (-sx*(x-.056), sy*y) if sx == sy else (sx*x, -sy*(y-.056))
         section = [(sx*(x-u),sy*(y-v)) for u,v in edge] + [end]
         for (u,v),(w,d),col in zip(section,section[1:],finishes):
             c.geo.add([(u,v,foot),(w,d,foot),top(w,d),top(u,v)],[(0,1,2,3)],col)
@@ -162,19 +165,22 @@ def _fluted_block(c, foot, neck, x, y, taper):
 def _cornice(c, top, w, d):
     # Stepped shadow line with a continuous recessed diffuser on all four faces.
     for offset, inset, height, col in [
-            (.086,.040,.009,SLATE),(.077,.039,.016,STRIP),
-            (.061,.040,.009,SLATE),(.052,0,.052,TRIM)]:
+            (.086,.040,.007,NAVY),(.079,.040,.019,STRIP),
+            (.060,.040,.008,NAVY),(.052,0,.052,TRIM)]:
         _ashlar(c,top-offset,w-inset,d-inset,height,col,.012 if col == TRIM else 0)
 
 
 def _obelisk(c):
-    foot, neck = PEDESTAL_TOP + .050, PEDESTAL_TOP + 1.050
+    foot, neck = PEDESTAL_TOP + .050, NECK
     _ashlar(c,PEDESTAL_TOP,.555,.415,.027,BRASS,.014)
     _ashlar(c,PEDESTAL_TOP+.027,.527,.387,.023,SLATE,.012)
     _fluted_block(c,foot,neck,.236,.176,.068)
     _ashlar(c,neck,.377,.257,.026,BRASS)
     _ashlar(c,neck+.026,.38,.26,.038,SLATE,-.055)
-    _cornice(c,CAPITAL_TOP,.546,.426)
+    _ashlar(c,neck+.064,.50,.38,.042,TRIM,.016)
+    _ashlar(c,neck+.106,.468,.348,.018,BRASS)
+    _ashlar(c,neck+.124,.468,.348,.040,NAVY,-.034)
+    _cornice(c,CAPITAL_TOP,.592,.472)
 
     def inset(z):
         return .068*(z-foot)/(neck-foot)
@@ -189,7 +195,7 @@ def _obelisk(c):
         start = len(c.geo.vertices)
         for width,lo,hi,depth,col in [
                 (.224,foot,foot+.399,.006,SLATE),(.166,foot,foot+.752,.008,SLATE),
-                (.103,foot,neck,.010,NAVY)]:
+                (.103,foot,foot+1,.010,NAVY)]:
             c.box(0,side*depth,(lo+hi)/2,width,.012,hi-lo,col)
         for x,hi in ((.096,foot+.376),(.066,foot+.728),(.038,foot+.841)):
             for sign in (-1,1):
@@ -200,7 +206,9 @@ def _obelisk(c):
                       side*d,.012,col)
         for i in range(start,len(c.geo.vertices)):
             x,y,z = c.geo.vertices[i]
-            c.geo.vertices[i] = (x,y+side*(.176-inset(z)),z)
+            # Scale the original metre-long inlay pattern before applying taper.
+            height = foot + (z-foot)*SHAFT_HEIGHT
+            c.geo.vertices[i] = (x,y+side*(.176-inset(height)),height)
 
     # Eighteen through-bars, with a longer accent at every third chapter.
     for chapter in range(1,19):
@@ -240,7 +248,7 @@ def _pedestal(c):
             y = -.226+(z-foot)*slope
             c.box(0,y-.005,z,.314,.014,.009,BRASS)
             c.profile([(-.033,z),(0,z-.025),(.033,z),(0,z+.025)],y-.013,.015,BRASS)
-        lettering('PYTHON 纪念碑',0,-.275,PLAQUE_Z,.105,'fff7df',width=.574)
+        lettering('PYTHON 纪念碑',0,-.275,PLAQUE_Z,.105,PLAQUE_TXT,width=.574)
         if rear:
             c.geo.vertices[start:] = [(-x,-y,z) for x,y,z in c.geo.vertices[start:]]
 
@@ -249,17 +257,17 @@ def _uplights():
     for face in (-1,1):
         for side in (-1,1):
             pivot = Vector((side*.195,face*.530,DAIS_TOP+.102))
-            target = Vector((side*.14,face*.275,PLAQUE_Z))
+            target = Vector((0,face*.275,PLAQUE_Z))
             yield pivot, (target-pivot).normalized()
 
 
 def _garden(c):
     for bottom,r,top,r_top,col in [
         (0,.725,.068,.725,STONE),(.068,.725,.082,.709,TRIM),
-        (.082,.682,.114,.682,SLATE),(.114,.682,.130,.682,STRIP),
-        (.130,.682,.138,.682,SLATE),(.138,.699,.166,.689,TRIM),
-        (.166,.641,.214,.641,STONE),(.214,.623,.228,.623,SLATE),
-        (.228,.623,.244,.623,STRIP),(.244,.623,.252,.623,SLATE),
+        (.082,.682,.110,.682,NAVY),(.110,.682,.130,.682,STRIP),
+        (.130,.682,.138,.682,NAVY),(.138,.699,.166,.689,TRIM),
+        (.166,.641,.214,.641,STONE),(.214,.623,.224,.623,NAVY),
+        (.224,.623,.244,.623,STRIP),(.244,.623,.252,.623,NAVY),
         (.252,.64,DAIS_TOP,.634,TRIM)]:
         c.cyl(0,0,(bottom+top)/2,r,top-bottom,col,r_top,96)
     c.hoop(0,0,DAIS_TOP,.546,.006,BRASS)
@@ -291,14 +299,14 @@ def _garden(c):
         c.cyl(x,y,DAIS_TOP+.016,.048,.032,SLATE)
         c.cyl(x,y,DAIS_TOP+.058,.026,.061,BRASS)
         for lo,hi,r,col in ((-.044,.035,.039,BRASS),(.035,.046,.043,SLATE),
-                            (.046,.05,.034,BEACON)):
+                            (.046,.05,.034,SPOT_LENS)):
             c.rod(pivot+lo*axis,pivot+hi*axis,r,col,20)
 
 
 def build_python_monument(collection):
     """Grade-centred monument facing -Y with an independently rotating logo."""
     c = primitives(collection)
-    for code,strength in ((BLUE,.72),(GOLD,.54),(BEACON,1.9),(STRIP,1.65),(BRASS,0)):
+    for code,strength in ((BLUE,.72),(GOLD,.54),(BEACON,1.9),(STRIP,1.65),(PLAQUE_TXT,.95),(SPOT_LENS,2.4),(BRASS,0)):
         shader = next(n for n in c.material(code).node_tree.nodes if n.type=='BSDF_PRINCIPLED')
         p = shader.inputs
         p['Roughness'].default_value = .29
@@ -306,7 +314,7 @@ def build_python_monument(collection):
             p['Emission Color'].default_value = c.linear(code)
             p['Emission Strength'].default_value = strength
             p['Coat Weight'].default_value = .22
-            p['Metallic'].default_value = .68 if code == BEACON else .46
+            p['Metallic'].default_value = 0 if code in (PLAQUE_TXT, SPOT_LENS) else (.68 if code == BEACON else .46)
         else:
             p['Metallic'].default_value = .78
     _garden(c)
@@ -322,10 +330,10 @@ def build_python_monument(collection):
     logo.parent = obj
 
     # Z rotation preserves height and both radii. The sphere also clears the
-    # sloping parts of the inner hoop (523 mm inside radius before faceting).
+    # sloping parts of the inner hoop (576 mm inside radius before faceting).
     points = [v.co for v in logo.data.vertices]
     r_max = max(hypot(p.x, p.y) for p in points)
-    assert r_max < .50 and max(p.length for p in points) < .52
+    assert r_max < .50 and max(p.length for p in points) < .57
     assert logo.location.z + min(p.z for p in points) > lotus_top
     return obj
 
@@ -341,7 +349,7 @@ def showcase():
     hi = Vector(map(max, zip(*corners)))
     size = hi - lo
     print('Python_Monument metres',tuple(size),'origin',tuple(obj.location),flush=True)
-    assert size.x <= 1.50 and size.y <= 1.50 and 3.90 <= size.z <= 4.05
+    assert size.x <= 1.50 and size.y <= 1.50 and 4.80 <= size.z <= 4.92
     assert obj.location.length == 0 and abs(lo.z) < .0001
     assert all(abs(lo[i] + hi[i]) < .0001 for i in (0,1))
     c = primitives(sc.collection)
@@ -380,8 +388,8 @@ def showcase():
         aim(light,pivot+.055*axis,pivot+axis)
     cam = bpy.data.cameras.new('Python Monument')
     cam.type = 'ORTHO'
-    cam.ortho_scale = 7.65
-    sc.camera = aim(cam,(1.75,-6,3.00),(0,0,1.89))
+    cam.ortho_scale = 9.15
+    sc.camera = aim(cam,(1.75,-6,3.00),(0,0,2.42))
     sc.render.engine = 'CYCLES'
     sc.cycles.samples = 32
     sc.cycles.use_denoising = True

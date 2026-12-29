@@ -599,10 +599,13 @@ def audit():
     assert (logo.matrix_world.translation - pivot).length < 1e-5
     evaluated = monument.evaluated_get(bpy.context.evaluated_depsgraph_get())
     w, d, h = evaluated.dimensions
-    assert max(w, d) <= 1.50 and 3.90 <= h <= 4.05
+    assert max(abs(w-1.45), abs(d-1.45)) < .001 and 4.80 <= h <= 4.92, (w,d,h)
+    graph = bpy.context.evaluated_depsgraph_get()
+    assert h > max(obj.evaluated_get(graph).dimensions.z for obj,key in c.fixtures if isinstance(key,int))
     print(f'PASS: monument {w:.6f} x {d:.6f} x {h:.8f} m, logo pivot {MONUMENT_CENTER:.3f} m')
     for owner, name in ((logo, "City.2f7cf6"), (logo, "City.ffc933"),
-                        (monument, "City.7ef6e8"), (monument, "City.ffd978")):
+                        (monument, "City.7ef6e8"), (monument, "City.ffd978"),
+                        (monument, "City.fff7df"), (monument, "City.ffe8a6")):
         mat = owner.data.materials[name]
         shader = next(n for n in mat.node_tree.nodes if n.type == 'BSDF_PRINCIPLED')
         strength = shader.inputs['Emission Strength'].default_value

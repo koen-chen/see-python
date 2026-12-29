@@ -66,10 +66,105 @@ const MONUMENT_3D = {
   z: 0.65,
   w: 1.45,
   d: 1.45,
-  h: 3.9597041606903076, // Evaluated GLB summit, including the star edging
+  h: 4.849703788757324, // Evaluated GLB summit, including the star edging
+  logoY: 3.99,
   plaqueY: 0.831,
   plaqueDepth: 0.275,
 };
+
+// Four tapered throws in monument-local space. Each fan ends in the plaque
+// plane, so even the widest part of the beam cannot overshoot the lettering.
+function createPlaqueBeams() {
+  const pixels = new Uint8Array(64 * 64 * 4);
+  for (let y = 0; y < 64; y++) {
+    for (let x = 0; x < 64; x++) {
+      const edge = Math.abs((x + 0.5) / 32 - 1);
+      const feather = 1 - THREE.MathUtils.smoothstep(edge, 0.15, 1);
+      pixels.set([255, 84, 6, 184 * feather * (1 - 0.8 * y / 64)], (64 * y + x) * 4);
+    }
+  }
+  const map = new THREE.DataTexture(pixels, 64, 64);
+  map.magFilter = map.minFilter = THREE.LinearFilter;
+  map.needsUpdate = true;
+  const material = new THREE.MeshBasicMaterial({
+    map, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    side: THREE.DoubleSide, toneMapped: false,
+  });
+  material.forceSinglePass = true;
+  const positions: number[] = [], uv: number[] = [], indices: number[] = [];
+  for (const face of [-1, 1]) {
+    const target = new THREE.Vector3(0, MONUMENT_3D.plaqueY, face * MONUMENT_3D.plaqueDepth);
+    for (const side of [-1, 1]) {
+      const pivot = new THREE.Vector3(side * 0.195, 0.382, face * 0.53);
+      const axis = target.clone().sub(pivot).normalize();
+      const lens = pivot.addScaledVector(axis, 0.05);
+      const right = new THREE.Vector3().crossVectors(axis, THREE.Object3D.DEFAULT_UP).normalize();
+      const up = new THREE.Vector3().crossVectors(right, axis);
+      // Crossed translucent slices give the cone depth from oblique views.
+      for (let i = 0; i < 3; i++) {
+        const u = Math.cos(i * Math.PI / 3), v = Math.sin(i * Math.PI / 3);
+        const n = positions.length / 3;
+        for (const sign of [-1, 1]) {
+          const start = lens.clone().addScaledVector(right, sign * u * 0.033)
+            .addScaledVector(up, sign * v * 0.033);
+          positions.push(...start.toArray(), sign * u * 0.18, target.y + sign * v * 0.085, target.z);
+          const s = (sign + 1) / 2;
+          uv.push(s, 0, s, 1);
+        }
+        indices.push(n, n+1, n+2, n+2, n+1, n+3);
+      }
+    }
+  }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  geometry.setIndex(indices);
+  const beams = new THREE.Mesh(geometry, material);
+  beams.position.set(MONUMENT_3D.x, 0, MONUMENT_3D.z);
+  return beams;
+}
+
+function createMonumentMotes() {
+  const crownCount = 12, risingCount = 10;
+  const mesh = new THREE.InstancedMesh(
+    new THREE.OctahedronGeometry(1),
+    new THREE.MeshStandardMaterial({ metalness: 0.55, roughness: 0.24, toneMapped: false }),
+    crownCount + risingCount
+  );
+  // StandardMaterial normally applies instance colors to diffuse light only.
+  mesh.material.onBeforeCompile = (shader) => {
+    shader.fragmentShader = shader.fragmentShader.replace(
+      '#include <emissivemap_fragment>',
+      'totalEmissiveRadiance = diffuseColor.rgb * 1.25;'
+    );
+  };
+  mesh.position.set(MONUMENT_3D.x, 0, MONUMENT_3D.z);
+  mesh.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 3, 0), 2.4);
+  const mote = new THREE.Object3D();
+  const color = new THREE.Color();
+  for (let i = 0; i < mesh.count; i++) {
+    mesh.setColorAt(i, color.setHex(i % 2 ? 0xffb21a : i < crownCount ? 0x16efee : 0x307aff));
+  }
+  function update(time: number, fade: number) {
+    mesh.visible = fade > 0;
+    if (!mesh.visible) return;
+    for (let i = 0; i < mesh.count; i++) {
+      const crown = i < crownCount;
+      const phase = crown ? i / crownCount : (time * 0.14 + i / risingCount) % 1;
+      const angle = crown ? phase * Math.PI * 2 + time * 0.35 : i * 2.4 + time * 0.18;
+      const radius = crown ? 0.84 : 0.43;
+      const y = crown ? MONUMENT_3D.logoY + 0.32 * Math.sin(angle + 0.6) : 1.32 + phase * 2.12;
+      const size = fade * (crown ? 0.034 + 0.009 * Math.sin(time * 3 + i) : 0.018 * Math.sin(phase * Math.PI));
+      mote.position.set(radius * Math.cos(angle), y, radius * Math.sin(angle));
+      mote.rotation.y = angle + time;
+      mote.scale.set(size, size * 1.65, size);
+      mote.updateMatrix();
+      mesh.setMatrixAt(i, mote.matrix);
+    }
+    mesh.instanceMatrix.needsUpdate = true;
+  }
+  return { mesh, update };
+}
 
 // Front-door facing offsets matching each building's V13 yaw orientation (0=South +Z, 90=East +X, -90=West -X, 180=North -Z)
 const EAST_FACING = new Set([3, 8, 14]);
@@ -931,17 +1026,19 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
       mat: THREE.MeshStandardMaterial;
       warm: boolean;
     };
-    type MonumentRole = 'blue' | 'gold' | 'beacon' | 'strip';
+    type MonumentRole = 'blue' | 'gold' | 'beacon' | 'strip' | 'text' | 'lens';
     const monumentRoles = new Map<string, MonumentRole>([
       ['City.2f7cf6', 'blue'],
       ['City.ffc933', 'gold'],
       ['City.7ef6e8', 'beacon'],
       ['City.ffd978', 'strip'],
+      ['City.fff7df', 'text'],
+      ['City.ffe8a6', 'lens'],
     ] as const);
     type MonumentEmissiveRec = {
       mat: THREE.MeshStandardMaterial;
       role: MonumentRole;
-      baseColor: THREE.Color;
+      litColor: THREE.Color;
     };
     const nightEmissives: NightEmissiveRec[] = [];
     const nightGlasses: NightGlassRec[] = [];
@@ -1111,7 +1208,7 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
     const slit = new Uint8Array(64 * 4);
     for (let row = 0; row < 64; row++) {
       const edge = Math.abs((row + 0.5) / 64 - 0.5);
-      const transmission = 1 - THREE.MathUtils.smoothstep(edge, 0.025, 0.072);
+      const transmission = 1 - THREE.MathUtils.smoothstep(edge, 0.056, 0.075);
       slit.fill(Math.round(255 * transmission), row * 4, (row + 1) * 4);
     }
     const plaqueMask = new THREE.DataTexture(slit, 1, 64);
@@ -1121,7 +1218,7 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
     // One short throw per pair of bollards. The target sits on the lettering plane.
     const plaqueLights = [-1, 1].map((face) => {
       const { x, z, plaqueY, plaqueDepth } = MONUMENT_3D;
-      const light = new THREE.SpotLight(0xffe2b0, 0, 0.76, 0.64, 0.32, 2);
+      const light = new THREE.SpotLight(0xffcf82, 0, 0.76, 0.72, 0.12, 2);
       light.map = plaqueMask;
       light.shadow.camera.near = 0.01;
       light.position.set(x, 0.382, z + face * 0.53);
@@ -1129,6 +1226,10 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
       scene.add(light, light.target);
       return light;
     });
+
+    const beams = createPlaqueBeams();
+    const motes = createMonumentMotes();
+    scene.add(beams, motes.mesh);
 
     const monumentBasePoolMat = new THREE.MeshBasicMaterial({
       map: glowTexWarm,
@@ -1233,7 +1334,16 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
               if (ownerKind === 'monument') {
                 const role = monumentRoles.get(std.name);
                 if (role) {
-                  monumentEmissives.push({ mat: std, role, baseColor: std.color.clone() });
+                  if (role !== 'text' && role !== 'lens') {
+                    // Scale overbright RGB together so amber stays amber instead of clipping to yellow.
+                    std.onBeforeCompile = (shader) => {
+                      shader.fragmentShader = shader.fragmentShader.replace(
+                        '#include <tonemapping_fragment>',
+                        'gl_FragColor.rgb /= max(1.0, max(gl_FragColor.r, max(gl_FragColor.g, gl_FragColor.b)));'
+                      );
+                    };
+                  }
+                  monumentEmissives.push({ mat: std, role, litColor: new THREE.Color(monumentPalette[role].lit) });
                 }
                 return cloned;
               }
@@ -1545,29 +1655,35 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
     clickableMeshes.push(monumentSprite);
 
     const monumentPalette = {
-      blue:   { dormant: 0x52657d, glow: 0x1d6ef5, day: 0.78, night: 0.95 },
-      gold:   { dormant: 0x8e836a, glow: 0xffae1a, day: 0.68, night: 0.82 },
-      beacon: { dormant: 0x444d54, glow: 0xffe6ac, day: 1.10, night: 1.24 },
-      strip:  { dormant: 0x243952, glow: 0xffdf94, day: 1.45, night: 1.65 },
+      blue:   { dormant: 0x4e6078, lit: 0x2f7cf6, glow: 0x1668ff, day: 1.05, night: 1.35 },
+      gold:   { dormant: 0x8c8168, lit: 0xffc933, glow: 0xffa600, day: 0.95, night: 1.25 },
+      beacon: { dormant: 0x7d929e, lit: 0x5cf5e6, glow: 0x1ae8d8, day: 1.45, night: 1.85 },
+      strip:  { dormant: 0x263242, lit: 0xffd04a, glow: 0xff9f1a, day: 1.85, night: 2.20 },
+      text:   { dormant: 0xfff7df, lit: 0xfff7df, glow: 0xffe4a0, day: 0.95, night: 1.55 },
+      lens:   { dormant: 0x948264, lit: 0xffe8a6, glow: 0xffcf65, day: 2.40, night: 3.20 },
     };
     let ignition = 0;
     const updateMonumentLighting = (dt: number, time: number) => {
       const night = themeRef.current === 'night';
       ignition = THREE.MathUtils.clamp(ignition + (monumentLitRef.current ? dt : -dt) / 0.7, 0, 1);
       const fade = THREE.MathUtils.smoothstep(ignition, 0, 1);
-      const breath = 1 + Math.sin(time * 2.2) * 0.055;
-      for (const { mat, role, baseColor } of monumentEmissives) {
+      for (const { mat, role, litColor } of monumentEmissives) {
         const palette = monumentPalette[role];
-        const emblem = role === 'blue' || role === 'gold';
-        const intensity = (night ? palette.night : palette.day) * (emblem ? breath : 1);
-        mat.color.setHex(palette.dormant).lerp(baseColor, fade);
+        mat.color.setHex(palette.dormant).lerp(litColor, fade);
         mat.emissive.setHex(palette.glow);
-        mat.emissiveIntensity = THREE.MathUtils.lerp(night ? 0.05 : 0, intensity, fade);
-        mat.roughness = THREE.MathUtils.lerp(0.42, 0.29, fade);
+        mat.emissiveIntensity = THREE.MathUtils.lerp(
+          night && role === 'lens' ? 0.3 : 0, night ? palette.night : palette.day, fade
+        );
+        if (role === 'blue' || role === 'gold') {
+          mat.roughness = THREE.MathUtils.lerp(0.55, 0.18, fade);
+        }
       }
       for (const light of plaqueLights) {
-        light.intensity = THREE.MathUtils.lerp(night ? 0.32 : 0, night ? 1.15 : 0.85, fade);
+        light.intensity = THREE.MathUtils.lerp(night ? 0.32 : 0, night ? 2.8 : 3.6, fade);
       }
+      beams.visible = fade > 0;
+      beams.material.opacity = (night ? 0.38 : 0.24) * fade;
+      motes.update(time, fade);
       monumentBasePool.visible = fade > 0;
       monumentBasePoolMat.opacity = (night ? 0.32 : 0.06) * fade;
     };
@@ -1963,8 +2079,8 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
             monumentCelebration.triggerBurst();
           }
           cameraGoalRef.current = {
-            pos: new THREE.Vector3(MONUMENT_3D.x - 4.0, 6.2, MONUMENT_3D.z + 9.4),
-            target: new THREE.Vector3(MONUMENT_3D.x, MONUMENT_3D.h / 2, MONUMENT_3D.z),
+            pos: new THREE.Vector3(MONUMENT_3D.x - 2.4, 5.2, MONUMENT_3D.z + 10.6),
+            target: new THREE.Vector3(MONUMENT_3D.x, MONUMENT_3D.h * 0.53, MONUMENT_3D.z),
           };
           const stand = resolveRobotCollision(
             MONUMENT_3D.x,
@@ -2206,7 +2322,7 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
       }
       citySurfaces?.update(dt, t);
 
-      // Gently pulse active selection halo, Python Monument internal breathing glow, fireworks & spin floating crystals
+      // Gently pulse active selection halo, Python Monument crown, fireworks & spin floating crystals
       if (activeHalo) {
         const s = 1 + Math.sin(t * 3.2) * 0.045;
         activeHalo.scale.set(s, s, 1);
@@ -2314,6 +2430,12 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
       (monumentSprite.material as THREE.SpriteMaterial).dispose();
       for (const light of plaqueLights) light.dispose();
       plaqueMask.dispose();
+      beams.material.map?.dispose();
+      beams.material.dispose();
+      beams.geometry.dispose();
+      motes.mesh.dispose();
+      motes.mesh.geometry.dispose();
+      motes.mesh.material.dispose();
       nightPoolGeo.dispose();
       glowTexWarm.dispose();
       glowTexCyan.dispose();
