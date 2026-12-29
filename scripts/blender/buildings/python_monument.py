@@ -1,5 +1,5 @@
 """Python 纪念碑 | completion landmark. Run with Blender -b -P for the lit plate."""
-from math import cos, sin, pi, tau
+from math import cos, sin, pi, tau, hypot
 from pathlib import Path
 import sys
 
@@ -60,7 +60,7 @@ def _serpents(c):
         b = (path[(i+1) % len(path)] - p).normalized()
         normals.append(Vector((-a.y-b.y, a.x+b.x)) / (1+a.dot(b)))
     for sign, color in ((1, BLUE), (-1, GOLD)):
-        scale = sign * .009
+        scale = sign * .0081  # 405 mm half-height leaves 9 mm above the tallest petal.
         rows = []
         for side in (1,-1):
             for j in (range(6, -1, -1) if side == 1 else range(7)):
@@ -69,11 +69,11 @@ def _serpents(c):
                 row = []
                 for p, n in zip(path, normals):
                     x, z = scale*(p + 1.85*(1-cos(t))*n)
-                    row.append((x,y,CENTER+z))
+                    row.append((x,y,z))
                 rows.append(row)
         c.loft(rows, color, True)
         for side in (-1,1):
-            x, z = -14*scale, CENTER+38*scale
+            x, z = -14*scale, 38*scale
             c.rod((x,side*.075,z),(x,side*.079,z),.044,NAVY,32)
             start = len(c.geo.vertices)
             c.ball(x,side*.079,z,.037,'fffaf0',.037,24)
@@ -98,7 +98,7 @@ def _crown(c):
             rows.append([((r+u)*cos(a)-v*sin(a),(r+u)*sin(a)+v*cos(a),CENTER+z)
                          for u,v in ((.019,0),(0,w),(-.018,0),(0,-w))])
         c.loft(rows,BRASS)
-    _serpents(c)
+    lotus_top = max(z for _, _, z in c.geo.vertices)
     for radius, tube, yaw in ((.586,.019,0),(.534,.011,.23)):
         rows = []
         for i in range(129):
@@ -125,6 +125,7 @@ def _crown(c):
         p,q = rim[i],rim[(i+1)%16]
         c.geo.add([p,q,(0,-.055,CENTER+.658),(0,.055,CENTER+.658)],[(0,1,2),(1,0,3)],BEACON)
         c.rod(p,q,.004,BRASS,8)
+    return lotus_top
 
 
 def _ashlar(c,z,w,d,h,col,taper=0):
@@ -266,7 +267,7 @@ def _garden(c):
 
 
 def build_python_monument(collection):
-    """One local, grade-centred mesh facing -Y. Only three slots emit light."""
+    """Grade-centred monument facing -Y with an independently rotating logo."""
     c = primitives(collection)
     for code,strength in ((BLUE,.72),(GOLD,.54),(BEACON,1.9),(BRASS,0)):
         shader = next(n for n in c.material(code).node_tree.nodes if n.type=='BSDF_PRINCIPLED')
@@ -282,9 +283,21 @@ def build_python_monument(collection):
     _garden(c)
     _pedestal(c)
     _obelisk(c)
-    _crown(c)
+    lotus_top = _crown(c)
     obj = c.geo.finish('Python_Monument',bevel=.0014)
     obj.modifiers[0].use_clamp_overlap = True
+
+    _serpents(c)
+    logo = c.geo.finish('Python_Monument_Logo', (0, 0, CENTER), bevel=.0014)
+    logo.modifiers[0].use_clamp_overlap = True
+    logo.parent = obj
+
+    # Z rotation preserves height and both radii. The sphere also clears the
+    # sloping parts of the inner hoop (523 mm inside radius before faceting).
+    points = [v.co for v in logo.data.vertices]
+    r_max = max(hypot(p.x, p.y) for p in points)
+    assert r_max < .50 and max(p.length for p in points) < .52
+    assert logo.location.z + min(p.z for p in points) > lotus_top
     return obj
 
 
@@ -293,12 +306,15 @@ def showcase():
     sc = bpy.context.scene
     obj = build_python_monument(sc.collection)
     bpy.context.view_layer.update()
-    print('Python_Monument metres',tuple(obj.dimensions),'origin',tuple(obj.location),flush=True)
-    assert all(a <= b + 0.0001 for a, b in zip(obj.dimensions, (1.50, 1.50, 3.65)))
-    assert obj.dimensions.z >= 3.35
-    assert obj.location.length == 0 and abs(min(p[2] for p in obj.bound_box)) < .0001
-    assert all(abs(min(p[i] for p in obj.bound_box)+max(p[i] for p in obj.bound_box)) < .0001
-               for i in (0,1))
+    corners = [part.matrix_world @ Vector(p) for part in (obj, *obj.children)
+               for p in part.bound_box]
+    lo = Vector(map(min, zip(*corners)))
+    hi = Vector(map(max, zip(*corners)))
+    size = hi - lo
+    print('Python_Monument metres',tuple(size),'origin',tuple(obj.location),flush=True)
+    assert size.x <= 1.50 and size.y <= 1.50 and 3.35 <= size.z <= 3.65
+    assert obj.location.length == 0 and abs(lo.z) < .0001
+    assert all(abs(lo[i] + hi[i]) < .0001 for i in (0,1))
     c = primitives(sc.collection)
     c.box(0,0,-.067,2.22,1.98,.104,'989eaa')
     for i in range(10):

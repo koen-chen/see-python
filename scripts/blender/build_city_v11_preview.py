@@ -10,6 +10,7 @@ from mathutils import Vector
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import build_city_diorama as c
 import buildings
+from buildings.python_monument import CENTER as MONUMENT_CENTER
 from buildings.river_lamp import build_river_lamp
 
 BUILDERS = {i: getattr(buildings, f"build_building_{i:02d}") for i in range(1, 19)}
@@ -343,6 +344,7 @@ def plots():
         assert obj.name == ("Python_Monument" if key == "Monument" else f"Building_{key:02d}")
         obj.location=(x,y,0)
         obj.rotation_euler.z=yaw*pi/180
+        # The rotating logo stays inside the dais footprint at every angle.
         c.fixtures.append((obj,key))
     c.parks()
     pads={}
@@ -523,12 +525,16 @@ def audit():
     assert sorted(lamps) == sorted(expected)
     print(f'PASS: {len(lamps)} lamps (10 river, 8 road)')
     monument, = (obj for obj,key in c.fixtures if key == "Monument")
-    for name in ("City.2f7cf6", "City.ffc933", "City.7ef6e8"):
-        mat = monument.data.materials[name]
+    logo, = monument.children
+    assert logo.name == "Python_Monument_Logo"
+    pivot = monument.matrix_world @ Vector((0, 0, MONUMENT_CENTER))
+    assert (logo.matrix_world.translation - pivot).length < 1e-5
+    for owner, name in ((logo, "City.2f7cf6"), (logo, "City.ffc933"), (monument, "City.7ef6e8")):
+        mat = owner.data.materials[name]
         shader = next(n for n in mat.node_tree.nodes if n.type == 'BSDF_PRINCIPLED')
         strength = shader.inputs['Emission Strength'].default_value
         assert strength > 0, name
-        print(f'PASS: {monument.name} {name} emission {strength:.2f}')
+        print(f'PASS: {owner.name} {name} emission {strength:.2f}')
     paths=dict(walks)
     for obj,key in c.fixtures:
         if isinstance(key,int) or key == "Monument":

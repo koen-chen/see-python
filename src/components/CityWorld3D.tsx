@@ -943,6 +943,7 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
     const nightEmissives: NightEmissiveRec[] = [];
     const nightGlasses: NightGlassRec[] = [];
     const monumentEmissives: MonumentEmissiveRec[] = [];
+    let monumentLogoNode: THREE.Object3D | null = null;
 
     // Dedicated Night-Mode lighting group (streetlamp halos/pools, building doorway & signboard glows, landmark PointLights)
     const nightLightsGroup = new THREE.Group();
@@ -1214,7 +1215,10 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
               clickableMeshes.push(mesh);
               break;
             }
-            if (cur.name === 'Python_Monument') {
+            if (cur.name === 'Python_Monument_Logo') {
+              monumentLogoNode = cur;
+            }
+            if (cur.name === 'Python_Monument' || cur.name === 'Python_Monument_Logo') {
               ownerKind = 'monument';
               mesh.userData = { isMonument: true };
               clickableMeshes.push(mesh);
@@ -2205,6 +2209,11 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
         ringMat.opacity *= 0.94;
         const s = 1 + (1 - ringMat.opacity) * 0.65;
         destRing.scale.set(s, s, 1);
+      }
+
+      // Slowly spin the top 3D Python emblem clockwise (viewed from above, -Y rotation in Three.js Y-up)
+      if (monumentLogoNode) {
+        monumentLogoNode.rotation.y -= dt * 0.36;
       }
 
       // Gently pulse active selection halo, Python Monument celebratory halos & spin floating crystals
