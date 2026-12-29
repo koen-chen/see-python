@@ -14,7 +14,7 @@
 | `scripts/blender/buildings/python_monument.py` | 19 号地块的 Python 纪念碑，由 `build_python_monument` 生成主体和独立旋转的徽标子网格 |
 | `scripts/blender/buildings/river_lamp.py` | 沿河 10 盏直杆顶装复古铁艺灯独立模块（`BULB_X = 0.0`, `BULB_Z = 1.06`） |
 | `scripts/blender/buildings/signage.py` | 中文 3D 招牌文字生成工具（使用系统字体 `/System/Library/Fonts/STHeiti Medium.ttc`） |
-| `public/models/city_diorama.glb` | 导出的 Draco 压缩生产级 3D 城市模型 |
+| `public/models/city_v11.glb` | 导出的 Draco 压缩生产级 3D 城市模型 |
 | `src/data/cityBuildings.json` | 自动导出的 18 栋建筑 Three.js Y-up 包围盒与坐标 |
 | `src/data/cityColliders.json` | 自动导出的建筑/树木/座椅/路灯精确多边形与圆杆碰撞体 |
 | `src/data/cityTrafficPaths.json` | 自动导出的无人穿梭车闭合巡航路线 |
@@ -61,24 +61,24 @@
 |---|---|---|---|
 | 01 | 面包店 | `b01_bakery.py` | 南 (`0°`) |
 | 02 | 智能便利店（24h 发光招牌） | `b02_convenience.py` | 南 (`0°`) |
-| 03 | 街角咖啡亭 | `b03_kiosk.py` | 东 (`90°`) |
+| 03 | 街角咖啡亭 | `b03_kiosk.py` | 南 (`0°`) |
 | 04 | 甜品外送屋 | `b04_dessert_delivery.py` | 南 (`0°`) |
 | 05 | 城市照明控制塔 | `b05_lamp_tower.py` | 南 (`0°`) |
-| 06 | 长途汽车站 | `b06_bus_terminal.py` | 南 (`0°`) |
-| 07 | 公交站台（贴南侧路边） | `b07_bus_stop.py` | 南 (`0°`) |
-| 08 | 萌宠驿站 | `b08_pet_station.py` | 东 (`90°`) |
-| 09 | 星光小影院 | `b09_starlight_cinema.py` | 南 (`0°`) |
+| 06 | 长途汽车站 | `b06_bus_terminal.py` | 西 (`-90°`) |
+| 07 | 公交站台（贴西侧路边） | `b07_bus_stop.py` | 西 (`-90°`) |
+| 08 | 萌宠驿站 | `b08_pet_station.py` | 南 (`0°`) |
+| 09 | 星光小影院 | `b09_starlight_cinema.py` | 西 (`-90°`) |
 | 10 | 城轨站 | `b10_metro_station.py` | 南 (`0°`) |
-| 11 | 创客工坊 | `b11_maker_lab.py` | 西 (`-90°`) |
-| 12 | 应急检修站 | `b12_emergency_station.py` | 西 (`-90°`) |
+| 11 | 创客工坊 | `b11_maker_lab.py` | 南 (`0°`) |
+| 12 | 应急检修站 | `b12_emergency_station.py` | 东 (`90°`) |
 | 13 | 图书馆 | `b13_library.py` | 西 (`-90°`) |
-| 14 | 共享单车站 | `b14_bike_station.py` | 东 (`90°`) |
-| 15 | 智能快递分拣站 | `b15_parcel_sorter.py` | 南 (`0°`) |
+| 14 | 共享单车站 | `b14_bike_station.py` | 西 (`-90°`) |
+| 15 | 智能快递分拣站 | `b15_parcel_sorter.py` | 北 (`180°`) |
 | 16 | 通讯信号塔 | `b16_comm_tower.py` | 西 (`-90°`) |
 | 17 | 气象站 | `b17_weather_station.py` | 南 (`0°`) |
 | 18 | 科技大厦 | `b19_city_hq.py` | 南 (`0°`) |
 
-- **18 科技大厦**沿用 `b19_city_hq.py`，导出为 `Building_18`，东北地块为 `(9.2, 6.12, 0, 3.7)`。
+- **18 科技大厦**沿用 `b19_city_hq.py`，导出为 `Building_18`，东北地块为 `(12.52, 6.05, 0, 3.7)`。
 - **19 号地块 · Python 纪念碑**位于罗盘广场西侧，Blender 平面坐标为 `(5.52, -0.65)`，高程为 0，对应 Three.js `(5.52, 0, +0.65)`。朝向为 `0°`，前后两块「PYTHON 纪念碑」铭牌分别面向 Three.js `+Z` 和 `-Z`。铺石平台通过 0.90 m 宽的步道向南接入 `Transit promenade`（Blender `y = -3.55`），机器人在碑前的 Three.js `(x, z) = (5.52, 1.90)` 停靠。
   - 圆台直径 1.45 m，台面高 0.280 m，基座檐顶高 1.347 m。锥形碑身高 1.700 m，18 道黄铜里程条等距排列，每三道加宽一次。阶梯柱头顶高 3.347 m，双环外圈半径 0.676 m。含星尖包边的实测总高为 4.84970379 m，高于科技大厦的 4.416 m。重新导出后，按 GLB 顶点上界同步 `MONUMENT_3D.h`，进度牌与三轮烟花共用该高度，烟花起点高出碑顶 0.04 m。
   - `Python_Monument_Logo` 是主体的直接子网格，局部旋转中心在 Blender 为 `(0, 0, 3.990)`，Three.js 为 `(0, 3.990, 0)`。从上方看顺时针旋转，徽标最低点与莲冠间距为 9 mm。徽标所有顶点距旋转中心小于 0.570 m，内环净半径约 0.576 m，整圈旋转均有余量。点击时相机瞄准碑高的 53%。
@@ -121,7 +121,7 @@
 ```bash
 cd scripts/blender && /Applications/Blender.app/Contents/MacOS/Blender --background --python-expr \
   "import sys; sys.path.insert(0, '.'); import build_city_v11_preview as v; \
-   v.export_v11_production('../../public/models/city_diorama.glb', \
+   v.export_v11_production('../../public/models/city_v11.glb', \
    '../../src/data/cityColliders.json', \
    '../../src/data/cityTrafficPaths.json', \
    '../../src/data/cityBuildings.json')"
@@ -151,10 +151,14 @@ const col = require(process.argv[2])
 const buildings = require('./src/data/cityBuildings.json')
 function stand(b) {
   let {x, z} = b
-  if ([3, 8, 14].includes(b.chapterId)) x += b.w / 2 + 0.85
-  else if ([11, 12, 13, 16].includes(b.chapterId)) x -= b.w / 2 + 0.85
-  else z = Math.min(9.6, z + b.d / 2 + 0.85)
-  return col.resolveRobotCollision(x, z, 0.34)
+  if (b.chapterId === 12) { x += b.w / 2 + 0.85; z -= 0.32 }
+  else if ([6, 7, 9, 13, 14, 16].includes(b.chapterId)) x -= b.w / 2 + 0.85
+  else if (b.chapterId === 15) z -= b.d / 2 + 0.85
+  else {
+    x += ({1: -0.438, 2: -0.26, 4: 0.46, 11: -0.38})[b.chapterId] ?? 0
+    z += b.d / 2 + 0.85
+  }
+  return col.resolveRobotCollision(x, z, col.ROBOT_COLLISION_RADIUS + 0.14)
 }
 const start = stand(buildings[0])
 function reached(goal) {

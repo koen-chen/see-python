@@ -58,7 +58,7 @@ interface BuildingSpec3D {
   district: 1 | 2 | 3 | 4;
 }
 
-// Exact Three.js Y-up coordinates exported from our V13 18-building bespoke Blender city (city_diorama.glb)
+// Exact Three.js Y-up coordinates exported from our V13 18-building bespoke Blender city (city_v11.glb)
 const BUILDINGS_3D: BuildingSpec3D[] = cityBuildings as BuildingSpec3D[];
 
 // Special completion monument standing on Plot 19 beside Compass Plaza (Blender (5.52, -0.65) -> Three.js (5.52, 0, +0.65))
@@ -167,35 +167,35 @@ function createMonumentMotes() {
   return { mesh, update };
 }
 
-// Front-door facing offsets matching each building's V13 yaw orientation (0=South +Z, 90=East +X, -90=West -X, 180=North -Z)
-const EAST_FACING = new Set([3, 8, 14]);
-const WEST_FACING = new Set([11, 12, 13, 16]);
-const NORTH_FACING = new Set<number>();
+// Three.js +Z is south. Rotate the local door offset with the Blender site.
+const EAST_FACING = new Set([12]);
+const WEST_FACING = new Set([6, 7, 9, 13, 14, 16]);
+const NORTH_FACING = new Set([15]);
+const DOOR_X: Record<number, number> = { 1: -0.438, 2: -0.26, 4: 0.46, 11: -0.38, 12: 0.32 };
 
-function getBuildingFrontStand(spec: BuildingSpec3D, pad = 0.85): { x: number; z: number } {
-  let tx = spec.x;
-  let tz = spec.z;
-  if (EAST_FACING.has(spec.chapterId)) {
-    tx = spec.x + spec.w * 0.5 + pad;
-  } else if (WEST_FACING.has(spec.chapterId)) {
-    tx = spec.x - spec.w * 0.5 - pad;
-  } else if (NORTH_FACING.has(spec.chapterId)) {
-    tz = spec.z - spec.d * 0.5 - pad;
-  } else {
-    tz = Math.min(9.6, spec.z + spec.d * 0.5 + pad);
-  }
-  return resolveRobotCollision(tx, tz, ROBOT_COLLISION_RADIUS + 0.14);
+function buildingFront(spec: BuildingSpec3D, pad = 0) {
+  const { chapterId: id, x, z, w, d } = spec;
+  const offset = DOOR_X[id] ?? 0;
+  if (EAST_FACING.has(id)) return { x: x + w / 2 + pad, z: z - offset };
+  if (WEST_FACING.has(id)) return { x: x - w / 2 - pad, z: z + offset };
+  if (NORTH_FACING.has(id)) return { x: x - offset, z: z - d / 2 - pad };
+  return { x: x + offset, z: z + d / 2 + pad };
+}
+
+function getBuildingFrontStand(spec: BuildingSpec3D, pad = 0.85) {
+  const { x, z } = buildingFront(spec, pad);
+  return resolveRobotCollision(x, z, ROBOT_COLLISION_RADIUS + 0.14);
 }
 
 const STAGE_CAMERA_TARGETS: Record<
   number,
   { pos: [number, number, number]; target: [number, number, number] }
 > = {
-  0: { pos: [0.0, 34.0, 29.0], target: [0.0, 0.2, 0.4] },
-  1: { pos: [-13.5, 11.8, 17.5], target: [-9.2, 0.5, 5.8] },
-  2: { pos: [-8.5, 16.5, 18.5], target: [-3.2, 0.8, 1.0] },
-  3: { pos: [2.8, 15.5, 16.5], target: [8.8, 0.8, 2.5] },
-  4: { pos: [3.2, 16.8, 11.5], target: [9.0, 1.6, -4.5] },
+  0: { pos: [0, 34, 29], target: [0, 0.2, 0.4] },
+  1: { pos: [-10, 11.8, 17.5], target: [-8.86, 0.6, 6] },
+  2: { pos: [-10, 15, 9], target: [-9.2, 1, -3.8] },
+  3: { pos: [11, 16, 17], target: [9.25, 0.8, 4] },
+  4: { pos: [12, 17, 9], target: [9.4, 1.35, -4.3] },
 };
 
 const RIVER_LAMPS: { num: number; x: number; z: number }[] = (
@@ -678,7 +678,7 @@ function loadBlenderCityTemplate(): Promise<THREE.Group | null> {
       draco.setDecoderPath('./draco/');
       loader.setDRACOLoader(draco);
       loader.load(
-        `./models/city_diorama.glb?v=${__ASSET_VER__}`,
+        `./models/city_v11.glb?v=${__ASSET_VER__}`,
         (gltf) => {
           draco.dispose();
           resolve(gltf.scene);
@@ -784,10 +784,13 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
     };
   }, [resetSignal]);
 
-  // Frame the selected building unless the stage has its own camera preset.
+  // Mount and returning from a stage must leave the overview preset intact.
+  const previousChapter = useRef(selectedChapterId);
   useEffect(() => {
     const spec = BUILDINGS_3D.find((b) => b.chapterId === selectedChapterId);
-    if (spec && activeStageFilter === null) {
+    const changed = previousChapter.current !== selectedChapterId;
+    previousChapter.current = selectedChapterId;
+    if (changed && spec && activeStageFilter === null) {
       cameraGoalRef.current = {
         pos: new THREE.Vector3(spec.x - 4.2, 11.2, spec.z + 12.2),
         target: new THREE.Vector3(spec.x + 0.6, 0.7, spec.z),
@@ -809,9 +812,16 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
     const scene = new THREE.Scene();
     const width = el.clientWidth || window.innerWidth;
     const height = el.clientHeight || window.innerHeight;
-    // Narrow 30-deg architectural-maquette FOV for crisp isometric Silicon Valley diorama clarity
-    const camera = new THREE.PerspectiveCamera(30, width / height, 0.1, 400);
-    camera.position.set(0.0, 34.0, 29.0);
+    // Reserve space on either side of the centered view for the desktop HUD.
+    // Widen the lens only when the side panels would cover the outer chapters.
+    const framingFov = (w: number, h: number) => {
+      const side = w > 900 ? 350 + 18 : 0;
+      const aspect = (w - 2 * side) / h;
+      const fov = 2 * Math.atan(Math.tan(Math.PI / 12) * 1.32 / aspect);
+      return THREE.MathUtils.clamp(THREE.MathUtils.radToDeg(fov), 30, 44);
+    };
+    const camera = new THREE.PerspectiveCamera(framingFov(width, height), width / height, 0.1, 400);
+    camera.position.set(...STAGE_CAMERA_TARGETS[0].pos);
 
     const renderer = new THREE.WebGLRenderer({
       antialias: true,
@@ -842,7 +852,7 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
     controls.minPolarAngle = 0.08;
     controls.minDistance = 7.5;
     controls.maxDistance = 68;
-    controls.target.set(0.0, 0.2, 0.4);
+    controls.target.set(...STAGE_CAMERA_TARGETS[0].target);
 
     const stopFly = () => {
       cameraGoalRef.current = null;
@@ -885,7 +895,7 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
       [-16, 16.0, -11, 0.22],
       [3, 17.2, -13, 0.16],
       [16, 15.6, -7, 0.2],
-      [-9, 16.4, 12, 0.18],
+      [-9, 16.4, -18, 0.18],
     ];
     for (const [cx, cy, cz, sp] of cloudConfigs) {
       const c = createCloudMesh();
@@ -1109,14 +1119,13 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
             : glowTexCyan;
 
       // Ground light spill right outside each building's real front entrance door
-      const front = getBuildingFrontStand(spec, 0.34);
+      const front = buildingFront(spec, 0.34);
       addNightPool(front.x, front.z, 1.18, tex, 0.44, 0.033);
 
       // Subtle architectural fascia wash (skip 02 Convenience Store so its backlit 24 sign stays razor-sharp)
       if (spec.chapterId !== 2) {
         const signY = Math.min(spec.h * 0.72, 1.38);
-        const signX = spec.x + (front.x - spec.x) * 0.48;
-        const signZ = spec.z + (front.z - spec.z) * 0.48;
+        const { x: signX, z: signZ } = buildingFront(spec);
         addNightHalo(signX, signY, signZ, 0.74, tex, 0.26);
       }
     }
@@ -1202,11 +1211,11 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
 
     // 5 strategic district architectural uplights so Chinese signboards & shopfronts glow warmly at night
     const districtLights: [number, number, number, number, number, number][] = [
-      [-9.2, 2.6, 6.2, 0xffd082, 2.4, 10.5],  // SW commercial row (01-04)
-      [-9.2, 3.0, -2.8, 0x9ce2ff, 2.0, 10.5], // West Fountain Park (08/09/13/17)
-      [8.5, 2.6, 6.2, 0xffd488, 2.3, 10.5],   // SE Transit & Bike Hub (06/07/12/14)
-      [9.4, 2.8, 0.8, 0xa8d8ff, 2.1, 10.0],   // East Compass Plaza & Metro (10/11)
-      [9.4, 3.4, -5.8, 0x9be6ff, 2.4, 10.5],  // NE Tech Skyline (15/16/18)
+      [-8.86, 2.6, 6, 0xffd082, 2.4, 10.5],  // SW commercial row (01-04)
+      [-9.2, 3.0, -3.8, 0x9ce2ff, 2.0, 10.5], // West Fountain Park (05–09)
+      [9.25, 2.6, 6.2, 0xffd488, 2.3, 10.5],   // SE Transit & workshops (10–13)
+      [9.4, 2.8, 0.8, 0xa8d8ff, 2.1, 10.0],   // East Compass Plaza (14/15)
+      [9.4, 3.4, -5.8, 0x9be6ff, 2.4, 10.5],  // NE Tech Skyline (16–18)
     ];
     for (const [lx, ly, lz, col, inten, dist] of districtLights) {
       const pl = new THREE.PointLight(col, inten, dist, 1.7);
@@ -1430,11 +1439,12 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
     scene.add(buoy.root);
 
     // Two Low-Altitude Mini Delivery Drones patrolling above Delivery Hub (04) & East Plaza
+    const delivery = BUILDINGS_3D.find(b => b.chapterId === 4)!;
     const drones = [
       {
         ...createDeliveryDroneMesh(0x2be8d8),
-        cx: -10.5,
-        cz: 5.5,
+        cx: delivery.x,
+        cz: delivery.z,
         rx: 2.6,
         rz: 1.8,
         baseY: 2.35,
@@ -1556,13 +1566,14 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
         transparent: true,
         opacity: 0.72,
       });
+      const anchor = buildingFront(spec);
       const stem = new THREE.Mesh(stemGeo, stemMat);
-      stem.position.set(spec.x, spec.h + 0.18, spec.z);
+      stem.position.set(anchor.x, spec.h + 0.18, anchor.z);
       signboardsGroup.add(stem);
 
       const dotMat = new THREE.MeshBasicMaterial({ color: stageColor });
       const dot = new THREE.Mesh(dotGeo, dotMat);
-      dot.position.set(spec.x, spec.h - 0.02, spec.z);
+      dot.position.set(anchor.x, spec.h - 0.02, anchor.z);
       signboardsGroup.add(dot);
 
       const spriteMat = new THREE.SpriteMaterial({
@@ -1570,7 +1581,7 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
         depthWrite: false,
       });
       const sprite = new THREE.Sprite(spriteMat);
-      sprite.position.set(spec.x, spec.h + 0.58, spec.z);
+      sprite.position.set(anchor.x, spec.h + 0.58, anchor.z);
       sprite.userData = { chapterId: spec.chapterId };
       signboardsGroup.add(sprite);
       clickableMeshes.push(sprite);
@@ -1706,6 +1717,7 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
           filterRef.current !== null && ch.stageId === filterRef.current;
 
         // Update cached signboard sprite texture & highlight state
+        const anchor = buildingFront(spec);
         const signEntry = signEntries.find((s) => s.chapterId === ch.id);
         if (signEntry) {
           const key = `${ch.id}_${isSelected}_${isStageMatch}_${isLit}`;
@@ -1717,9 +1729,9 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
           const baseH = isSelected ? 0.52 : 0.43;
           signEntry.sprite.scale.set(baseH * cached.aspect, baseH, 1);
           signEntry.sprite.position.set(
-            spec.x,
+            anchor.x,
             spec.h + (isSelected ? 0.64 : 0.58),
-            spec.z
+            anchor.z
           );
           signEntry.sprite.renderOrder = isSelected ? 20 : 10;
 
@@ -1761,7 +1773,7 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
               roughness: 0.15,
             })
           );
-          marker.position.set(spec.x, spec.h + 1.12, spec.z);
+          marker.position.set(anchor.x, spec.h + 1.12, anchor.z);
           overlaysGroup.add(marker);
           masteryGems.push(marker);
         } else if (isStageMatch) {
@@ -1789,7 +1801,7 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
               roughness: 0.15,
             })
           );
-          gem.position.set(spec.x, spec.h + (isSelected ? 1.45 : 1.05), spec.z);
+          gem.position.set(anchor.x, spec.h + (isSelected ? 1.45 : 1.05), anchor.z);
           overlaysGroup.add(gem);
           masteryGems.push(gem);
         }
@@ -2111,6 +2123,7 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
       const nh = el.clientHeight;
       if (nw > 0 && nh > 0) {
         camera.aspect = nw / nh;
+        camera.fov = framingFov(nw, nh);
         camera.updateProjectionMatrix();
         renderer.setSize(nw, nh);
       }
@@ -2341,6 +2354,8 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
           camera.position.distanceTo(cameraGoalRef.current.pos) < 0.08 &&
           controls.target.distanceTo(cameraGoalRef.current.target) < 0.08
         ) {
+          camera.position.copy(cameraGoalRef.current.pos);
+          controls.target.copy(cameraGoalRef.current.target);
           cameraGoalRef.current = null;
         }
       }

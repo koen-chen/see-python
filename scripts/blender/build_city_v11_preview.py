@@ -24,16 +24,18 @@ BANK, DECK = 1.02, 1.73
 # Site centre, yaw, coordinate where the entrance meets a sidewalk or plaza.
 # The park and exchange each have a transverse walk and a north-south spine.
 SITES = {
-    17:(-12.65,6.05,0,4.1), 9:(-9.2,6.25,0,4.1), 5:(-5.7,5.85,0,4.1),
-    8:(-12.75,1.35,90,-10.78), "Fountain":(-9.2,1.35,0,-2.3),
-    13:(-5.6,1.35,-90,-7.62),
-    4:(-13.08,-6,0,-8.3), 1:(-10.49,-6,0,-8.3),
-    2:(-7.8,-6,0,-8.3), 3:(-5.37,-6,90,-4.05),
-    16:(5.74,5.75,-90,4.05), 18:(9.2,6.12,0,3.7), 15:(12.8,5.7,0,3.7),
+    1:(-12.38,-6,0,-8.3), 2:(-9.88,-6,0,-8.3),
+    3:(-7.34,-6,0,-8.3), 4:(-5.16,-6,0,-8.3),
+    5:(-5.70,5.85,0,4.1), 6:(-12.65,5.90,-90,-14.35),
+    7:(-13.60,1.35,-90,-14.35), 8:(-9.20,6.25,0,4.1),
+    9:(-5.60,1.35,-90,-7.62),
+    10:(5.50,-6.23,0,-8.3), 11:(8.08,-6.35,0,-8.3),
+    12:(10.42,-6.20,90,11.42), 13:(13.20,-6.20,-90,12.02),
+    14:(13.19,-.95,-90,12.02),
+    15:(10.32,1.10,180,2.3), 16:(5.74,5.75,-90,4.05),
+    17:(9.20,6.12,0,3.7), 18:(12.52,6.05,0,3.7),
+    "Fountain":(-9.2,1.35,0,-2.3),
     "Monument":(5.52,-.65,0,-3.55), "Compass":(8.08,-2.15,180,2.3),
-    10:(10.32,-.35,0,-3.55), 11:(13.19,-.95,-90,12.02),
-    6:(5.5,-6.23,0,-8.3), 7:(8.08,-7.62,0,-8.3),
-    14:(10.42,-6.2,90,11.42), 12:(13.2,-6.2,-90,12.02),
 }
 walks = []
 DOOR_X = {1:-.438, 2:-.26, 4:.46, 11:-.38, 12:.32}
@@ -706,6 +708,7 @@ def audit():
                 # Shared sidewalk boundaries are intentional. Test the open interior.
                 inner=rect((q[0]+q[2])/2,(q[1]+q[3])/2,q[2]-q[0]-2e-5,q[3]-q[1]-2e-5)
                 assert c.separation(inner,road)>0,label
+    assert len(walks) == 28
     print(f'PASS: {len(BUILDERS)} aligned entrances, {len(walks)} pedestrian paths')
     for label,(value,name) in best.items():
         print(f'AUDIT {label}: {value:.6f} m ({name})',flush=True)
@@ -850,8 +853,8 @@ def export_v11_buildings(json_path):
         xs = [p.x for p in pts]
         ys = [p.y for p in pts]
         zs = [p.z for p in pts]
-        cx = (min(xs) + max(xs)) / 2
-        cz = -(min(ys) + max(ys)) / 2  # Blender Y -> Three.js -Z
+        # Keep door offsets relative to the site origin even for asymmetric meshes.
+        cx, cz = mat.translation.x, -mat.translation.y
         items.append({
             "chapterId": key,
             "x": round(cx, 3),
