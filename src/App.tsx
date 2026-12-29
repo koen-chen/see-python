@@ -25,6 +25,7 @@ export const App: React.FC = () => {
   const [progress, setProgress] = useState<UserProgress>(() => loadProgress());
   const [themeMode, setThemeMode] = useState<WorldThemeMode>('day');
   const [homeViewMode, setHomeViewMode] = useState<HomeViewMode>('map');
+  const [syllabusResetKey, setSyllabusResetKey] = useState(0);
   const [cheatSheetOpen, setCheatSheetOpen] = useState(false);
 
   useEffect(() => {
@@ -79,6 +80,7 @@ export const App: React.FC = () => {
     window.location.hash = '#/';
     setActiveEpisodeId(null);
     setHomeViewMode('syllabus');
+    setSyllabusResetKey((k) => k + 1);
   }, []);
 
   const selectEpisode = useCallback((episodeId: number) => {
@@ -229,6 +231,7 @@ export const App: React.FC = () => {
             progress={progress}
             themeMode={themeMode}
             viewMode={homeViewMode}
+            syllabusResetKey={syllabusResetKey}
             onChangeViewMode={setHomeViewMode}
             onSelectEpisode={selectEpisode}
           />

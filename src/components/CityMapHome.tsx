@@ -1,10 +1,9 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   ArrowRight,
   BookOpen,
   CheckCircle2,
   Compass,
-  ListTree,
   Play,
   RotateCcw,
 } from 'lucide-react';
@@ -20,15 +19,24 @@ interface CityMapHomeProps {
   progress: UserProgress;
   themeMode: WorldThemeMode;
   viewMode: HomeViewMode;
+  syllabusResetKey?: number;
   onChangeViewMode: (mode: HomeViewMode) => void;
   onSelectEpisode: (episodeId: number) => void;
 }
+
+const STAGE_SHORT_LABELS: Record<number, string> = {
+  1: '第一阶段',
+  2: '第二阶段',
+  3: '第三阶段',
+  4: '第四阶段',
+};
 
 export const CityMapHome: React.FC<CityMapHomeProps> = ({
   data,
   progress,
   themeMode,
   viewMode,
+  syllabusResetKey = 0,
   onChangeViewMode,
   onSelectEpisode,
 }) => {
@@ -40,8 +48,15 @@ export const CityMapHome: React.FC<CityMapHomeProps> = ({
     }
     return 1;
   });
-  const [stageFilter, setStageFilter] = useState<number | null>(null);
+  const [mapStageFilter, setMapStageFilter] = useState<number | null>(null);
+  const [syllabusStageFilter, setSyllabusStageFilter] = useState<number | null>(null);
   const [resetSignal, setResetSignal] = useState(0);
+
+  useEffect(() => {
+    if (viewMode === 'syllabus') {
+      setSyllabusStageFilter(null);
+    }
+  }, [viewMode, syllabusResetKey]);
 
   const completedSet = useMemo(
     () => new Set(progress.completedEpisodes),
@@ -85,8 +100,8 @@ export const CityMapHome: React.FC<CityMapHomeProps> = ({
     completedSet.has(e.id)
   ).length;
 
-  const handleSelectStage = (stageId: number | null) => {
-    setStageFilter(stageId);
+  const handleSelectMapStage = (stageId: number | null) => {
+    setMapStageFilter(stageId);
     if (stageId !== null) {
       const firstInStage = data.chapters.find((c) => c.stageId === stageId);
       if (firstInStage) setSelectedChapterId(firstInStage.id);
@@ -94,8 +109,8 @@ export const CityMapHome: React.FC<CityMapHomeProps> = ({
   };
 
   if (viewMode === 'syllabus') {
-    const visibleStages = stageFilter
-      ? data.stages.filter((s) => s.id === stageFilter)
+    const visibleStages = syllabusStageFilter
+      ? data.stages.filter((s) => s.id === syllabusStageFilter)
       : data.stages;
 
     return (
@@ -145,9 +160,9 @@ export const CityMapHome: React.FC<CityMapHomeProps> = ({
                 <button
                   type="button"
                   role="tab"
-                  aria-selected={stageFilter === null}
-                  className={stageFilter === null ? 'is-active' : ''}
-                  onClick={() => setStageFilter(null)}
+                  aria-selected={syllabusStageFilter === null}
+                  className={syllabusStageFilter === null ? 'is-active' : ''}
+                  onClick={() => setSyllabusStageFilter(null)}
                 >
                   全部 4 阶段
                 </button>
@@ -156,11 +171,11 @@ export const CityMapHome: React.FC<CityMapHomeProps> = ({
                     key={st.id}
                     type="button"
                     role="tab"
-                    aria-selected={stageFilter === st.id}
-                    className={stageFilter === st.id ? 'is-active' : ''}
-                    onClick={() => setStageFilter(st.id)}
+                    aria-selected={syllabusStageFilter === st.id}
+                    className={syllabusStageFilter === st.id ? 'is-active' : ''}
+                    onClick={() => setSyllabusStageFilter(st.id)}
                   >
-                    0{st.id} {st.badge}
+                    {STAGE_SHORT_LABELS[st.id] ?? `第${st.id}阶段`} · {st.badge}
                   </button>
                 ))}
               </div>
@@ -259,7 +274,7 @@ export const CityMapHome: React.FC<CityMapHomeProps> = ({
         chapters={data.chapters}
         completedEpisodes={completedSet}
         selectedChapterId={selectedChapter.id}
-        activeStageFilter={stageFilter}
+        activeStageFilter={mapStageFilter}
         themeMode={themeMode}
         resetSignal={resetSignal}
         onSelectChapter={setSelectedChapterId}
@@ -285,14 +300,6 @@ export const CityMapHome: React.FC<CityMapHomeProps> = ({
             {isBrandNew
               ? '从第 001 课开始学习'
               : `继续第 ${recommendedEpisode.code} 课`}
-          </button>
-          <button
-            type="button"
-            className="btn-secondary btn-sm"
-            onClick={() => setViewMode('syllabus')}
-          >
-            <ListTree size={14} aria-hidden="true" />
-            课程大纲
           </button>
         </div>
         {!isBrandNew && (
@@ -370,63 +377,40 @@ export const CityMapHome: React.FC<CityMapHomeProps> = ({
         </div>
       </aside>
 
-      {/* Bottom-Center Floating Game Dock: District Camera Jumps + View Mode */}
+      {/* Bottom-Center Floating Game Dock: Stage Camera Jumps */}
       <div className="hud-bottom-dock">
         <div
           className="segmented-control hud-glass-dock"
           role="tablist"
-          aria-label="漫游街区快捷视角"
+          aria-label="按学习阶段切换漫游视角"
         >
           <button
             type="button"
             role="tab"
-            aria-selected={stageFilter === null}
-            className={stageFilter === null ? 'is-active' : ''}
-            onClick={() => handleSelectStage(null)}
+            aria-selected={mapStageFilter === null}
+            className={mapStageFilter === null ? 'is-active' : ''}
+            onClick={() => handleSelectMapStage(null)}
           >
             <Compass size={14} aria-hidden="true" />
             全城漫游
           </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={stageFilter === 1}
-            className={stageFilter === 1 ? 'is-active' : ''}
-            onClick={() => handleSelectStage(1)}
-          >
-            01 基础语法
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={stageFilter === 2}
-            className={stageFilter === 2 ? 'is-active' : ''}
-            onClick={() => handleSelectStage(2)}
-          >
-            02 循环与容器
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={stageFilter === 3}
-            className={stageFilter === 3 ? 'is-active' : ''}
-            onClick={() => handleSelectStage(3)}
-          >
-            03 工程与类
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={stageFilter === 4}
-            className={stageFilter === 4 ? 'is-active' : ''}
-            onClick={() => handleSelectStage(4)}
-          >
-            04 数据与 Agent
-          </button>
+          {data.stages.map((st) => (
+            <button
+              key={st.id}
+              type="button"
+              role="tab"
+              aria-selected={mapStageFilter === st.id}
+              className={mapStageFilter === st.id ? 'is-active' : ''}
+              onClick={() => handleSelectMapStage(st.id)}
+              title={`${st.name}（第 ${st.range} 课）`}
+            >
+              {STAGE_SHORT_LABELS[st.id] ?? `第${st.id}阶段`}
+            </button>
+          ))}
           <button
             type="button"
             onClick={() => {
-              setStageFilter(null);
+              setMapStageFilter(null);
               setResetSignal((n) => n + 1);
             }}
             title="居中俯瞰整个城市"
