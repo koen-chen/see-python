@@ -386,86 +386,9 @@ function assignRiverAlignedUVs(mesh: THREE.Mesh): void {
   mesh.geometry.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
 }
 
-function createStrollerFigure(coatHex: number, hatHex: number): {
-  root: THREE.Group;
-  body: THREE.Group;
-  leftLeg: THREE.Mesh;
-  rightLeg: THREE.Mesh;
-} {
-  const root = new THREE.Group();
-  const body = new THREE.Group();
-  root.add(body);
-
-  const coatMat = new THREE.MeshStandardMaterial({
-    color: coatHex,
-    roughness: 0.45,
-    metalness: 0.05,
-  });
-  const headMat = new THREE.MeshStandardMaterial({
-    color: 0xfbe7d3,
-    roughness: 0.5,
-  });
-  const hatMat = new THREE.MeshStandardMaterial({
-    color: hatHex,
-    roughness: 0.42,
-  });
-  const legMat = new THREE.MeshStandardMaterial({
-    color: 0x2c3c52,
-    roughness: 0.65,
-  });
-
-  // Ground shadow disc
-  const shadow = new THREE.Mesh(
-    new THREE.CircleGeometry(0.068, 14),
-    new THREE.MeshBasicMaterial({
-      color: 0x0f172a,
-      transparent: true,
-      opacity: 0.24,
-      depthWrite: false,
-    })
-  );
-  shadow.rotation.x = -Math.PI / 2;
-  shadow.position.y = 0.004;
-  root.add(shadow);
-
-  // Cute architectural-scale legs (human scale ~0.34m tall beside the 0.52m hover robot)
-  const legGeo = new THREE.CapsuleGeometry(0.015, 0.065, 4, 8);
-  const leftLeg = new THREE.Mesh(legGeo, legMat);
-  leftLeg.position.set(-0.022, 0.055, 0);
-  body.add(leftLeg);
-
-  const rightLeg = new THREE.Mesh(legGeo, legMat);
-  rightLeg.position.set(0.022, 0.055, 0);
-  body.add(rightLeg);
-
-  // Rounded modern jacket torso
-  const torso = new THREE.Mesh(
-    new THREE.CapsuleGeometry(0.044, 0.088, 6, 12),
-    coatMat
-  );
-  torso.position.y = 0.165;
-  torso.castShadow = true;
-  body.add(torso);
-
-  // Head + cute cap / hair bun
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.044, 12, 10), headMat);
-  head.position.y = 0.275;
-  head.castShadow = true;
-  body.add(head);
-
-  const cap = new THREE.Mesh(
-    new THREE.SphereGeometry(0.046, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.55),
-    hatMat
-  );
-  cap.position.y = 0.281;
-  body.add(cap);
-
-  return { root, body, leftLeg, rightLeg };
-}
-
 /**
  * Enhances all road, sidewalk, plaza, wooden riverside promenade, and river water
- * materials in-place on the loaded city GLB, and adds lively boardwalk strollers,
+ * materials in-place on the loaded city GLB, and adds
  * waterfront deck footlights, road lane studs, and gentle riverside sparkles/fireflies.
  */
 export function enhanceCitySurfacesAndPromenade(
@@ -635,7 +558,7 @@ export function enhanceCitySurfacesAndPromenade(
   });
 
   // =========================================================================
-  // Lively Promenade & Road Details Group (instanced studs + riverside strollers + fireflies)
+  // Lively Promenade & Road Details Group (instanced studs + footlights + fireflies)
   // =========================================================================
   const lifeGroup = new THREE.Group();
   lifeGroup.name = 'PromenadeAndRoadLife';
@@ -708,23 +631,7 @@ export function enhanceCitySurfacesAndPromenade(
   catEyeMesh.instanceMatrix.needsUpdate = true;
   lifeGroup.add(catEyeMesh);
 
-  // C) 6 Charming Miniature Park Strollers walking calmly along BOTH West & East riverside wooden boardwalks!
-  const strollerConfigs = [
-    { bank: -1, lane: -1.36, zMin: -9.4, zMax: 9.4, z: -5.2, dir: 1, speed: 0.42, coat: 0xe86f51, hat: 0x264653, phase: 0.0 },
-    { bank: -1, lane: -1.52, zMin: -9.4, zMax: 9.4, z: 3.4, dir: -1, speed: 0.36, coat: 0x2a9d8f, hat: 0xf4a261, phase: 1.7 },
-    { bank: -1, lane: -1.42, zMin: -9.4, zMax: 7.4, z: 6.2, dir: -1, speed: 0.39, coat: 0xe9c46a, hat: 0x3b4d63, phase: 3.1 },
-    { bank: 1, lane: 1.38, zMin: -9.4, zMax: 9.4, z: -2.6, dir: 1, speed: 0.40, coat: 0x457b9d, hat: 0xf1faee, phase: 0.8 },
-    { bank: 1, lane: 1.54, zMin: -9.4, zMax: 9.4, z: 5.8, dir: -1, speed: 0.35, coat: 0xd96b96, hat: 0x2c3e50, phase: 2.5 },
-    { bank: 1, lane: 1.44, zMin: -9.4, zMax: 7.4, z: -7.6, dir: 1, speed: 0.44, coat: 0x6c8ef5, hat: 0xffcf56, phase: 4.2 },
-  ];
-
-  const strollers = strollerConfigs.map((cfg) => {
-    const fig = createStrollerFigure(cfg.coat, cfg.hat);
-    lifeGroup.add(fig.root);
-    return { ...cfg, ...fig };
-  });
-
-  // D) Drifting Waterfront Ambience Motes (sunlit pollen/water glints by day, warm golden fireflies by night!)
+  // C) Drifting Waterfront Ambience Motes (sunlit pollen/water glints by day, warm golden fireflies by night!)
   const MOTE_COUNT = 34;
   const moteGeo = new THREE.SphereGeometry(0.022, 8, 8);
   const moteMat = new THREE.MeshBasicMaterial({
@@ -762,34 +669,8 @@ export function enhanceCitySurfacesAndPromenade(
     }
   };
 
-  const update = (dt: number, elapsed: number) => {
+  const update = (_dt: number, elapsed: number) => {
     waterTimeUniform.value = elapsed;
-
-    // Advance strollers smoothly along the S-curve timber promenades
-    for (const st of strollers) {
-      st.z += st.dir * st.speed * dt;
-      if (st.z >= st.zMax) {
-        st.z = st.zMax;
-        st.dir = -1;
-      } else if (st.z <= st.zMin) {
-        st.z = st.zMin;
-        st.dir = 1;
-      }
-      const x = riverCenterXThree(st.z) + st.lane;
-      const y = boardwalkTopY(st.z);
-      st.root.position.set(x, y, st.z);
-
-      const aheadZ = st.z + st.dir * 0.15;
-      const aheadX = riverCenterXThree(aheadZ) + st.lane;
-      const yaw = Math.atan2(aheadX - x, aheadZ - st.z);
-      st.root.rotation.y = yaw;
-
-      // Gentle walking stride bob & leg swing
-      const stride = elapsed * st.speed * 13.5 + st.phase;
-      st.leftLeg.rotation.x = Math.sin(stride) * 0.42;
-      st.rightLeg.rotation.x = -Math.sin(stride) * 0.42;
-      st.body.position.y = Math.abs(Math.sin(stride)) * 0.014;
-    }
 
     // Float gentle waterfront sparkles / night fireflies
     for (let i = 0; i < MOTE_COUNT; i++) {
@@ -825,19 +706,6 @@ export function enhanceCitySurfacesAndPromenade(
       catEyeMat.dispose();
       moteGeo.dispose();
       moteMat.dispose();
-      for (const st of strollers) {
-        st.root.traverse((o) => {
-          if ((o as THREE.Mesh).isMesh) {
-            const mesh = o as THREE.Mesh;
-            mesh.geometry.dispose();
-            if (Array.isArray(mesh.material)) {
-              mesh.material.forEach((m) => m.dispose());
-            } else {
-              mesh.material.dispose();
-            }
-          }
-        });
-      }
     },
   };
 }

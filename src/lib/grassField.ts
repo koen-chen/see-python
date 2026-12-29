@@ -489,11 +489,119 @@ export interface LivingGrassField {
   dispose: () => void;
 }
 
-/**
- * Scatters ~1,100 3D breeze-swaying grass blade tufts & ~240 delicate park wildflowers
- * strictly on open exposed grass lawns (guaranteed zero clipping through roads, sidewalks,
- * entry courts, boardwalks, buildings, plazas, or the river via lightweight GLB surface check).
- */
+const PAVING_MARGIN = 0.22;
+
+// build_city_v11_preview.py: streets() and plots(), with Blender Y mapped to -Z.
+const OUT = 15.05, IN = 3.35, NORTH = -9, SOUTH = 9;
+const NORTH_R = 2.65, SOUTH_R = 1.9;
+const ROAD_MARGIN = 0.7 + PAVING_MARGIN; // EDGE includes both sidewalks.
+const walksAndPlazas = [
+  // [minX, maxX, minZ, maxZ]
+  [-14.35, -4.05, -4.1, -3.2], // Fountain promenade
+  [-9.65, -8.75, -3.2, 2.3], // Fountain approaches
+  [-10.78, -7.62, -2.93, 0.23], // Fountain square
+  [4.05, 14.35, 3.55, 4.55], // Transit promenade
+  [7.63, 8.53, -2.3, 3.55], // Compass approaches
+  [6.91, 9.25, 0.98, 3.32], // Compass square
+  [11.42, 12.02, -2.3, 8.3], // Maker north and south
+];
+
+function nearPaving(x: number, z: number): boolean {
+  // Include the outer stone lip and allow for the river's maximum slope.
+  const deck = 1.73 + 0.048;
+  if (Math.abs(x - riverCenterXThree(z)) <= deck + PAVING_MARGIN * Math.hypot(1, 0.76 * 0.395)) {
+    return true;
+  }
+  for (const [left, right, top, bottom] of walksAndPlazas) {
+    if (x >= left - PAVING_MARGIN && x <= right + PAVING_MARGIN &&
+        z >= top - PAVING_MARGIN && z <= bottom + PAVING_MARGIN) return true;
+  }
+
+  // Fold the two loops onto the east side. Only the transverse streets differ.
+  const u = Math.abs(x);
+  const northZ = NORTH + NORTH_R;
+  const southZ = SOUTH - SOUTH_R;
+  const outerX = OUT - NORTH_R;
+  const innerX = IN + NORTH_R;
+  const southX = OUT - SOUTH_R;
+  if (u <= southX && Math.abs(z - SOUTH) <= ROAD_MARGIN) return true;
+  if (u >= IN && u <= OUT && Math.abs(z + Math.sign(x) * 3) <= ROAD_MARGIN) return true;
+  if (z >= northZ && z <= SOUTH && Math.abs(u - IN) <= ROAD_MARGIN) return true;
+  if (z >= northZ && z <= southZ && Math.abs(u - OUT) <= ROAD_MARGIN) return true;
+  if (u >= innerX && u <= outerX && Math.abs(z - NORTH) <= ROAD_MARGIN) return true;
+
+  // Quarter circles, restricted to their actual quadrants.
+  if (z <= northZ && (u <= innerX || u >= outerX)) {
+    const cx = u <= innerX ? innerX : outerX;
+    return Math.abs(Math.hypot(u - cx, z - northZ) - NORTH_R) <= ROAD_MARGIN;
+  }
+  return z >= southZ && u >= southX &&
+    Math.abs(Math.hypot(u - southX, z - southZ) - SOUTH_R) <= ROAD_MARGIN;
+}
+
+// Index the GLB once in metre-wide cells. Raycasting every paving tile for
+// every probe would scan hundreds of thousands of triangles per lawn point.
+function createPavingProbe(cityModel: THREE.Object3D) {
+  const pavedObstacles: THREE.Mesh[] = [];
+  cityModel.updateMatrixWorld(true);
+  cityModel.traverse((obj) => {
+    if (!(obj instanceof THREE.Mesh)) return;
+    for (let cur: THREE.Object3D | null = obj; cur; cur = cur.parent) {
+      const name = cur.name.toLowerCase().replace(/[\s_]+/g, ' ').trim();
+      if (name === 'limestone island and timber promenades') {
+        if (/^City\.84bc82\b/i.test(obj.material.name)) return;
+      } else if (name !== 'charcoal avenues and concrete sidewalks' &&
+                 name !== 'entry courts' && name !== 'south bridge') continue;
+      pavedObstacles.push(obj);
+      return;
+    }
+  });
+  if (!pavedObstacles.length) throw new Error('City GLB has no recognized paving meshes');
+
+  const cells = new Map<number, THREE.Triangle[]>();
+  const cellKey = (x: number, z: number) => Math.floor(x) * 64 + Math.floor(z);
+  for (const mesh of pavedObstacles) {
+    const { index, attributes } = mesh.geometry;
+    const pos = attributes.position;
+    const vertices = Array.from({ length: pos.count }, (_, i) =>
+      new THREE.Vector3().fromBufferAttribute(pos, i).applyMatrix4(mesh.matrixWorld)
+    );
+    const vertex = (i: number) => vertices[index ? index.getX(i) : i];
+    for (let i = 0; i < (index?.count ?? pos.count); i += 3) {
+      const a = vertex(i), b = vertex(i + 1), c = vertex(i + 2);
+      // The limestone base extends under the entire lawn. Stop at grass level.
+      if (Math.max(a.y, b.y, c.y) <= 0) continue;
+      const tri = new THREE.Triangle(a, b, c);
+      for (let x = Math.floor(Math.min(a.x, b.x, c.x)); x <= Math.max(a.x, b.x, c.x); x++) {
+        for (let z = Math.floor(Math.min(a.z, b.z, c.z)); z <= Math.max(a.z, b.z, c.z); z++) {
+          const key = cellKey(x, z);
+          const bucket = cells.get(key);
+          if (bucket) bucket.push(tri);
+          else cells.set(key, [tri]);
+        }
+      }
+    }
+  }
+
+  const ray = new THREE.Ray(new THREE.Vector3(), new THREE.Vector3(0, -1, 0));
+  const hit = new THREE.Vector3();
+  const offsets = [0, -PAVING_MARGIN, PAVING_MARGIN];
+  return (x: number, z: number) => {
+    // Center, four sides and four corners also cover diagonal court edges.
+    for (const dx of offsets) {
+      for (const dz of offsets) {
+        ray.origin.set(x + dx, 1.8, z + dz);
+        const nearby = cells.get(cellKey(x + dx, z + dz));
+        if (!nearby) continue;
+        for (const { a, b, c } of nearby) {
+          if (ray.intersectTriangle(a, b, c, false, hit) && hit.y >= 0) return true;
+        }
+      }
+    }
+    return false;
+  };
+}
+
 export function createLivingGrassField(
   cityModel: THREE.Object3D
 ): LivingGrassField {
@@ -501,24 +609,7 @@ export function createLivingGrassField(
   group.name = 'LivingGrassField';
   const windUniform = { value: 0 };
 
-  // Collect ONLY the lightweight ground obstacle meshes (roads, sidewalks, entry courts, bridge)
-  const pavedObstacles: THREE.Object3D[] = [];
-  cityModel.updateMatrixWorld(true);
-  cityModel.traverse((obj) => {
-    if (!(obj as THREE.Mesh).isMesh) return;
-    let cur: THREE.Object3D | null = obj;
-    while (cur) {
-      if (
-        cur.name === 'Charcoal avenues and concrete sidewalks' ||
-        cur.name === 'Entry courts' ||
-        cur.name === 'South bridge'
-      ) {
-        pavedObstacles.push(obj);
-        break;
-      }
-      cur = cur.parent;
-    }
-  });
+  const hitsPaving = createPavingProbe(cityModel);
 
   // Separate colliders: buildings/plazas/benches/cafe sets get generous clearance; tree trunks get tight clearance so grass clusters naturally around trees!
   const solidPolys: { pts: number[][]; pad: number }[] = [];
@@ -548,49 +639,24 @@ export function createLivingGrassField(
     r: c.r + 0.18,
   }));
 
-  const raycaster = new THREE.Raycaster();
-  const rayOrigin = new THREE.Vector3();
-  const rayDir = new THREE.Vector3(0, -1, 0);
-  const checkOffsets: [number, number][] = [
-    [0, 0],
-    [0.15, 0],
-    [-0.15, 0],
-    [0, 0.15],
-    [0, -0.15],
-  ];
-
   const isOpenLawn = (x: number, z: number): boolean => {
-    // 1. Inside island rounded rim with clean margin
+    // Inside island rounded rim with clean margin
     if (Math.abs(z) > 10.38) return false;
     if (Math.abs(x) > islandHalfX(z) - 0.36) return false;
 
-    // 2. Outside river + timber promenades + stone curb
-    if (Math.abs(x - riverCenterXThree(z)) < 1.98) return false;
+    if (nearPaving(x, z)) return false;
 
-    // 3. Outside Compass Plaza & Fountain Plaza circles
-    if (Math.hypot(x - 8.08, z - 2.15) < 1.48) return false;
-    if (Math.hypot(x - -9.2, z - -1.35) < 1.82) return false;
-
-    // 4. Outside all streetlamps
+    // Outside all streetlamps
     for (const c of lampCircles) {
       if (Math.hypot(x - c.x, z - c.z) < c.r) return false;
     }
 
-    // 5. Outside all building/bench/cafe/monument/trunk footprints
+    // Outside all building/bench/cafe/monument/trunk footprints
     for (const poly of solidPolys) {
       if (pointInExpandedPolygon(x, z, poly.pts, poly.pad)) return false;
     }
 
-    // 6. Verify neither center nor 15cm perimeter hits roads, sidewalks, entry courts, or bridge!
-    if (pavedObstacles.length > 0) {
-      for (const [ox, oz] of checkOffsets) {
-        rayOrigin.set(x + ox, 1.8, z + oz);
-        raycaster.set(rayOrigin, rayDir);
-        const hits = raycaster.intersectObjects(pavedObstacles, false);
-        if (hits.length > 0) return false;
-      }
-    }
-    return true;
+    return !hitsPaving(x, z);
   };
 
   const rand = mulberry32(20261229);
@@ -614,9 +680,12 @@ export function createLivingGrassField(
         tint: rand(),
       });
       if (rand() < 0.26) {
+        const fx = x + (rand() - 0.5) * 0.08;
+        const fz = z + (rand() - 0.5) * 0.08;
+        if (!isOpenLawn(fx, fz)) continue;
         flowerSpots.push({
-          x: x + (rand() - 0.5) * 0.08,
-          z: z + (rand() - 0.5) * 0.08,
+          x: fx,
+          z: fz,
           scale: 0.78 + rand() * 0.45,
           rot: rand() * Math.PI * 2,
           colorIdx: Math.floor(rand() * 4),
@@ -648,9 +717,12 @@ export function createLivingGrassField(
       });
 
       if (rand() < (nearRiver ? 0.24 : 0.16)) {
+        const fx = x + (rand() - 0.5) * 0.1;
+        const fz = z + (rand() - 0.5) * 0.1;
+        if (!isOpenLawn(fx, fz)) continue;
         flowerSpots.push({
-          x: x + (rand() - 0.5) * 0.1,
-          z: z + (rand() - 0.5) * 0.1,
+          x: fx,
+          z: fz,
           scale: 0.75 + rand() * 0.48,
           rot: rand() * Math.PI * 2,
           colorIdx: Math.floor(rand() * 4),
@@ -692,7 +764,7 @@ export function createLivingGrassField(
     mat.customProgramCacheKey = () => key;
   };
 
-  // 1. Instanced 3D Grass Tufts (1 single draw call!)
+  // Instanced 3D Grass Tufts (1 single draw call!)
   const tuftGeo = createGrassTuftGeometry();
   const tuftMat = new THREE.MeshStandardMaterial({
     color: 0xffffff,
