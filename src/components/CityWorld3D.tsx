@@ -1,3 +1,4 @@
+import { createBayOceanEnvironment } from '../lib/bayOcean';
 import React, { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
@@ -16,10 +17,10 @@ import {
 import {
   createCloudMesh,
   createRobotRig,
-  createSkyDome,
+  createBaySky,
   hasWebGLSupport,
   setupCinemaRenderer,
-  updateSkyDome,
+  bayHorizon,
   type WorldThemeMode,
 } from '../lib/threeHelpers';
 import {
@@ -776,15 +777,10 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
     if (!el) return;
 
     const scene = new THREE.Scene();
-    scene.fog = new THREE.FogExp2(
-      themeRef.current === 'day' ? 0xd8e5f0 : 0x0b152a,
-      0.0072
-    );
-
     const width = el.clientWidth || window.innerWidth;
     const height = el.clientHeight || window.innerHeight;
     // Narrow 30-deg architectural-maquette FOV for crisp isometric Silicon Valley diorama clarity
-    const camera = new THREE.PerspectiveCamera(30, width / height, 0.1, 220);
+    const camera = new THREE.PerspectiveCamera(30, width / height, 0.1, 400);
     camera.position.set(0.0, 34.0, 29.0);
 
     const renderer = new THREE.WebGLRenderer({
@@ -799,8 +795,9 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
     el.appendChild(renderer.domElement);
 
     // Sky Dome
-    const skyDome = createSkyDome(themeRef.current);
-    scene.add(skyDome);
+    const skyDome = createBaySky(themeRef.current);
+    const bay = createBayOceanEnvironment(themeRef.current);
+    scene.add(skyDome.sky, bay.group);
 
     // OrbitControls — supports smooth horizontal ground panning (Right-drag / Shift+drag / Space+drag) & top-down overview
     const controls = new OrbitControls(camera, renderer.domElement);
@@ -809,7 +806,7 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
     controls.enablePan = true;
     controls.screenSpacePanning = false;
     controls.panSpeed = 1.2;
-    controls.maxPolarAngle = Math.PI / 2.22;
+    controls.maxPolarAngle = Math.PI / 2 - .105;
     controls.minPolarAngle = 0.08;
     controls.minDistance = 7.5;
     controls.maxDistance = 68;
@@ -840,19 +837,6 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
     const rimLight = new THREE.DirectionalLight(0xb8dcff, 0.55);
     rimLight.position.set(14, 14, -14);
     scene.add(rimLight);
-
-    // Infinite soft cloud-sea backdrop below the floating futuristic island
-    const seaPlane = new THREE.Mesh(
-      new THREE.PlaneGeometry(220, 220),
-      new THREE.MeshStandardMaterial({
-        color: 0xd0e2f2,
-        roughness: 0.78,
-        metalness: 0.04,
-      })
-    );
-    seaPlane.rotation.x = -Math.PI / 2;
-    seaPlane.position.y = -2.6;
-    scene.add(seaPlane);
 
     // Ground walkable collider plane covering the 33m x 21.6m V13 island (for click-to-walk!)
     const walkPlane = new THREE.Mesh(
@@ -1778,11 +1762,12 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
 
     // Apply Day / Night lighting smoothly (sunlit maquette in Day; lit streetlamps, glowing building lamps/signs/windows in Night!)
     const applyTheme = (mode: WorldThemeMode) => {
-      updateSkyDome(skyDome, mode);
+      skyDome.setTheme(mode);
+      bay.setTheme(mode);
       const isNight = mode === 'night';
       scene.fog = new THREE.FogExp2(
-        isNight ? 0x0b152a : 0xd8e5f0,
-        isNight ? 0.011 : 0.0072
+        bayHorizon[mode],
+        isNight ? 0.006 : 0.0045
       );
       hemiLight.intensity = isNight ? 0.48 : 0.94;
       hemiLight.color.setHex(isNight ? 0x4b70be : 0xf6fbff);
@@ -1790,9 +1775,6 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
       sunLight.color.setHex(isNight ? 0x86b8ff : 0xfff7ec);
       rimLight.intensity = isNight ? 0.78 : 0.55;
       scene.environmentIntensity = isNight ? 0.28 : 0.58;
-      (seaPlane.material as THREE.MeshStandardMaterial).color.setHex(
-        isNight ? 0x091326 : 0xcbdbe9
-      );
       for (const cl of clouds) {
         cl.mesh.visible = !isNight;
       }
@@ -2301,6 +2283,8 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
         camera.position.y += clampedY - controls.target.y;
         controls.target.set(clampedX, clampedY, clampedZ);
       }
+      skyDome.sky.position.copy(camera.position);
+      bay.update(t);
       renderer.render(scene, camera);
     };
     animate();
@@ -2342,6 +2326,8 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
       citySurfaces?.dispose();
       livingGrass?.dispose();
       lawnTextures.dispose();
+      bay.dispose();
+      skyDome.dispose();
       controls.dispose();
       pmrem.dispose();
       renderer.dispose();

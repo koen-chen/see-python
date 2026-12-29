@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { inletShader } from './bayOcean';
 
 function riverCenterXThree(zThree: number): number {
   const yBlender = -zThree;
@@ -528,6 +529,7 @@ export function enhanceCitySurfacesAndPromenade(
             `#include <common>
             uniform float uWaterTime;
             uniform float uWaterNight;
+            ${inletShader}
             varying vec3 vWaterWorldPos;`
           )
           .replace(
@@ -549,9 +551,20 @@ export function enhanceCitySurfacesAndPromenade(
             waterCol += vec3(0.32, 0.48, 0.50) * shimmer * mix(0.28, 0.16, uWaterNight);
             waterCol = mix(waterCol, vec3(0.82, 0.96, 0.98), foamEdge * mix(0.38, 0.18, uWaterNight));
             diffuseColor.rgb = waterCol;`
+          )
+          .replace(
+            '#include <fog_fragment>',
+            `#include <fog_fragment>
+            // Match the bay after the canal's PBR highlights, tone mapping and fog.
+            float glare = smoothstep(.55,.96,gl_FragColor.r) * (1.-uWaterNight);
+            gl_FragColor.rgb = mix(gl_FragColor.rgb, linearToOutputTexel(vec4(waterCol,1.)).rgb,
+                                   .68*glare);
+            vec3 inlet = inletColor(vWaterWorldPos.xz, uWaterTime, uWaterNight);
+            gl_FragColor.rgb = mix(gl_FragColor.rgb, linearToOutputTexel(vec4(inlet,1.)).rgb,
+                                   smoothstep(9.15,10.77,abs(vWaterWorldPos.z)));`
           );
       };
-      std.customProgramCacheKey = () => 'see-python-river-water-v1';
+      std.customProgramCacheKey = () => 'see-python-river-water-v2';
       std.needsUpdate = true;
       waterMatRef = std;
     }

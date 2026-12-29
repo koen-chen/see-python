@@ -19,6 +19,7 @@
 | `src/data/cityColliders.json` | 自动导出的建筑/树木/座椅/路灯精确多边形与圆杆碰撞体 |
 | `src/data/cityTrafficPaths.json` | 自动导出的无人穿梭车闭合巡航路线 |
 | `src/components/CityWorld3D.tsx` | Three.js 场景渲染、昼夜光照切换、招牌自发光控制、拱桥高程同步、机器人 A* 寻路、游船/无人车/无人机动画 |
+| `src/lib/bayOcean.ts` | 海湾水面、岸线浪花、帆船与远山。由城市组件同步昼夜、逐帧更新并释放资源，天空与星月由 `threeHelpers.ts` 的 `createBaySky` 提供 |
 | `src/lib/cityCollision.ts` | 机器人碰撞解析与 A* 寻路引擎（岛屿边界 `±15.8 × ±10.2`） |
 | `src/styles/main.css` | 全局与昼夜模式（`.game-viewport--night`）UI 样式与文字配色 |
 
@@ -27,6 +28,7 @@
 ## 2. 坐标系与尺寸约定（核心防坑）
 
 - **岛屿尺寸**：`33.0 m × 21.6 m`（Blender 中 `X ∈ [-16.5, +16.5]`, `Y ∈ [-10.8, +10.8]`，Z 向上）。
+- **海湾岸线**：`coastal_foundation()` 独立生成压顶、海堤、潮间带礁石与延至 −2.35 m 的水下台地。保留原岛面网格名供草地检测。修改岸线时同步 `bayOcean.ts` 的圆角矩形（半宽 16.5、半深 10.8、圆角 3.6 m）与两端河口（半宽 1.02 m）。海面基准 −0.125 m，河口抬至 −0.095 m，岛内由运河网格接管。
 - **Blender → Three.js 坐标转换**（导出启用 `export_yup=True`）：
   - `three.x = blender.x`
   - `three.y = blender.z`（高度）

@@ -38,6 +38,80 @@ export function setupCinemaRenderer(
   return pmrem;
 }
 
+export const bayHorizon = { day: 0xc1e8fc, night: 0x293f63 };
+export const moonDirection = new THREE.Vector3(.29,.115,-1).normalize();
+
+export function createBaySky(mode: WorldThemeMode) {
+  const sky = new THREE.Mesh(new THREE.SphereGeometry(355, 48, 32), new THREE.ShaderMaterial({
+    side: THREE.BackSide, depthWrite: false,
+    uniforms: {
+      horizon: { value: new THREE.Color() }, night: { value: 0 }, moon: { value: moonDirection },
+    },
+    vertexShader: `
+      varying vec3 dir;
+      void main(){
+        dir = position;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.);
+      }`,
+    fragmentShader: `
+      varying vec3 dir;
+      uniform vec3 horizon, moon;
+      uniform float night;
+      void main(){
+        vec3 ray = normalize(dir);
+        float h = pow(max(ray.y,0.),.57);
+        vec3 sky = mix(horizon,mix(vec3(.077,.42,.94),vec3(.001,.003,.016),night),
+                       smoothstep(0.,mix(.73,.49,night),h));
+        float r = distance(ray,moon);
+        sky += night * smoothstep(0.,.055,ray.y) * vec3(.72,.85,1.) * (.98*(1.-smoothstep(.017,.018,r))
+               + .21*exp(-r*28.) + .056*exp(-r*6.));
+        gl_FragColor = vec4(sky,1.);
+        #include <colorspace_fragment>
+      }`,
+  }));
+  sky.renderOrder = -3;
+  const points = [];
+  for (let i = 0; i < 8900; i++) {
+    const a = i * 2.39996323;
+    const y = .045 + .955*(i + .45*Math.sin(47*i))/8900;
+    const r = Math.sqrt(1-y*y);
+    points.push(340*r*Math.cos(a),340*y,340*r*Math.sin(a));
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position',new THREE.Float32BufferAttribute(points,3));
+  const stars = new THREE.Points(geo, new THREE.ShaderMaterial({
+    depthWrite: false,
+    vertexShader: `
+      varying float intensity;
+      void main(){
+        intensity = smoothstep(.035,.13,position.y/340.)*(.55+.45*sin(position.x));
+        gl_PointSize = 1.4 + 1.9*intensity;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.);
+      }`,
+    fragmentShader: `
+      varying float intensity;
+      void main(){
+        gl_FragColor = vec4(.8,.91,1.,intensity*(1.-smoothstep(.08,.5,length(gl_PointCoord-.5))));
+      }`,
+    transparent: true,
+  }));
+  stars.renderOrder = -2;
+  sky.add(stars);
+  function setTheme(theme: WorldThemeMode) {
+    stars.visible = theme === 'night';
+    sky.material.uniforms.night.value = Number(stars.visible);
+    sky.material.uniforms.horizon.value.setHex(bayHorizon[theme]);
+  }
+  setTheme(mode);
+  return { sky, setTheme, dispose() {
+    sky.removeFromParent();
+    geo.dispose();
+    stars.material.dispose();
+    sky.geometry.dispose();
+    sky.material.dispose();
+  }};
+}
+
 /**
  * Procedural Sky Dome with smooth vertical zenith-to-horizon gradient
  */

@@ -99,12 +99,82 @@ def quad(points,z,color):
     geo.add([(x,y,z) for x,y in points],[(0,1,2,3)],color)
 
 
+def coastal_foundation(ys):
+    """Two open strips, running from the south channel to the north channel."""
+    from random import Random
+    rng = Random(501)
+    stone = ('75808a', '5b6670', '8e897f')
+    for side in (-1, 1):
+        path = []
+        for end in (-1, 1):
+            y = end*Y
+            start = river(y) + side*BANK
+            length = X-R-side*start
+            count = ceil(length/.38)
+            bank = [(start+side*length*i/count, y, 0, end) for i in range(count+1)]
+            if end < 0:
+                path.extend(bank)
+                for v in ys[1:-1]:
+                    x = rim(v)
+                    path.append((side*x, v, side*min(1,(x-X+R)/R),
+                                 (v-max(R-Y,min(Y-R,v)))/R))
+            else:
+                path.extend(reversed(bank))
+
+        previous = None
+        for i,(x,y,nx,ny) in enumerate(path):
+            def offset(d, z):
+                return (x+d*nx, y+d*ny, z)
+
+            scale = rng.uniform(.76,1)
+            profile = [
+                (0,0), (.105,0), (.12,-.025), (.12,-.054), (.075,-.064),
+                (.115,-.24), (.35,-.18), (.59*scale,-.35), (.76*scale,-.42),
+                (.91*scale,-.79), (1.25*scale,-1.15), (1.75*scale,-1.48), (2.6*scale,-2.35)
+            ]
+            row = [offset(d,z) for d,z in profile]
+            colors = ['e2d8c5']*4 + ['bfb5a3' if i%6 else 'b4aa99'] + list(stone) + [
+                '75808a', '5b6670', '69939e', '4f7887']
+            if previous:
+                for j,color in enumerate(colors):
+                    face = [previous[j], previous[j+1], row[j+1], row[j]]
+                    geo.add(face if side>0 else face[::-1], [(0,1,2,3)], color)
+            if i in (0,len(path)-1):
+                cap = row + [offset(0,-2.35)]
+                geo.add(cap if (i==0)==(side>0) else cap[::-1],
+                        [tuple(range(len(cap)))], '75808a')
+            previous = row
+
+            # Compact clusters separated by quiet stretches of dressed quay.
+            headland = (nx*ny != 0 or abs(x)<3 or sin(.95*x+1.3*y)>.64)
+            if rng.random() > (.47 if headland else .045):
+                continue
+            for k in range(rng.randint(2,5)):
+                radius = rng.uniform(.19,.39) if k==0 else rng.uniform(.075,.24)
+                shift = rng.uniform(-.39,.39)
+                d = radius + rng.uniform(.11,.46)
+                cx,cy,_ = offset(d,0)
+                cx,cy = cx-ny*shift,cy+nx*shift
+                # Each rock fits inside a disk outside the convex rim's tangent.
+                if side*(cx-river(Y if cy>0 else -Y)) <= BANK+radius+.01:
+                    continue
+                peak = rng.uniform(-.09,.012) if k==0 else rng.uniform(-.21,-.04)
+                angles = [j*pi/3+rng.uniform(-.24,.24) for j in range(6)]
+                rows = [[(cx+radius*f*cos(a),cy+radius*f*sin(a),z-rng.random()*.046)
+                         for a in angles] for f,z in
+                        [(.84,-.68),(1,peak-.14),(rng.uniform(.32,.73),peak)]]
+                c.loft(rows,rng.choice(stone))
+    # Continuous submerged channel floor under the original water mesh.
+    for a,b in zip(ys,ys[1:]):
+        quad([(river(v)+s*BANK,v) for v,s in ((a,-1),(a,1),(b,1),(b,-1))],
+             -.30,'4f7887')
+    geo.finish('Coastal seawall and tidal reef', bevel=0)
+
+
 def island():
     # Sample the same banks for the ground cut, quay walls, decking and audit.
     ys = [-Y+i*.1 for i in range(217)]
-    outline = [(rim(y),y) for y in ys]+[(-rim(y),y) for y in reversed(ys)]
-    c.loft([[(s*x,s*y,z) for x,y in outline] for s,z in
-            [(.96,-1.05),(.995,-.68),(1,-.54),(1,-.29)]],c.STONE)
+    coastal_foundation(ys)
     for a,b in zip(ys,ys[1:]):
         u,v=river(a),river(b)
         def band(lo,hi):
@@ -127,8 +197,6 @@ def island():
                 c.loft([[(xx,yy,0.0) for xx,yy in p],
                         [(xx,yy,boardwalk_top_z(yy)) for xx,yy in p]],
                        c.rng.choice(('c68e61','d7a778','d09b70','deb388')) if timber else c.WALK)
-    for a,b in zip(outline,outline[1:]+outline[:1]):
-        geo.add([(*a,-.29),(*b,-.29),(*b,0),(*a,0)],[(0,1,2,3)],c.STONE)
     for _ in range(151):
         y=c.rng.uniform(-10.7,10.7)
         box(river(y)+c.rng.uniform(-.8,.8),y,-.093,c.rng.uniform(.05,.22),.012,.004,'83d9df',.09)
