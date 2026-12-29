@@ -2053,7 +2053,7 @@ def _write_colliders_from_fixtures(json_path):
             world_pts = [p for p in (mat @ v.co for v in ev.data.vertices) if p.z > 0.06]
             add_poly("Fountain", world_pts)
             counts["fountain"] = counts.get("fountain", 0) + 1
-        elif key in ("bench", "flowers", "shrub", "cafe_set"):
+        elif key in ("Monument", "bench", "flowers", "shrub", "cafe_set"):
             world_pts = [mat @ v.co for v in ev.data.vertices]
             add_poly(obj.name, world_pts)
             counts[key] = counts.get(key, 0) + 1

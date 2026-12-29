@@ -1,4 +1,4 @@
-"""16 通信塔. Riverfront broadcast tower and Ch16 station response board."""
+"""16 通讯信号塔. Riverfront broadcast tower and Ch16 station response board."""
 from math import sin,cos,pi
 from pathlib import Path
 import sys
@@ -108,7 +108,7 @@ def build_building_16(collection):
     b(0,-.513,.822,.965,.214,.037,slate)
     b(0,-.55,.905,.922,.078,.149,cobalt)
     b(0,-.593,.841,.924,.01,.012,brass)
-    lettering('通信塔',.129,-.595,.911,.105,white,width=.49)
+    lettering('通讯塔',.129,-.595,.911,.105,white,width=.49)
     badge(-.302,-.599,.93,.16)
     b(.578,-.493,.789,.016,.218,.022,slate)
     for s in (-1,1):badge(.578,-.524,.693,.094,s*pi/2)

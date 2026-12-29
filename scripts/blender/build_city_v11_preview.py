@@ -27,7 +27,7 @@ SITES = {
     4:(-13.08,-6,0,-8.3), 1:(-10.49,-6,0,-8.3),
     2:(-7.8,-6,0,-8.3), 3:(-5.37,-6,90,-4.05),
     16:(5.74,5.75,-90,4.05), 18:(9.2,6.12,0,3.7), 15:(12.8,5.7,0,3.7),
-    "Compass":(8.08,-2.15,180,2.3),
+    "Monument":(5.52,-.65,0,-3.55), "Compass":(8.08,-2.15,180,2.3),
     10:(10.32,-.35,0,-3.55), 11:(13.19,-.95,-90,12.02),
     6:(5.5,-6.23,0,-8.3), 7:(8.08,-7.62,0,-8.3),
     14:(10.42,-6.2,90,11.42), 12:(13.2,-6.2,-90,12.02),
@@ -335,12 +335,12 @@ def measured(road_shapes=None):
 def plots():
     for key,(x,y,yaw,_) in SITES.items():
         # Bespoke meshes are already in final metres, including door offsets.
-        scale = 1.0 if key in BUILDERS else c.SITES[key][3]
+        scale = 1.0 if key in BUILDERS or key == "Monument" else c.SITES[key][3]
         c.SITES[key]=(x,y,yaw,scale)
-    for key,build in BUILDERS.items():
+    for key,build in {**BUILDERS, "Monument": buildings.build_python_monument}.items():
         x,y,yaw,_=SITES[key]
         obj=build(c.group)
-        assert obj.name==f"Building_{key:02d}"
+        assert obj.name == ("Python_Monument" if key == "Monument" else f"Building_{key:02d}")
         obj.location=(x,y,0)
         obj.rotation_euler.z=yaw*pi/180
         c.fixtures.append((obj,key))
@@ -371,7 +371,7 @@ def plots():
         dx,dy=x-fy*offset,y+fx*offset
         left,front=p[0]-.2,p[1]-.2
         w,d=p[2]-p[0]+.4,p[3]-p[1]+.4
-        if not isinstance(key,int):
+        if key in ("Fountain", "Compass"):
             radius=1.58 if key=='Fountain' else 1.17
             left,front,w,d=x-radius,y-radius,2*radius,2*radius
         pad=rect(left+w/2,front+d/2,w,d)
@@ -404,7 +404,7 @@ def plots():
     for label,q in walks:
         assert c.nearest(q,c.roads+[v for k,v in walks if k!=label]+
                          [pads['Fountain'],pads['Compass']])<1e-5,label
-    geo.finish('Twenty entry courts',bevel=.002)
+    geo.finish('Entry courts',bevel=.002)
 
 
 def gardens():
@@ -522,9 +522,16 @@ def audit():
     expected += [f'RoadLamp_{side}{i:02}' for side in 'WE' for i in range(1,5)]
     assert sorted(lamps) == sorted(expected)
     print(f'PASS: {len(lamps)} lamps (10 river, 8 road)')
+    monument, = (obj for obj,key in c.fixtures if key == "Monument")
+    for name in ("City.2f7cf6", "City.ffc933", "City.7ef6e8"):
+        mat = monument.data.materials[name]
+        shader = next(n for n in mat.node_tree.nodes if n.type == 'BSDF_PRINCIPLED')
+        strength = shader.inputs['Emission Strength'].default_value
+        assert strength > 0, name
+        print(f'PASS: {monument.name} {name} emission {strength:.2f}')
     paths=dict(walks)
     for obj,key in c.fixtures:
-        if isinstance(key,int):
+        if isinstance(key,int) or key == "Monument":
             # Transform the path centre back to the building's local front axis.
             x0,y0,x1,y1,_=paths[obj.name]
             local=obj.matrix_world.inverted() @ Vector(((x0+x1)/2,(y0+y1)/2,0))
@@ -549,7 +556,7 @@ def audit():
             if c.box_gap(p,q)<best.get(label,(float('inf'),''))[0]:
                 check(label,c.separation(p,q),name+' / '+other,.85 if both else 0)
     for label,q in walks:
-        check('walkway-building',c.nearest(q,[p for _,k,p in items if isinstance(k,int)]),label)
+        check('walkway-building',c.nearest(q,[p for _,k,p in items if isinstance(k,int) or k == "Monument"]),label)
         check('walkway-asphalt',c.nearest(q,c.asphalt),label)
         check('walkway-bank',c.nearest(q,c.banks),label)
         for road in c.roads:

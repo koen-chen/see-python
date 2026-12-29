@@ -1,4 +1,4 @@
-"""15 智能快递分拣屋. Standalone review plate for the parcel workshop."""
+"""15 智能快递分拣站. Standalone review plate for the parcel workshop."""
 from math import sin, cos, pi
 from pathlib import Path
 import sys
@@ -162,7 +162,7 @@ def build_building_15(collection):
         b(0,.058,z,w,depth,h,col)
     b(0,-.55,.85,1.288,.097,.184,blue)
     b(0,-.602,.769,1.28,.012,.014,orange)
-    lettering('智能快递分拣屋',.119,-.603,.859,.113,white,width=.94)
+    lettering('智能快递分拣站',.154,-.603,.859,.113,white,width=.89)
     for rad,y,col in [(.143,-.617,orange),(.129,-.627,white),(.118,-.634,navy)]:
         r((-.463,-.58,.866),(-.463,y,.866),rad,col,64)
     def facet(points,col,y=-.641):

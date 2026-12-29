@@ -1,4 +1,4 @@
-"""05 路灯控制塔. Riverfront lighting station, built in final city metres."""
+"""05 城市照明控制塔. Riverfront lighting station, built in final city metres."""
 from math import sin,cos,pi
 from pathlib import Path
 import sys

@@ -1,4 +1,4 @@
-"""06 公交总站. Autonomous shuttle terminal at final city scale."""
+"""06 长途汽车站. Autonomous shuttle terminal at final city scale."""
 from math import sin,cos,pi
 from pathlib import Path
 import sys

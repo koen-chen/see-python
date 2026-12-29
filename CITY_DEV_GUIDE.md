@@ -11,6 +11,7 @@
 | `scripts/blender/build_city_v11_preview.py` | **3D 城市总装与生产导出入口**：岛屿、S 形河道、长跨拱桥、路网、18 盏路灯、绿化、零碰撞审计 `audit()` 与 `export_v11_production()` |
 | `scripts/blender/build_city_diorama.py` | 基础几何原语库（`box`/`cyl`/`rod`/`hoop`/`loft`/`strip`/`tree`/`bench`/`lamp`/`cafe_set`）与碰撞 JSON 导出工具 |
 | `scripts/blender/buildings/b01_bakery.py` ~ `b19_city_hq.py` | **18 栋独立建筑模块**（可单独运行 `showcase()` 渲染特写，也可被总装脚本按 1:1 真实米制装配） |
+| `scripts/blender/buildings/python_monument.py` | 19 号地块的 Python 纪念碑，由 `build_python_monument` 生成单个网格 |
 | `scripts/blender/buildings/river_lamp.py` | 沿河 10 盏直杆顶装复古铁艺灯独立模块（`BULB_X = 0.0`, `BULB_Z = 1.06`） |
 | `scripts/blender/buildings/signage.py` | 中文 3D 招牌文字生成工具（使用系统字体 `/System/Library/Fonts/STHeiti Medium.ttc`） |
 | `public/models/city_diorama.glb` | 导出的 Draco 压缩生产级 3D 城市模型 |
@@ -50,8 +51,8 @@
 | 02 | 智能便利店（24h 发光招牌） | `b02_convenience.py` | 南 (`0°`) |
 | 03 | 街角咖啡亭 | `b03_kiosk.py` | 东 (`90°`) |
 | 04 | 甜品外送屋 | `b04_dessert_delivery.py` | 南 (`0°`) |
-| 05 | 路灯控制塔 | `b05_lamp_tower.py` | 南 (`0°`) |
-| 06 | 公交总站 | `b06_bus_terminal.py` | 南 (`0°`) |
+| 05 | 城市照明控制塔 | `b05_lamp_tower.py` | 南 (`0°`) |
+| 06 | 长途汽车站 | `b06_bus_terminal.py` | 南 (`0°`) |
 | 07 | 公交站台（贴南侧路边） | `b07_bus_stop.py` | 南 (`0°`) |
 | 08 | 萌宠驿站 | `b08_pet_station.py` | 东 (`90°`) |
 | 09 | 星光小影院 | `b09_starlight_cinema.py` | 南 (`0°`) |
@@ -60,12 +61,15 @@
 | 12 | 应急检修站 | `b12_emergency_station.py` | 西 (`-90°`) |
 | 13 | 图书馆 | `b13_library.py` | 西 (`-90°`) |
 | 14 | 共享单车站 | `b14_bike_station.py` | 东 (`90°`) |
-| 15 | 智能快递分拣屋 | `b15_parcel_sorter.py` | 南 (`0°`) |
-| 16 | 通信塔 | `b16_comm_tower.py` | 西 (`-90°`) |
+| 15 | 智能快递分拣站 | `b15_parcel_sorter.py` | 南 (`0°`) |
+| 16 | 通讯信号塔 | `b16_comm_tower.py` | 西 (`-90°`) |
 | 17 | 气象站 | `b17_weather_station.py` | 南 (`0°`) |
 | 18 | 科技大厦 | `b19_city_hq.py` | 南 (`0°`) |
 
-- **18 科技大厦**沿用 `b19_city_hq.py`，导出为 `Building_18`，东北地块为 `(9.2, 6.12, 0, 3.7)`。罗盘广场旁 `(5.52, -0.65)` 保留为开放草地。
+- **18 科技大厦**沿用 `b19_city_hq.py`，导出为 `Building_18`，东北地块为 `(9.2, 6.12, 0, 3.7)`。
+- **19 号地块 · Python 纪念碑**位于罗盘广场西侧，Blender 平面坐标为 `(5.52, -0.65)`，高程为 0，对应 Three.js `(5.52, 0, +0.65)`。朝向为 `0°`，南侧铭牌面向 Three.js `+Z`。铺石平台通过 0.90 m 宽的步道向南接入 `Transit promenade`（Blender `y = -3.55`），机器人在碑前的 Three.js `(x, z) = (5.52, 1.90)` 停靠。
+  - 保持对象名 `Python_Monument` 和字符串设施键 `"Monument"`。碰撞导出器按网格投影生成同名多边形，`cityBuildings.json` 仅包含章节 1–18。
+- 15 号建筑门楣写作「智能快递分拣站」，16 号建筑门楣使用简称「通讯塔」。
 - **18 盏路灯**：
   - 沿河 10 盏复古铁艺灯：`RiverLamp_01`–`RiverLamp_10`（等距 `Y = -6.6, -2.7, 1.2, 5.1, 9.0`，用于第 05 章循环点亮演示；**切勿更改命名**）。
   - 东西外环道 8 盏现代路灯：`RoadLamp_W01`–`W04`（`x = -15.84`）、`RoadLamp_E01`–`E04`（`x = +15.84`）。
@@ -74,6 +78,7 @@
 
 ## 4. 昼夜灯光与发光材质规范
 
+- **Python 纪念碑**保留三种专属发光材质，供 Three.js 在 90/90 完成时切换点亮状态。Blender 中 `City.2f7cf6`、`City.ffc933`、`City.7ef6e8` 的发光强度依次为 0.72、0.54、1.90，导出前由 `audit()` 检查。
 - **路灯灯泡材质**：沿河与道路路灯灯泡统一使用 `c.HONEY`（导出材质名 `City.ffe2a2*`），`CityWorld3D.tsx` 会在白天自动熄灭（`0.06`）、夜晚高亮（`4.8`）并叠加金色光晕与地面光池。
 - **02 智能便利店招牌**：使用独立发光材质 `City.fffff6`（白底灯箱，夜景 `1.05`）与 `City.008f4c` / `City.f2540c`（高饱和绿字 `24` 与橙袋，夜景 `0.55`），避免 ACES 色调映射泛白；不要在招牌正面叠放白色 Sprite 光晕。
 - **建筑玻璃内透**：`CityWorld3D.tsx` 会自动检测建筑内 `transparent && opacity < 0.72` 的玻璃材质，在夜景下按区域赋予暖黄或冷青室内灯光。
@@ -96,7 +101,7 @@ cd scripts/blender && /Applications/Blender.app/Contents/MacOS/Blender --backgro
 
 导出过程中会自动执行 `audit()`，确认输出包含：
 - `PASS: 18 lamps (10 river, 8 road)`
-- `PASS: 18 aligned entrances, 26 pedestrian paths`
+- `PASS: 18 aligned entrances, 27 pedestrian paths`
 - `PASS: ... footprints, zero collisions`
 
 ### ② 清理缓存并构建前端
@@ -105,11 +110,41 @@ rm -rf scripts/blender/__pycache__ scripts/blender/buildings/__pycache__
 npm run build
 ```
 
-### ③ 离线验证 18 栋建筑寻路全可达（可选，耗时 <1s）
+### ③ 离线验证 18 栋建筑与纪念碑寻路全可达（可选，耗时 <1s）
 ```bash
-./node_modules/.bin/esbuild src/lib/cityCollision.ts --bundle --platform=node --format=cjs --outfile=/tmp/test_col.cjs && \
-node -e "const col=require('/tmp/test_col.cjs'); const blds=require('./src/data/cityBuildings.json'); const E=new Set([3,8,14]),W=new Set([11,12,13,16]),N=new Set(); const stand=(b)=>{let x=b.x,z=b.z; if(E.has(b.chapterId))x+=b.w/2+0.85; else if(W.has(b.chapterId))x-=b.w/2+0.85; else if(N.has(b.chapterId))z-=b.d/2+0.85; else z=Math.min(9.6,z+b.d/2+0.85); return col.resolveRobotCollision(x,z,0.34);}; const s0=stand(blds[0]); let ok=0; for(const b of blds){const s=stand(b); if(col.findCityPath(s0.x,s0.z,s.x,s.z).length>0) ok++; else console.error('FAIL',b.chapterId);} console.log('Reachability:', ok+'/'+blds.length);" && \
-rm -f /tmp/test_col.cjs
+(
+  set -e
+  tmp=$(mktemp -d)
+  trap 'rm -f "$tmp/col.cjs"; rmdir "$tmp"' EXIT
+  ./node_modules/.bin/esbuild src/lib/cityCollision.ts --bundle --platform=node --format=cjs --outfile="$tmp/col.cjs"
+  node - "$tmp/col.cjs" <<'JS'
+const col = require(process.argv[2])
+const buildings = require('./src/data/cityBuildings.json')
+function stand(b) {
+  let {x, z} = b
+  if ([3, 8, 14].includes(b.chapterId)) x += b.w / 2 + 0.85
+  else if ([11, 12, 13, 16].includes(b.chapterId)) x -= b.w / 2 + 0.85
+  else z = Math.min(9.6, z + b.d / 2 + 0.85)
+  return col.resolveRobotCollision(x, z, 0.34)
+}
+const start = stand(buildings[0])
+function reached(goal) {
+  let p = start
+  const path = col.findCityPath(p.x, p.z, goal.x, goal.z)
+  if (!path.length) return false
+  for (const q of path) {
+    p = col.moveRobotWithCollision(p.x, p.z, q.x, q.z)
+    if (p.collided) return false
+  }
+  return Math.hypot(p.x - goal.x, p.z - goal.z) < 1e-6
+}
+const ok = buildings.filter(b => reached(stand(b))).length
+const monument = reached({x: 5.52, z: 1.90})
+console.log('Reachability:', ok + '/' + buildings.length)
+console.log('Python_Monument:', monument)
+if (ok !== 18 || buildings.length !== 18 || !monument) process.exit(1)
+JS
+)
 ```
 
 ### ④ 提交并自动部署到 GitHub Pages

@@ -48,6 +48,15 @@ interface BuildingSpec3D {
 // Exact Three.js Y-up coordinates exported from our V13 18-building bespoke Blender city (city_diorama.glb)
 const BUILDINGS_3D: BuildingSpec3D[] = cityBuildings as BuildingSpec3D[];
 
+// Special completion monument standing on Plot 19 beside Compass Plaza (Blender (5.52, -0.65) -> Three.js (5.52, 0, +0.65))
+const MONUMENT_3D = {
+  x: 5.52,
+  z: 0.65,
+  w: 1.45,
+  d: 1.45,
+  h: 3.53,
+};
+
 // Front-door facing offsets matching each building's V13 yaw orientation (0=South +Z, 90=East +X, -90=West -X, 180=North -Z)
 const EAST_FACING = new Set([3, 8, 14]);
 const WEST_FACING = new Set([11, 12, 13, 16]);
@@ -240,6 +249,117 @@ function createBuildingSignTexture(
   // Building name label
   ctx.font = font;
   ctx.fillStyle = opts.isSelected ? '#ffffff' : '#f1f7ff';
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(labelText, bx + badgeW + gap, ry + rh / 2 + 2);
+
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.anisotropy = 4;
+  texture.needsUpdate = true;
+  return { texture, aspect: width / height };
+}
+
+function createMonumentSignTexture(
+  doneCount: number,
+  totalCount: number,
+  opts: { isNight: boolean; isLit: boolean; isPreviewing: boolean }
+): { texture: THREE.CanvasTexture; aspect: number } {
+  const badgeText = opts.isLit ? '★' : 'PY';
+  const labelText = opts.isLit
+    ? opts.isPreviewing
+      ? 'Python 纪念碑 · 点亮预览'
+      : 'Python 纪念碑 · 已点亮'
+    : `Python 纪念碑 · ${doneCount}/${totalCount}`;
+
+  const height = 136;
+  const measureCanvas = document.createElement('canvas');
+  const mctx = measureCanvas.getContext('2d');
+  const font = '700 42px "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif';
+  let textW = labelText.length * 40;
+  if (mctx) {
+    mctx.font = font;
+    textW = Math.ceil(mctx.measureText(labelText).width);
+  }
+  const badgeW = 78;
+  const padX = 24;
+  const gap = 16;
+  const pillW = padX + badgeW + gap + textW + padX + 8;
+  const width = Math.max(360, pillW + 24);
+
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext('2d')!;
+
+  const rx = (width - pillW) / 2;
+  const ry = 16;
+  const rh = height - 32;
+  const radius = rh / 2;
+
+  const roundRect = (x: number, y: number, w: number, h: number, r: number) => {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.lineTo(x + w - r, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+    ctx.lineTo(x + w, y + h - r);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    ctx.lineTo(x + r, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+    ctx.lineTo(x, y + r);
+    ctx.quadraticCurveTo(x, y, x + r, y);
+    ctx.closePath();
+  };
+
+  ctx.save();
+  ctx.shadowColor = opts.isLit
+    ? 'rgba(255, 201, 51, 0.78)'
+    : opts.isNight
+      ? 'rgba(126, 246, 232, 0.35)'
+      : 'rgba(15, 23, 42, 0.35)';
+  ctx.shadowBlur = opts.isLit ? 20 : 12;
+  ctx.shadowOffsetY = 3;
+
+  roundRect(rx, ry, pillW, rh, radius);
+  const bgGrad = ctx.createLinearGradient(rx, ry, rx, ry + rh);
+  if (opts.isLit) {
+    bgGrad.addColorStop(0, 'rgba(16, 40, 74, 0.96)');
+    bgGrad.addColorStop(1, 'rgba(10, 24, 52, 0.96)');
+  } else {
+    bgGrad.addColorStop(0, 'rgba(22, 34, 52, 0.88)');
+    bgGrad.addColorStop(1, 'rgba(14, 23, 38, 0.88)');
+  }
+  ctx.fillStyle = bgGrad;
+  ctx.fill();
+  ctx.restore();
+
+  roundRect(rx, ry, pillW, rh, radius);
+  ctx.lineWidth = opts.isLit ? 5 : 2.5;
+  ctx.strokeStyle = opts.isLit ? '#ffc933' : 'rgba(186, 205, 228, 0.58)';
+  ctx.stroke();
+
+  const bx = rx + 16;
+  const by = ry + 16;
+  const bh = rh - 32;
+  roundRect(bx, by, badgeW, bh, bh / 2);
+  if (opts.isLit) {
+    const bGrad = ctx.createLinearGradient(bx, by, bx + badgeW, by + bh);
+    bGrad.addColorStop(0, '#2f7cf6');
+    bGrad.addColorStop(1, '#ffc933');
+    ctx.fillStyle = bGrad;
+  } else {
+    ctx.fillStyle = '#475b75';
+  }
+  ctx.fill();
+
+  ctx.font = '800 36px ui-monospace, SFMono-Regular, Menlo, monospace';
+  ctx.fillStyle = opts.isLit ? '#07172b' : '#e2ecf8';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(badgeText, bx + badgeW / 2, by + bh / 2 + 1);
+
+  ctx.font = font;
+  ctx.fillStyle = opts.isLit ? '#fff7d6' : '#dce8f6';
   ctx.textAlign = 'left';
   ctx.textBaseline = 'middle';
   ctx.fillText(labelText, bx + badgeW + gap, ry + rh / 2 + 2);
@@ -548,11 +668,25 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
   const containerRef = useRef<HTMLDivElement>(null);
   const [webglOk] = useState<boolean>(() => hasWebGLSupport());
   const [hoveredChapter, setHoveredChapter] = useState<Chapter | null>(null);
+  const [hoveredMonument, setHoveredMonument] = useState(false);
+  const [monumentCardOpen, setMonumentCardOpen] = useState(false);
+  const [previewMonumentLit, setPreviewMonumentLit] = useState(false);
   const [cityLoaded, setCityLoaded] = useState(false);
+
+  const totalEpisodesCount = chapters.reduce(
+    (sum, ch) => sum + ch.episodeIds.length,
+    0
+  );
+  const completedCount = completedEpisodes.size;
+  const isAllCoursesCompleted =
+    totalEpisodesCount > 0 && completedCount >= totalEpisodesCount;
+  const effectiveMonumentLit = isAllCoursesCompleted || previewMonumentLit;
 
   const selectedRef = useRef(selectedChapterId);
   const filterRef = useRef(activeStageFilter);
   const completedRef = useRef(completedEpisodes);
+  const monumentLitRef = useRef(effectiveMonumentLit);
+  const monumentPreviewRef = useRef(previewMonumentLit);
   const themeRef = useRef(themeMode);
   const onSelectRef = useRef(onSelectChapter);
   const onEnterRef = useRef(onEnterChapter);
@@ -563,10 +697,13 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
   const selectionFromWalkRef = useRef(false);
   const rebuildOverlaysRef = useRef<(() => void) | null>(null);
   const applyThemeRef = useRef<((m: WorldThemeMode) => void) | null>(null);
+  const applyMonumentStateRef = useRef<(() => void) | null>(null);
 
   selectedRef.current = selectedChapterId;
   filterRef.current = activeStageFilter;
   completedRef.current = completedEpisodes;
+  monumentLitRef.current = effectiveMonumentLit;
+  monumentPreviewRef.current = previewMonumentLit;
   themeRef.current = themeMode;
   onSelectRef.current = onSelectChapter;
   onEnterRef.current = onEnterChapter;
@@ -611,10 +748,12 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
 
   useEffect(() => {
     rebuildOverlaysRef.current?.();
-  }, [completedEpisodes]);
+    applyMonumentStateRef.current?.();
+  }, [completedEpisodes, previewMonumentLit]);
 
   useEffect(() => {
     applyThemeRef.current?.(themeMode);
+    applyMonumentStateRef.current?.();
     rebuildOverlaysRef.current?.();
   }, [themeMode]);
 
@@ -763,8 +902,17 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
       hitboxGroup.add(hb);
       clickableMeshes.push(hb);
     }
+    // Invisible hitbox for Python_Monument (Plot 19 beside Compass Plaza)
+    const monumentHb = new THREE.Mesh(
+      new THREE.BoxGeometry(MONUMENT_3D.w, MONUMENT_3D.h, MONUMENT_3D.d),
+      new THREE.MeshBasicMaterial({ visible: false })
+    );
+    monumentHb.position.set(MONUMENT_3D.x, MONUMENT_3D.h / 2, MONUMENT_3D.z);
+    monumentHb.userData = { isMonument: true };
+    hitboxGroup.add(monumentHb);
+    clickableMeshes.push(monumentHb);
 
-    // Load our V13 18-Building Bespoke Blender City GLB + Night Illumination Registry
+    // Load our V13 18-Building Bespoke Blender City GLB + Night Illumination & Python Monument Registry
     const cityHolder = new THREE.Group();
     scene.add(cityHolder);
     let disposed = false;
@@ -786,8 +934,15 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
       mat: THREE.MeshStandardMaterial;
       warm: boolean;
     };
+    type MonumentEmissiveRec = {
+      mat: THREE.MeshStandardMaterial;
+      role: 'blue' | 'gold' | 'beacon';
+      baseColor: THREE.Color;
+      baseEmissive: THREE.Color;
+    };
     const nightEmissives: NightEmissiveRec[] = [];
     const nightGlasses: NightGlassRec[] = [];
+    const monumentEmissives: MonumentEmissiveRec[] = [];
 
     // Dedicated Night-Mode lighting group (streetlamp halos/pools, building doorway & signboard glows, landmark PointLights)
     const nightLightsGroup = new THREE.Group();
@@ -944,6 +1099,76 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
     addNightPool(-9.2, -1.35, 2.2, glowTexCyan, 0.5, 0.04);
     addNightPool(8.08, 2.15, 2.0, glowTexWarm, 0.42, 0.04);
 
+    // Celebratory Python Monument Ignition Rig (visible ONLY when 90/90 completed or in preview mode!)
+    const monumentLitGroup = new THREE.Group();
+    monumentLitGroup.visible = monumentLitRef.current;
+    scene.add(monumentLitGroup);
+
+    const monumentStarHaloMat = new THREE.SpriteMaterial({
+      map: glowTexCyan,
+      transparent: true,
+      opacity: 0.95,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    });
+    nightPoolMats.push(monumentStarHaloMat);
+    const monumentStarHalo = new THREE.Sprite(monumentStarHaloMat);
+    monumentStarHalo.position.set(MONUMENT_3D.x, 3.44, MONUMENT_3D.z);
+    monumentStarHalo.scale.set(1.55, 1.55, 1);
+    monumentStarHalo.renderOrder = 14;
+    monumentLitGroup.add(monumentStarHalo);
+
+    const monumentEmblemHaloMat = new THREE.SpriteMaterial({
+      map: glowTexWarm,
+      transparent: true,
+      opacity: 0.72,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    });
+    nightPoolMats.push(monumentEmblemHaloMat);
+    const monumentEmblemHalo = new THREE.Sprite(monumentEmblemHaloMat);
+    monumentEmblemHalo.position.set(MONUMENT_3D.x, 2.76, MONUMENT_3D.z);
+    monumentEmblemHalo.scale.set(2.15, 2.15, 1);
+    monumentEmblemHalo.renderOrder = 13;
+    monumentLitGroup.add(monumentEmblemHalo);
+
+    const monumentBasePoolMat = new THREE.MeshBasicMaterial({
+      map: glowTexCyan,
+      transparent: true,
+      opacity: 0.62,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    });
+    nightPoolMats.push(monumentBasePoolMat);
+    const monumentBasePool = new THREE.Mesh(nightPoolGeo, monumentBasePoolMat);
+    monumentBasePool.rotation.x = -Math.PI / 2;
+    monumentBasePool.position.set(MONUMENT_3D.x, 0.042, MONUMENT_3D.z);
+    monumentBasePool.scale.setScalar(1.85);
+    monumentLitGroup.add(monumentBasePool);
+
+    const monumentOuterRingMat = new THREE.MeshBasicMaterial({
+      color: 0xffc933,
+      side: THREE.DoubleSide,
+      transparent: true,
+      opacity: 0.88,
+    });
+    nightPoolMats.push(monumentOuterRingMat);
+    const monumentOuterRing = new THREE.Mesh(
+      new THREE.RingGeometry(0.86, 0.99, 48),
+      monumentOuterRingMat
+    );
+    monumentOuterRing.rotation.x = -Math.PI / 2;
+    monumentOuterRing.position.set(MONUMENT_3D.x, 0.078, MONUMENT_3D.z);
+    monumentLitGroup.add(monumentOuterRing);
+
+    const monumentBeaconLight = new THREE.PointLight(0x7ef6e8, 3.4, 9.5, 1.55);
+    monumentBeaconLight.position.set(MONUMENT_3D.x, 3.35, MONUMENT_3D.z + 0.35);
+    monumentLitGroup.add(monumentBeaconLight);
+
+    const monumentGoldLight = new THREE.PointLight(0xffcf56, 2.6, 8.0, 1.6);
+    monumentGoldLight.position.set(MONUMENT_3D.x, 2.45, MONUMENT_3D.z + 0.75);
+    monumentLitGroup.add(monumentGoldLight);
+
     // 5 strategic district architectural uplights so Chinese signboards & shopfronts glow warmly at night
     const districtLights: [number, number, number, number, number, number][] = [
       [-9.2, 2.6, 6.2, 0xffd082, 2.4, 10.5],  // SW commercial row (01-04)
@@ -970,8 +1195,14 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
           mesh.castShadow = true;
           mesh.receiveShadow = true;
 
-          // Identify owner node (Building_XX, RiverLamp_XX, Fountain, Compass)
-          let ownerKind: 'lamp' | 'building' | 'fountain' | 'compass' | 'other' = 'other';
+          // Identify owner node (Building_XX, Python_Monument, RiverLamp_XX, Fountain, Compass)
+          let ownerKind:
+            | 'lamp'
+            | 'building'
+            | 'monument'
+            | 'fountain'
+            | 'compass'
+            | 'other' = 'other';
           let buildingId = 0;
           let cur: THREE.Object3D | null = mesh;
           while (cur) {
@@ -980,6 +1211,12 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
               buildingId = parseInt(bm[1], 10);
               ownerKind = 'building';
               mesh.userData = { chapterId: buildingId };
+              clickableMeshes.push(mesh);
+              break;
+            }
+            if (cur.name === 'Python_Monument') {
+              ownerKind = 'monument';
+              mesh.userData = { isMonument: true };
               clickableMeshes.push(mesh);
               break;
             }
@@ -998,7 +1235,7 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
             cur = cur.parent;
           }
 
-          // Clone material(s) per owner & template material so lamps, fountain, and each building toggle independently
+          // Clone material(s) per owner & template material so lamps, fountain, monument, and each building toggle independently
           const processMat = (raw: THREE.Material): THREE.Material => {
             const matKey = `${ownerKind}:${buildingId}:${raw.uuid}`;
             const existing = clonedMatMap.get(matKey);
@@ -1007,6 +1244,31 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
             clonedMatMap.set(matKey, cloned);
             if ((cloned as THREE.MeshStandardMaterial).isMeshStandardMaterial) {
               const std = cloned as THREE.MeshStandardMaterial;
+              if (ownerKind === 'monument') {
+                const role: 'blue' | 'gold' | 'beacon' | null =
+                  /^City\.2f7cf6\b/i.test(std.name)
+                    ? 'blue'
+                    : /^City\.ffc933\b/i.test(std.name)
+                      ? 'gold'
+                      : /^City\.7ef6e8\b/i.test(std.name)
+                        ? 'beacon'
+                        : null;
+                if (role) {
+                  monumentEmissives.push({
+                    mat: std,
+                    role,
+                    baseColor: std.color.clone(),
+                    baseEmissive:
+                      std.emissive &&
+                      (std.emissive.r > 0.01 ||
+                        std.emissive.g > 0.01 ||
+                        std.emissive.b > 0.01)
+                        ? std.emissive.clone()
+                        : std.color.clone(),
+                  });
+                }
+                return cloned;
+              }
               const hasEmissive =
                 std.emissive &&
                 (std.emissive.r > 0.005 || std.emissive.g > 0.005 || std.emissive.b > 0.005);
@@ -1064,6 +1326,7 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
 
       cityHolder.add(cityModel);
       applyThemeRef.current?.(themeRef.current);
+      applyMonumentStateRef.current?.();
       setCityLoaded(true);
     });
 
@@ -1277,6 +1540,64 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
       signEntries.push({ chapterId: spec.chapterId, spec, sprite, stemMat, dotMat });
     }
 
+    // Floating signboard above Python_Monument showing completion progress or lit celebration
+    const monumentStemMat = new THREE.MeshBasicMaterial({
+      color: 0x94a8c4,
+      transparent: true,
+      opacity: 0.72,
+    });
+    const monumentStem = new THREE.Mesh(stemGeo, monumentStemMat);
+    monumentStem.position.set(MONUMENT_3D.x, MONUMENT_3D.h + 0.22, MONUMENT_3D.z);
+    signboardsGroup.add(monumentStem);
+
+    const monumentDotMat = new THREE.MeshBasicMaterial({ color: 0x94a8c4 });
+    const monumentDot = new THREE.Mesh(dotGeo, monumentDotMat);
+    monumentDot.position.set(MONUMENT_3D.x, MONUMENT_3D.h + 0.02, MONUMENT_3D.z);
+    signboardsGroup.add(monumentDot);
+
+    const monumentSprite = new THREE.Sprite(
+      new THREE.SpriteMaterial({ transparent: true, depthWrite: false })
+    );
+    monumentSprite.position.set(MONUMENT_3D.x, MONUMENT_3D.h + 0.62, MONUMENT_3D.z);
+    monumentSprite.userData = { isMonument: true };
+    signboardsGroup.add(monumentSprite);
+    clickableMeshes.push(monumentSprite);
+
+    const dormantMonumentColors: Record<'blue' | 'gold' | 'beacon', number> = {
+      blue: 0x52657d,
+      gold: 0x8e836a,
+      beacon: 0x8fa3ad,
+    };
+
+    const applyMonumentState = () => {
+      const isLit = monumentLitRef.current;
+      const isNight = themeRef.current === 'night';
+      monumentLitGroup.visible = isLit;
+      monumentBeaconLight.intensity = isNight ? 4.4 : 2.6;
+      monumentGoldLight.intensity = isNight ? 3.4 : 2.0;
+
+      for (const rec of monumentEmissives) {
+        if (isLit) {
+          rec.mat.color.copy(rec.baseColor);
+          rec.mat.emissive.copy(rec.baseEmissive);
+          if (rec.role === 'beacon') {
+            rec.mat.emissiveIntensity = isNight ? 3.6 : 2.2;
+          } else if (rec.role === 'blue') {
+            rec.mat.emissiveIntensity = isNight ? 2.6 : 1.45;
+          } else {
+            rec.mat.emissiveIntensity = isNight ? 2.4 : 1.35;
+          }
+        } else {
+          rec.mat.color.setHex(dormantMonumentColors[rec.role]);
+          rec.mat.emissive.copy(rec.baseEmissive);
+          rec.mat.emissiveIntensity = isNight ? 0.08 : 0.0;
+        }
+        rec.mat.needsUpdate = true;
+      }
+    };
+    applyMonumentStateRef.current = applyMonumentState;
+    applyMonumentState();
+
     const rebuildOverlays = () => {
       while (overlaysGroup.children.length) {
         overlaysGroup.remove(overlaysGroup.children[0]);
@@ -1426,6 +1747,32 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
           overlaysGroup.add(pool);
         }
       }
+
+      // Refresh Python_Monument floating progress / lit signboard
+      const mDone = completedRef.current.size;
+      const mTotal = chapters.reduce((acc, c) => acc + c.episodeIds.length, 0);
+      const mLit = monumentLitRef.current;
+      const mPreview = monumentPreviewRef.current && mDone < mTotal;
+      const mKey = `monument_${isNight ? 'n' : 'd'}_${mDone}_${mTotal}_${mLit ? 1 : 0}_${mPreview ? 1 : 0}`;
+      let mCached = signTextureCache.get(mKey);
+      if (!mCached) {
+        mCached = createMonumentSignTexture(mDone, mTotal, {
+          isNight,
+          isLit: mLit,
+          isPreviewing: mPreview,
+        });
+        signTextureCache.set(mKey, mCached);
+      }
+      const mMat = monumentSprite.material as THREE.SpriteMaterial;
+      mMat.map = mCached.texture;
+      mMat.needsUpdate = true;
+      const mBaseH = mLit ? 0.48 : 0.41;
+      monumentSprite.scale.set(mBaseH * mCached.aspect, mBaseH, 1);
+      monumentSprite.renderOrder = mLit ? 22 : 12;
+      const mAccent = mLit ? 0xffc933 : 0x94a8c4;
+      monumentStemMat.color.setHex(mAccent);
+      monumentStemMat.opacity = mLit ? 0.96 : 0.65;
+      monumentDotMat.color.setHex(mAccent);
     };
 
     rebuildOverlaysRef.current = rebuildOverlays;
@@ -1592,12 +1939,20 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
       raycaster.setFromCamera(pointer, camera);
       const hits = raycaster.intersectObjects(clickableMeshes, false);
       if (hits.length > 0) {
-        const chId = hits[0].object.userData.chapterId as number;
+        const hitData = hits[0].object.userData;
         renderer.domElement.style.cursor = 'pointer';
-        setHoveredChapter(chapterMap.get(chId) ?? null);
+        if (hitData.isMonument) {
+          setHoveredMonument(true);
+          setHoveredChapter(null);
+        } else {
+          const chId = hitData.chapterId as number;
+          setHoveredMonument(false);
+          setHoveredChapter(chapterMap.get(chId) ?? null);
+        }
       } else {
         renderer.domElement.style.cursor = 'grab';
         setHoveredChapter(null);
+        setHoveredMonument(false);
       }
     };
 
@@ -1616,7 +1971,23 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
 
       const buildingHits = raycaster.intersectObjects(clickableMeshes, false);
       if (buildingHits.length > 0) {
-        const chId = buildingHits[0].object.userData.chapterId as number;
+        const hitData = buildingHits[0].object.userData;
+        if (hitData.isMonument) {
+          setMonumentCardOpen(true);
+          cameraGoalRef.current = {
+            pos: new THREE.Vector3(MONUMENT_3D.x - 4.0, 6.2, MONUMENT_3D.z + 9.4),
+            target: new THREE.Vector3(MONUMENT_3D.x, 1.85, MONUMENT_3D.z),
+          };
+          const stand = resolveRobotCollision(
+            MONUMENT_3D.x,
+            MONUMENT_3D.z + 1.25,
+            ROBOT_COLLISION_RADIUS + 0.14
+          );
+          navigateRobotToRef.current?.(stand.x, stand.z);
+          return;
+        }
+        const chId = hitData.chapterId as number;
+        setMonumentCardOpen(false);
         onSelectRef.current(chId);
         return;
       }
@@ -1836,10 +2207,17 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
         destRing.scale.set(s, s, 1);
       }
 
-      // Gently pulse active selection halo & spin floating crystals
+      // Gently pulse active selection halo, Python Monument celebratory halos & spin floating crystals
       if (activeHalo) {
         const s = 1 + Math.sin(t * 3.2) * 0.045;
         activeHalo.scale.set(s, s, 1);
+      }
+      if (monumentLitGroup.visible) {
+        const pulse = 1 + Math.sin(t * 2.4) * 0.08;
+        monumentStarHalo.scale.set(1.55 * pulse, 1.55 * pulse, 1);
+        monumentEmblemHalo.scale.set(2.15 * (1 + Math.cos(t * 1.9) * 0.05), 2.15 * (1 + Math.cos(t * 1.9) * 0.05), 1);
+        const rPulse = 1 + Math.sin(t * 2.6) * 0.04;
+        monumentOuterRing.scale.set(rPulse, rPulse, 1);
       }
       for (const gem of masteryGems) {
         gem.rotation.y = t * 1.4;
@@ -1935,6 +2313,10 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
       riverLampTexCache.clear();
       stemGeo.dispose();
       dotGeo.dispose();
+      monumentStemMat.dispose();
+      monumentDotMat.dispose();
+      (monumentSprite.material as THREE.SpriteMaterial).dispose();
+      monumentOuterRing.geometry.dispose();
       nightPoolGeo.dispose();
       glowTexWarm.dispose();
       glowTexCyan.dispose();
@@ -1982,6 +2364,85 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
           </strong>
           <span>{hoveredChapter.zone} · 点击选中</span>
         </div>
+      )}
+      {hoveredMonument && !hoveredChapter && (
+        <div className="world-hover-pill world-hover-pill--monument" aria-live="polite">
+          <strong>
+            ★ Python 纪念碑{isAllCoursesCompleted ? '（已点亮）' : ''}
+          </strong>
+          <span>
+            {isAllCoursesCompleted
+              ? `全部 ${totalEpisodesCount}/${totalEpisodesCount} 课通关 · 点击瞻仰`
+              : `已完成 ${completedCount}/${totalEpisodesCount} 课 · 全部通关即可点亮`}
+          </span>
+        </div>
+      )}
+      {monumentCardOpen && (
+        <aside
+          className={`monument-status-card ${effectiveMonumentLit ? 'is-lit' : ''}`}
+          aria-label="Python 纪念碑点亮状态"
+        >
+          <div className="monument-status-card__head">
+            <span className="monument-status-card__badge">
+              {isAllCoursesCompleted
+                ? '★ 通关荣耀 · 已点亮'
+                : previewMonumentLit
+                  ? '✦ 点亮效果预览中'
+                  : '✦ 终极地标 · 等待点亮'}
+            </span>
+            <button
+              type="button"
+              className="monument-status-card__close"
+              onClick={() => {
+                setMonumentCardOpen(false);
+                setPreviewMonumentLit(false);
+              }}
+              aria-label="关闭纪念碑面板"
+            >
+              ×
+            </button>
+          </div>
+          <h3>Python 纪念碑</h3>
+          <p className="monument-status-card__desc">
+            {isAllCoursesCompleted
+              ? `恭喜你完成全部 18 章（${totalEpisodesCount}/${totalEpisodesCount} 课）Python 旅程！碑顶蓝金徽标、18 级黄铜刻度与星芒尖塔已为你永久点亮。`
+              : `碑身两侧刻有 18 级黄铜章节进度。完成全部 ${totalEpisodesCount} 节课程后，纪念碑的 Python 蓝金徽标与顶部星芒将自动点亮！`}
+          </p>
+          <div className="monument-status-card__progress">
+            <div className="monument-status-card__progress-meta">
+              <span>课程总进度</span>
+              <strong>
+                {completedCount} / {totalEpisodesCount} 课（
+                {totalEpisodesCount > 0
+                  ? Math.round((completedCount / totalEpisodesCount) * 100)
+                  : 0}
+                %）
+              </strong>
+            </div>
+            <div className="monument-status-card__bar" aria-hidden="true">
+              <div
+                style={{
+                  width: `${
+                    totalEpisodesCount > 0
+                      ? Math.min(100, Math.round((completedCount / totalEpisodesCount) * 100))
+                      : 0
+                  }%`,
+                }}
+              />
+            </div>
+          </div>
+          {!isAllCoursesCompleted && (
+            <div className="monument-status-card__actions">
+              <button
+                type="button"
+                className="btn-secondary btn-sm"
+                onClick={() => setPreviewMonumentLit((v) => !v)}
+              >
+                {previewMonumentLit ? '恢复待机状态' : '✨ 预览通关点亮效果'}
+              </button>
+            </div>
+          )}
+        </aside>
       )}
     </div>
   );

@@ -17,3 +17,4 @@ from .b15_parcel_sorter import build_building_15
 from .b16_comm_tower import build_building_16
 from .b17_weather_station import build_building_17
 from .b19_city_hq import build_building_18
+from .python_monument import build_python_monument
