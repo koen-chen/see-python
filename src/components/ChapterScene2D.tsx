@@ -3,13 +3,17 @@ import type { PyRunResult } from '../lib/pyodideRunner';
 import type { WorldThemeMode } from '../lib/threeHelpers';
 import { Ch01BakeryLab2D } from './Ch01BakeryLab2D';
 import {
-  Ch02ConvenienceStore2D,
+  Ch02KonbiniShowcase2D,
+  Ch05NightAvenueShowcase2D,
+  Ch12BreakerBoxShowcase2D,
+  Ch16RadarShowcase2D,
+} from './scenes2d/ShowcaseScenes2D';
+import {
   Ch03Cafe2D,
   Ch04DessertDelivery2D,
   type ChapterSceneProps,
 } from './scenes2d/Stage1Scenes2D';
 import {
-  Ch05LightingTower2D,
   Ch06BusStation2D,
   Ch07BusShelter2D,
   Ch08PetStation2D,
@@ -18,13 +22,11 @@ import {
 import {
   Ch10RailStation2D,
   Ch11MakerWorkshop2D,
-  Ch12RepairStation2D,
   Ch13Library2D,
   Ch14BikeStation2D,
 } from './scenes2d/Stage3Scenes2D';
 import {
   Ch15ParcelHub2D,
-  Ch16SignalTower2D,
   Ch17WeatherStation2D,
   Ch18TechTower2D,
 } from './scenes2d/Stage4Scenes2D';
@@ -82,13 +84,13 @@ export const ChapterScene2D: React.FC<ChapterScene2DProps> = ({
 
   switch (chapterId) {
     case 2:
-      return <Ch02ConvenienceStore2D {...shared} />;
+      return <Ch02KonbiniShowcase2D {...shared} />;
     case 3:
       return <Ch03Cafe2D {...shared} />;
     case 4:
       return <Ch04DessertDelivery2D {...shared} />;
     case 5:
-      return <Ch05LightingTower2D {...shared} />;
+      return <Ch05NightAvenueShowcase2D {...shared} />;
     case 6:
       return <Ch06BusStation2D {...shared} />;
     case 7:
@@ -102,7 +104,7 @@ export const ChapterScene2D: React.FC<ChapterScene2DProps> = ({
     case 11:
       return <Ch11MakerWorkshop2D {...shared} />;
     case 12:
-      return <Ch12RepairStation2D {...shared} />;
+      return <Ch12BreakerBoxShowcase2D {...shared} />;
     case 13:
       return <Ch13Library2D {...shared} />;
     case 14:
@@ -110,7 +112,7 @@ export const ChapterScene2D: React.FC<ChapterScene2DProps> = ({
     case 15:
       return <Ch15ParcelHub2D {...shared} />;
     case 16:
-      return <Ch16SignalTower2D {...shared} />;
+      return <Ch16RadarShowcase2D {...shared} />;
     case 17:
       return <Ch17WeatherStation2D {...shared} />;
     case 18:

@@ -6219,6 +6219,539 @@ dialog.app-dialog.app-dialog--cheatsheet:not([open]) {
   to { transform: scaleY(1); }
 }
 
+/* =========================================================
+   4 Bespoke Cross-Stage Art-Direction Showcase Scenes (.sh-*)
+   ========================================================= */
+.sh-live-dot {
+  font-style: normal;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 900;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgb(16 185 129 / 0.2);
+  color: #10b981;
+}
+
+.sh-replay {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 28px;
+  block-size: 28px;
+  border-radius: 999px;
+  border: 1px solid rgb(15 23 42 / 0.14);
+  background: rgb(255 255 255 / 0.85);
+  color: #334155;
+}
+
+.sh-replay.is-dark {
+  background: rgb(30 41 59 / 0.78);
+  border-color: rgb(148 163 184 / 0.28);
+  color: #cbd5e1;
+}
+
+.sh-replay:hover {
+  border-color: var(--persimmon);
+  color: var(--persimmon);
+}
+
+/* --- STYLE 1: Ch 02 Japanese Konbini Cross-Section --- */
+.sh-konbini {
+  flex: 1 1 auto;
+  min-block-size: 0;
+  display: flex;
+  flex-direction: column;
+  background: linear-gradient(180deg, #f3faf7 0%, #e5f3ee 100%);
+  --sh-shelf-bg: #ffffff;
+  --sh-shelf-edge: #cbd5e1;
+  color: #1e293b;
+  overflow: hidden;
+}
+
+.sh-konbini--night {
+  background: linear-gradient(180deg, #0b1922 0%, #102431 100%);
+  --sh-shelf-bg: #152b3b;
+  --sh-shelf-edge: #27475e;
+  color: #e6f0fa;
+}
+
+.sh-konbini-top {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 14px;
+  background: linear-gradient(90deg, #0d9488 0%, #059669 60%, #f97316 100%);
+  color: #fff;
+}
+
+.sh-konbini-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13.5px;
+  font-weight: 850;
+}
+
+.sh-24-tag {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 900;
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: #fff;
+  color: #0d9488;
+}
+
+.sh-konbini-stage {
+  flex: 1 1 auto;
+  min-block-size: 0;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 10px;
+  overflow-y: auto;
+}
+
+.sh-shelf-unit {
+  position: relative;
+  border-radius: 14px;
+  overflow: hidden;
+  box-shadow: 0 8px 20px rgb(15 23 42 / 0.08);
+}
+
+.sh-shelf-svg {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+}
+
+.sh-laser-bar {
+  position: absolute;
+  inset-inline: 0;
+  block-size: 4px;
+  background: linear-gradient(90deg, transparent 5%, #ef4444 35%, #fca5a5 50%, #ef4444 65%, transparent 95%);
+  box-shadow: 0 0 14px 3px rgb(239 68 68 / 0.6);
+  animation: sh-laser-sweep 2.8s ease-in-out infinite;
+  pointer-events: none;
+}
+
+.sh-shelf-item {
+  animation: bk-pop-in 380ms ease both;
+}
+
+.sh-konbini-ticker {
+  padding: 7px 12px;
+  border-radius: 9px;
+  background: #0d1829;
+  color: #5eead4;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  font-weight: 800;
+  text-align: center;
+}
+
+.sh-checkout-row {
+  display: flex;
+  align-items: stretch;
+  gap: 10px;
+}
+
+.sh-pack-zone {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  padding: 8px 10px;
+  border-radius: 13px;
+  background: var(--sh-shelf-bg);
+  border: 1.5px solid var(--sh-shelf-edge);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.sh-pack-title {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  font-weight: 800;
+  opacity: 0.78;
+}
+
+.sh-pack-svg {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+}
+
+.sh-drop-in {
+  animation: bk-bake-pop 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.sh-register {
+  flex: 0 0 128px;
+  padding: 9px;
+  border-radius: 13px;
+  background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%);
+  border: 2px solid #334155;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  color: #e2e8f0;
+}
+
+.sh-register.is-err {
+  border-color: #ef4444;
+  animation: bk-shake 400ms ease;
+}
+
+.sh-register-lcd {
+  padding: 7px 8px;
+  border-radius: 7px;
+  background: #06211e;
+  border: 1px solid #14b8a6;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+
+.sh-register-lcd span {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  color: #5eead4;
+  opacity: 0.7;
+}
+
+.sh-register-lcd strong {
+  font-family: var(--font-mono);
+  font-size: 20px;
+  font-weight: 900;
+  color: #5eead4;
+  text-shadow: 0 0 10px rgb(94 234 212 / 0.45);
+}
+
+.sh-register-keys {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+}
+
+.sh-register-keys i {
+  display: block;
+  block-size: 9px;
+  border-radius: 3px;
+  background: #334155;
+}
+
+.sh-register-slip {
+  padding: 5px 6px;
+  border-radius: 4px;
+  background: #fffdf5;
+  color: #1e293b;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 750;
+  animation: bk-receipt-roll 420ms ease both;
+}
+
+/* --- STYLE 2: Ch 05 Night Perspective Avenue --- */
+.sh-night-avenue {
+  flex: 1 1 auto;
+  min-block-size: 0;
+  display: flex;
+  flex-direction: column;
+  background: #050b1a;
+  color: #e2ecf8;
+  overflow: hidden;
+}
+
+.sh-night-top,
+.sh-breaker-top,
+.sh-cyber-top {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 9px 14px;
+  background: rgb(15 23 42 / 0.88);
+  border-block-end: 1px solid rgb(148 163 184 / 0.16);
+}
+
+.sh-night-title,
+.sh-breaker-title,
+.sh-cyber-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+
+.sh-tower-dot {
+  inline-size: 9px;
+  block-size: 9px;
+  border-radius: 999px;
+  background: #fde047;
+  box-shadow: 0 0 12px #fde047;
+}
+
+.sh-avenue-canvas {
+  position: relative;
+  flex: 1 1 auto;
+  min-block-size: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.sh-avenue-svg {
+  flex: 1 1 auto;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.sh-star-dot {
+  animation: bk-twinkle 3.2s ease-in-out infinite;
+}
+
+.sh-beacon-pulse {
+  animation: sh-beacon 1.6s ease-in-out infinite;
+}
+
+.sh-tower-ring {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: sh-ring-expand 2.6s ease-out infinite;
+}
+
+.sh-lamp-cone {
+  animation: sh-cone-glow 500ms ease both;
+}
+
+.sh-lamp-bulb {
+  filter: drop-shadow(0 0 7px #fde047);
+  animation: sh-cone-glow 450ms ease both;
+}
+
+.sh-avenue-hud {
+  position: absolute;
+  inset-block-end: 12px;
+  inset-inline: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 7px 12px;
+  border-radius: 10px;
+  background: rgb(7 15 32 / 0.82);
+  backdrop-filter: blur(8px);
+  border: 1px solid rgb(253 224 71 / 0.35);
+  font-size: 12px;
+  font-weight: 750;
+}
+
+.sh-avenue-hud strong {
+  font-family: var(--font-mono);
+  color: #fde047;
+}
+
+/* --- STYLE 3: Ch 12 Industrial Electrical Breaker Box --- */
+.sh-breaker {
+  flex: 1 1 auto;
+  min-block-size: 0;
+  display: flex;
+  flex-direction: column;
+  background: linear-gradient(180deg, #162030 0%, #0d1522 100%);
+  color: #e2e8f0;
+  overflow: hidden;
+}
+
+.sh-status-led {
+  inline-size: 10px;
+  block-size: 10px;
+  border-radius: 999px;
+}
+
+.sh-status-led.is-clean { background: #34d399; box-shadow: 0 0 10px #34d399; }
+.sh-status-led.is-shield { background: #fbbf24; box-shadow: 0 0 10px #fbbf24; }
+.sh-status-led.is-trip { background: #f43f5e; box-shadow: 0 0 12px #f43f5e; animation: bk-twinkle 0.6s infinite; }
+
+.sh-breaker-body {
+  flex: 1 1 auto;
+  min-block-size: 0;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 10px;
+  overflow-y: auto;
+}
+
+.sh-circuit-svg {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  border: 2px solid #2b3f5c;
+  border-radius: 12px;
+  box-shadow: inset 0 4px 18px rgb(0 0 0 / 0.45);
+}
+
+.sh-current-flow {
+  animation: sh-dash-flow 1.1s linear infinite;
+}
+
+.sh-current-flow-rev {
+  animation: sh-dash-flow-rev 1.2s linear infinite;
+}
+
+.sh-spark {
+  animation: bk-twinkle 0.55s ease-in-out infinite;
+}
+
+.sh-scope-readout {
+  border-radius: 10px;
+  background: #070f1c;
+  border: 1.5px solid #243b55;
+  overflow: hidden;
+}
+
+.sh-scope-readout.is-clean { border-color: rgb(52 211 153 / 0.45); }
+.sh-scope-readout.is-shield { border-color: rgb(251 191 36 / 0.55); }
+.sh-scope-readout.is-trip { border-color: rgb(244 63 94 / 0.65); }
+
+.sh-scope-head {
+  padding: 6px 11px;
+  background: rgb(255 255 255 / 0.04);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 800;
+  color: #94a3b8;
+}
+
+.sh-scope-lines {
+  padding: 8px 11px;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #7df9c6;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.sh-scope-readout.is-trip .sh-scope-lines { color: #fda4af; }
+.sh-scope-readout.is-shield .sh-scope-lines { color: #fde68a; }
+
+/* --- STYLE 4: Ch 16 Cyber Glass Radar HUD --- */
+.sh-cyber {
+  flex: 1 1 auto;
+  min-block-size: 0;
+  display: flex;
+  flex-direction: column;
+  background: radial-gradient(circle at 50% 25%, #0e2244 0%, #050b18 100%);
+  color: #e0f2fe;
+  overflow: hidden;
+}
+
+.sh-cyber-title {
+  font-family: var(--font-mono);
+  color: #7dd3fc;
+}
+
+.sh-radar-dot {
+  inline-size: 9px;
+  block-size: 9px;
+  border-radius: 999px;
+  box-shadow: 0 0 12px currentColor;
+}
+
+.sh-cyber-body {
+  flex: 1 1 auto;
+  min-block-size: 0;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 10px;
+  overflow-y: auto;
+}
+
+.sh-radar-svg {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  border: 1.5px solid rgb(56 189 248 / 0.3);
+  border-radius: 13px;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.4);
+}
+
+.sh-radar-sweep {
+  animation: spin 5.5s linear infinite;
+}
+
+.sh-cyber-console {
+  border-radius: 11px;
+  background: rgb(7 17 34 / 0.85);
+  border: 1px solid rgb(56 189 248 / 0.28);
+  overflow: hidden;
+}
+
+.sh-cyber-console__head {
+  display: flex;
+  justify-content: space-between;
+  padding: 6px 11px;
+  background: rgb(56 189 248 / 0.1);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 800;
+  color: #7dd3fc;
+}
+
+.sh-cyber-console__body {
+  padding: 8px 11px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  color: #bae6fd;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+/* Showcase Keyframes */
+@keyframes sh-laser-sweep {
+  0% { inset-block-start: 10%; opacity: 0.9; }
+  50% { inset-block-start: 86%; opacity: 1; }
+  100% { inset-block-start: 10%; opacity: 0.9; }
+}
+
+@keyframes sh-beacon {
+  0%, 100% { opacity: 0.7; }
+  50% { opacity: 1; }
+}
+
+@keyframes sh-ring-expand {
+  0% { opacity: 0.75; transform: scale(0.5); }
+  100% { opacity: 0; transform: scale(1.7); }
+}
+
+@keyframes sh-cone-glow {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes sh-dash-flow {
+  from { stroke-dashoffset: 36; }
+  to { stroke-dashoffset: 0; }
+}
+
+@keyframes sh-dash-flow-rev {
+  from { stroke-dashoffset: 0; }
+  to { stroke-dashoffset: 36; }
+}
+
 @media (max-width: 960px) {
   .game-topbar {
     grid-template-columns: auto auto;
