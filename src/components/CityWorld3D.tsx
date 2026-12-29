@@ -921,7 +921,7 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
 
     // Click-to-walk destination pulse ring
     const destRing = new THREE.Mesh(
-      new THREE.RingGeometry(0.32, 0.48, 32),
+      new THREE.RingGeometry(0.192, 0.288, 32),
       new THREE.MeshBasicMaterial({
         color: 0x2be8d8,
         side: THREE.DoubleSide,
@@ -1904,7 +1904,7 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
     };
     applyTheme();
 
-    // Playable Human-Scale Hovering Blender Ceramic Capsule Robot (~0.52m tall = realistic human scale!)
+    // Scale the ceramic robot and its hover effects together, keeping the glow above the pavement.
     const robotRoot = new THREE.Group();
     const initSpec =
       BUILDINGS_3D.find((b) => b.chapterId === selectedRef.current) ?? BUILDINGS_3D[0];
@@ -1921,8 +1921,8 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
     };
 
     const robotRig = createRobotRig();
-    robotRig.group.scale.setScalar(0.34);
-    robotRig.group.position.y = 0.15;
+    robotRig.group.scale.setScalar(0.255);
+    robotRig.group.position.y = 0.12;
     robotRoot.add(robotRig.group);
 
     // Subtle glowing mint-cyan hovering repulsor ring floating beneath the ceramic capsule!
@@ -1935,7 +1935,7 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
       opacity: 0.88,
     });
     const hoverRing = new THREE.Mesh(
-      new THREE.TorusGeometry(0.155, 0.016, 10, 32),
+      new THREE.TorusGeometry(0.116, 0.012, 10, 32),
       hoverRingMat
     );
     hoverRing.rotation.x = Math.PI / 2;
@@ -1943,7 +1943,7 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
     robotRoot.add(hoverRing);
 
     const hoverGlowDisc = new THREE.Mesh(
-      new THREE.CircleGeometry(0.19, 28),
+      new THREE.CircleGeometry(0.143, 28),
       new THREE.MeshBasicMaterial({
         color: 0x2be8d8,
         transparent: true,
@@ -2195,7 +2195,7 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
 
       // Silky aerodynamic floating hover & forward-lean glide (NO footstep bouncing or marching!)
       const hoverWave = Math.sin(t * 2.8);
-      const targetHoverY = (isGliding ? 0.175 : 0.145) + hoverWave * 0.03;
+      const targetHoverY = (isGliding ? 0.145 : 0.12) + hoverWave * 0.0225;
       robotRig.group.position.y = THREE.MathUtils.lerp(
         robotRig.group.position.y,
         targetHoverY,
@@ -2240,6 +2240,7 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
       const ringMat = destRing.material as THREE.MeshBasicMaterial;
       if (ringMat.opacity > 0.01) {
         ringMat.opacity *= 0.94;
+        // The relative pulse scales with the smaller radii, including its travel distance.
         const s = 1 + (1 - ringMat.opacity) * 0.65;
         destRing.scale.set(s, s, 1);
       }

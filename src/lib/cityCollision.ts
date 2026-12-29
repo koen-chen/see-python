@@ -1,6 +1,6 @@
 import rawColliders from '../data/cityColliders.json';
 
-export const ROBOT_COLLISION_RADIUS = 0.25;
+export const ROBOT_COLLISION_RADIUS = 0.20;
 
 const ISLAND_MIN_X = -15.8;
 const ISLAND_MAX_X = 15.8;
