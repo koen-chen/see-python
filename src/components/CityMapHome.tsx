@@ -404,7 +404,7 @@ export const CityMapHome: React.FC<CityMapHomeProps> = ({
               onClick={() => handleSelectMapStage(st.id)}
               title={`${st.name}（第 ${st.range} 课）`}
             >
-              {STAGE_SHORT_LABELS[st.id] ?? `第${st.id}阶段`}
+              {st.name}
             </button>
           ))}
           <button
