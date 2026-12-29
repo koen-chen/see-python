@@ -1,10 +1,12 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
   ArrowRight,
   Check,
   CheckCircle2,
   Copy,
+  Eye,
+  EyeOff,
   FileCode2,
   Loader2,
   Play,
@@ -25,6 +27,11 @@ import {
 interface PythonSandboxProps {
   code: string;
   defaultCode: string;
+  variant?: 'panel' | 'inline';
+  title?: string;
+  predictOutput?: string;
+  demoButtonLabel?: string;
+  onTriggerDemo?: () => void;
   capstoneFile?: string;
   capstoneCode?: string;
   expectedOutput?: string;
@@ -34,7 +41,7 @@ interface PythonSandboxProps {
   hasNextEpisode?: boolean;
   onNextEpisode?: () => void;
   onChangeCode: (next: string) => void;
-  onRunResult?: (res: PyRunResult) => void;
+  onRunResult?: (res: PyRunResult, executedCode: string) => void;
 }
 
 const PY_KEYWORDS = new Set([
@@ -162,6 +169,11 @@ function highlightPythonCode(source: string): React.ReactNode[] {
 export const PythonSandbox: React.FC<PythonSandboxProps> = ({
   code,
   defaultCode,
+  variant = 'panel',
+  title,
+  predictOutput,
+  demoButtonLabel,
+  onTriggerDemo,
   capstoneFile,
   capstoneCode,
   expectedOutput,
@@ -173,11 +185,17 @@ export const PythonSandbox: React.FC<PythonSandboxProps> = ({
   onChangeCode,
   onRunResult,
 }) => {
+  const reactId = useId();
+  const editorDomId = `py-code-editor-${reactId}`;
+  const stdinDomId = `py-stdin-${reactId}`;
+  const isInline = variant === 'inline';
+
   const [pyStatus, setPyStatus] = useState(getPyodideStatus());
   const [running, setRunning] = useState(false);
   const [result, setResult] = useState<PyRunResult | null>(null);
   const [stdinText, setStdinText] = useState('');
   const [copied, setCopied] = useState(false);
+  const [predictOpen, setPredictOpen] = useState(false);
 
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const preRef = useRef<HTMLPreElement>(null);
@@ -190,6 +208,7 @@ export const PythonSandbox: React.FC<PythonSandboxProps> = ({
 
   useEffect(() => {
     setResult(null);
+    setPredictOpen(false);
   }, [defaultCode]);
 
   const needsInput = /\binput\s*\(/.test(code);
@@ -212,7 +231,7 @@ export const PythonSandbox: React.FC<PythonSandboxProps> = ({
     const res = await runPythonInBrowser(targetCode, stdinText);
     setResult(res);
     setRunning(false);
-    onRunResult?.(res);
+    onRunResult?.(res, targetCode);
   };
 
   useEffect(() => {
@@ -302,21 +321,40 @@ export const PythonSandbox: React.FC<PythonSandboxProps> = ({
     }
   };
 
+  const inlineVisibleRows = Math.max(3, Math.min(15, lineCount + 1));
+  const inlineEditorStyle: React.CSSProperties | undefined = isInline
+    ? { height: `${Math.round(inlineVisibleRows * 21.6 + 22)}px` }
+    : undefined;
+
   return (
-    <section className="py-sandbox" aria-label="浏览器 Python 3 实时代码实验室">
+    <section
+      className={`py-sandbox ${isInline ? 'py-sandbox--inline' : ''}`}
+      aria-label={title ? `可运行代码：${title}` : '浏览器 Python 3 实时代码实验室'}
+    >
       <div className="py-sandbox__header">
         <div className="py-sandbox__title">
-          <Terminal size={15} aria-hidden="true" />
-          <span>Python 3 实时代码台</span>
-          <span className={`runtime-pill runtime-pill--${pyStatus}`}>
-            {pyStatus === 'idle' && '点运行自动启动 Python 3'}
-            {pyStatus === 'loading' && '首次加载 Python 3…'}
-            {pyStatus === 'ready' && 'Python 3 就绪'}
-            {pyStatus === 'error' && '运行时加载失败'}
-          </span>
+          <Terminal size={14} aria-hidden="true" />
+          <span>{title || 'Python 3 实时代码台'}</span>
+          {(!isInline || pyStatus === 'loading' || pyStatus === 'error') && (
+            <span className={`runtime-pill runtime-pill--${pyStatus}`}>
+              {pyStatus === 'idle' && '点运行自动启动 Python 3'}
+              {pyStatus === 'loading' && '首次加载 Python 3…'}
+              {pyStatus === 'ready' && 'Python 3 就绪'}
+              {pyStatus === 'error' && '运行时加载失败'}
+            </span>
+          )}
         </div>
 
         <div className="py-sandbox__actions">
+          {demoButtonLabel && onTriggerDemo && (
+            <button
+              type="button"
+              className="dark-btn"
+              onClick={onTriggerDemo}
+            >
+              {demoButtonLabel}
+            </button>
+          )}
           {capstoneCode && capstoneFile && (
             <button
               type="button"
@@ -331,10 +369,13 @@ export const PythonSandbox: React.FC<PythonSandboxProps> = ({
           <button
             type="button"
             className="dark-btn"
-            onClick={() => onChangeCode(defaultCode)}
-            title="恢复当前代码"
+            onClick={() => {
+              onChangeCode(defaultCode);
+              setResult(null);
+            }}
+            title="恢复原始代码"
           >
-            <RotateCcw size={14} aria-hidden="true" />
+            <RotateCcw size={13} aria-hidden="true" />
             还原
           </button>
           <button
@@ -344,9 +385,9 @@ export const PythonSandbox: React.FC<PythonSandboxProps> = ({
             title="复制代码"
           >
             {copied ? (
-              <Check size={14} aria-hidden="true" />
+              <Check size={13} aria-hidden="true" />
             ) : (
-              <Copy size={14} aria-hidden="true" />
+              <Copy size={13} aria-hidden="true" />
             )}
             {copied ? '已复制' : '复制'}
           </button>
@@ -358,13 +399,13 @@ export const PythonSandbox: React.FC<PythonSandboxProps> = ({
           >
             {running ? (
               <>
-                <Loader2 size={14} className="spin" aria-hidden="true" />
+                <Loader2 size={13} className="spin" aria-hidden="true" />
                 运行中…
               </>
             ) : (
               <>
-                <Play size={14} aria-hidden="true" />
-                运行代码 (⌘↵)
+                <Play size={13} aria-hidden="true" />
+                {isInline ? '运行 (⌘↵)' : '运行代码 (⌘↵)'}
               </>
             )}
           </button>
@@ -372,7 +413,7 @@ export const PythonSandbox: React.FC<PythonSandboxProps> = ({
       </div>
 
       {/* Code Editor with Synchronized Line Numbers & Syntax Highlight */}
-      <div className="py-editor-shell">
+      <div className="py-editor-shell" style={inlineEditorStyle}>
         <div
           ref={gutterRef}
           className="py-editor-gutter"
@@ -393,7 +434,7 @@ export const PythonSandbox: React.FC<PythonSandboxProps> = ({
         </div>
 
         <div className="py-editor-stage">
-          <label htmlFor="py-code-editor" className="visually-hidden">
+          <label htmlFor={editorDomId} className="visually-hidden">
             Python 代码编辑区（支持 Tab 缩进、冒号回车自动缩进、Command 或 Ctrl 加回车运行）
           </label>
           <pre
@@ -405,7 +446,7 @@ export const PythonSandbox: React.FC<PythonSandboxProps> = ({
           </pre>
           <textarea
             ref={textareaRef}
-            id="py-code-editor"
+            id={editorDomId}
             className="py-editor-input"
             value={code}
             onChange={(e) => onChangeCode(e.target.value)}
@@ -420,11 +461,11 @@ export const PythonSandbox: React.FC<PythonSandboxProps> = ({
 
       {needsInput && (
         <div className="py-sandbox__stdin">
-          <label htmlFor="py-stdin">
+          <label htmlFor={stdinDomId}>
             模拟键盘输入（检测到 <code>input()</code>，每行对应一次回车）：
           </label>
           <textarea
-            id="py-stdin"
+            id={stdinDomId}
             rows={2}
             placeholder="例如第 1 行填 02，第 2 行填 2"
             value={stdinText}
@@ -433,142 +474,167 @@ export const PythonSandbox: React.FC<PythonSandboxProps> = ({
         </div>
       )}
 
-      {/* Output + Live Variables + Friendly Chinese Error Mentor + Diff Grader */}
-      <div className="py-sandbox__output" aria-live="polite">
-        <div className="py-sandbox__output-head">
-          <span>
-            终端输出
-            {activeExerciseTitle && (
-              <span className="py-ex-chip">验收中：{activeExerciseTitle}</span>
+      {isInline && predictOutput && !result && (
+        <div className="mentor-predict-box">
+          <button
+            type="button"
+            className="mentor-predict-toggle"
+            onClick={() => setPredictOpen((v) => !v)}
+          >
+            {predictOpen ? (
+              <>
+                <EyeOff size={13} aria-hidden="true" />
+                收起预期输出
+              </>
+            ) : (
+              <>
+                <Eye size={13} aria-hidden="true" />
+                先在脑中预测输出，再点此核对（或直接改代码点上方「运行」）
+              </>
             )}
-          </span>
-          {result && (
-            <span className={result.ok ? 'out-ok' : 'out-err'}>
-              {result.ok
-                ? `运行成功 · ${result.durationMs}ms`
-                : `发现错误 · ${result.durationMs}ms`}
-            </span>
-          )}
+          </button>
+          {predictOpen && <pre className="mentor-predict-out">{predictOutput}</pre>}
         </div>
+      )}
 
-        {!result ? (
-          <p className="py-sandbox__placeholder">
-            按 <strong>运行代码 (⌘↵)</strong> 查看结果；也可以改改数字、条件或文字，观察输出和上方 3D 场景的实时变化。
-          </p>
-        ) : (
-          <>
-            {result.stdout && <pre className="out-stdout">{result.stdout}</pre>}
-
-            {result.ok && !result.stdout && !result.stderr && (
-              <p className="py-sandbox__placeholder">
-                （代码已顺利跑完，但没有 <code>print()</code> 输出。想看到结果可以加一行 <code>print(...)</code>。）
-              </p>
+      {/* Output + Live Variables + Friendly Chinese Error Mentor + Diff Grader */}
+      {(!isInline || result || expectedNote) && (
+        <div className="py-sandbox__output" aria-live="polite">
+          <div className="py-sandbox__output-head">
+            <span>
+              运行输出
+              {activeExerciseTitle && (
+                <span className="py-ex-chip">自动判题</span>
+              )}
+            </span>
+            {result && (
+              <span className={result.ok ? 'out-ok' : 'out-err'}>
+                {result.ok
+                  ? `运行成功 · ${result.durationMs}ms`
+                  : `发现错误 · ${result.durationMs}ms`}
+              </span>
             )}
+          </div>
 
-            {/* Live Variable State Inspector */}
-            {result.ok && result.vars.length > 0 && (
-              <div className="py-vars-strip" aria-label="当前变量实时状态">
-                <span className="py-vars-strip__label">内存变量</span>
-                {result.vars.slice(0, 6).map((v) => (
-                  <span key={v.name} className="py-var-pill">
-                    <strong>{v.name}</strong> = <code>{v.value}</code>
-                    <em>{v.pyType}</em>
-                  </span>
-                ))}
-              </div>
-            )}
+          {!result ? (
+            <p className="py-sandbox__placeholder">
+              按 <strong>运行代码 (⌘↵)</strong> 查看结果；也可以改改数字、条件或文字，观察输出和右侧 3D 场景的实时变化。
+            </p>
+          ) : (
+            <>
+              {result.stdout && <pre className="out-stdout">{result.stdout}</pre>}
 
-            {/* Friendly Chinese Beginner Error Mentor */}
-            {diagnosis && (
-              <div className="py-mentor-error">
-                <div className="py-mentor-error__head">
-                  <AlertTriangle size={15} aria-hidden="true" />
-                  <strong>
-                    {diagnosis.lineNum ? `第 ${diagnosis.lineNum} 行 · ` : ''}
-                    {diagnosis.title}
-                  </strong>
-                  <span className="py-mentor-error__tag">{diagnosis.errorType}</span>
-                </div>
-                <p className="py-mentor-error__desc">{diagnosis.explanation}</p>
-                <p className="py-mentor-error__fix">
-                  <strong>修改建议：</strong>
-                  {diagnosis.fixTip}
+              {result.ok && !result.stdout && !result.stderr && (
+                <p className="py-sandbox__placeholder">
+                  （代码已顺利跑完，但没有 <code>print()</code> 输出。想看到结果可以加一行 <code>print(...)</code>。）
                 </p>
-                <details className="py-raw-trace">
-                  <summary>查看 Python 原始报错堆栈（学会看懂英文 Traceback）</summary>
-                  <pre className="out-stderr">{result.stderr}</pre>
-                </details>
-              </div>
-            )}
+              )}
 
-            {/* Exercise Auto-Grader & Line-by-Line Output Comparison */}
-            {outputDiff && (
-              outputDiff.matched ? (
-                <div className="py-grade-pass">
-                  <div className="py-grade-pass__text">
-                    <CheckCircle2 size={16} aria-hidden="true" />
-                    <span>
-                      <strong>验收通过！</strong> 你的输出与预期结果完全一致 🎉
+              {/* Live Variable State Inspector */}
+              {result.ok && result.vars.length > 0 && (
+                <div className="py-vars-strip" aria-label="当前变量实时状态">
+                  <span className="py-vars-strip__label">内存变量</span>
+                  {result.vars.slice(0, 6).map((v) => (
+                    <span key={v.name} className="py-var-pill">
+                      <strong>{v.name}</strong> = <code>{v.value}</code>
+                      <em>{v.pyType}</em>
                     </span>
-                  </div>
-                  {hasNextEpisode && onNextEpisode && (
-                    <button
-                      type="button"
-                      className="py-grade-next-btn"
-                      onClick={onNextEpisode}
-                    >
-                      进入下一节
-                      <ArrowRight size={13} aria-hidden="true" />
-                    </button>
-                  )}
+                  ))}
                 </div>
-              ) : (
-                <div className="py-grade-diff">
-                  <div className="py-grade-diff__head">
-                    <strong>输出还未完全匹配预期</strong>
-                    {outputDiff.whitespaceOnlyDiff && (
-                      <span>（提示：内容对了，检查一下空格或换行是否一致）</span>
+              )}
+
+              {/* Friendly Chinese Beginner Error Mentor */}
+              {diagnosis && (
+                <div className="py-mentor-error">
+                  <div className="py-mentor-error__head">
+                    <AlertTriangle size={15} aria-hidden="true" />
+                    <strong>
+                      {diagnosis.lineNum ? `第 ${diagnosis.lineNum} 行 · ` : ''}
+                      {diagnosis.title}
+                    </strong>
+                    <span className="py-mentor-error__tag">{diagnosis.errorType}</span>
+                  </div>
+                  <p className="py-mentor-error__desc">{diagnosis.explanation}</p>
+                  <p className="py-mentor-error__fix">
+                    <strong>修改建议：</strong>
+                    {diagnosis.fixTip}
+                  </p>
+                  <details className="py-raw-trace">
+                    <summary>查看 Python 原始报错堆栈（学会看懂英文 Traceback）</summary>
+                    <pre className="out-stderr">{result.stderr}</pre>
+                  </details>
+                </div>
+              )}
+
+              {/* Exercise Auto-Grader & Line-by-Line Output Comparison */}
+              {outputDiff && (
+                outputDiff.matched ? (
+                  <div className="py-grade-pass">
+                    <div className="py-grade-pass__text">
+                      <CheckCircle2 size={16} aria-hidden="true" />
+                      <span>
+                        <strong>验收通过！</strong> 你的输出与预期结果完全一致 🎉
+                      </span>
+                    </div>
+                    {hasNextEpisode && onNextEpisode && (
+                      <button
+                        type="button"
+                        className="py-grade-next-btn"
+                        onClick={onNextEpisode}
+                      >
+                        进入下一节
+                        <ArrowRight size={13} aria-hidden="true" />
+                      </button>
                     )}
                   </div>
-                  <div className="py-diff-grid">
-                    <div className="py-diff-col">
-                      <div className="py-diff-col__title">你的输出</div>
-                      {outputDiff.lines.map((l) => (
-                        <div
-                          key={l.lineNum}
-                          className={`py-diff-row ${l.ok ? 'is-ok' : 'is-mismatch'}`}
-                        >
-                          <span className="py-diff-ln">{l.lineNum}</span>
-                          <code>{l.actual || '（空行/无输出）'}</code>
-                        </div>
-                      ))}
+                ) : (
+                  <div className="py-grade-diff">
+                    <div className="py-grade-diff__head">
+                      <strong>输出还未完全匹配预期</strong>
+                      {outputDiff.whitespaceOnlyDiff && (
+                        <span>（提示：内容对了，检查一下空格或换行是否一致）</span>
+                      )}
                     </div>
-                    <div className="py-diff-col">
-                      <div className="py-diff-col__title">预期输出</div>
-                      {outputDiff.lines.map((l) => (
-                        <div
-                          key={l.lineNum}
-                          className={`py-diff-row ${l.ok ? 'is-ok' : 'is-expected'}`}
-                        >
-                          <span className="py-diff-ln">{l.lineNum}</span>
-                          <code>{l.expected || '（空）'}</code>
-                        </div>
-                      ))}
+                    <div className="py-diff-grid">
+                      <div className="py-diff-col">
+                        <div className="py-diff-col__title">你的输出</div>
+                        {outputDiff.lines.map((l) => (
+                          <div
+                            key={l.lineNum}
+                            className={`py-diff-row ${l.ok ? 'is-ok' : 'is-mismatch'}`}
+                          >
+                            <span className="py-diff-ln">{l.lineNum}</span>
+                            <code>{l.actual || '（空行/无输出）'}</code>
+                          </div>
+                        ))}
+                      </div>
+                      <div className="py-diff-col">
+                        <div className="py-diff-col__title">预期输出</div>
+                        {outputDiff.lines.map((l) => (
+                          <div
+                            key={l.lineNum}
+                            className={`py-diff-row ${l.ok ? 'is-ok' : 'is-expected'}`}
+                          >
+                            <span className="py-diff-ln">{l.lineNum}</span>
+                            <code>{l.expected || '（空）'}</code>
+                          </div>
+                        ))}
+                      </div>
                     </div>
                   </div>
-                </div>
-              )
-            )}
-          </>
-        )}
+                )
+              )}
+            </>
+          )}
 
-        {!outputDiff && expectedNote && (
-          <div className="py-sandbox__expected">
-            <strong>预期核对：</strong>
-            {expectedNote}
-          </div>
-        )}
-      </div>
+          {!outputDiff && expectedNote && (
+            <div className="py-sandbox__expected">
+              <strong>预期核对：</strong>
+              {expectedNote}
+            </div>
+          )}
+        </div>
+      )}
     </section>
   );
 };

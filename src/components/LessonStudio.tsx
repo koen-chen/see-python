@@ -5,10 +5,8 @@ import {
   ArrowRight,
   Box,
   CheckCircle2,
-  ChevronDown,
   ChevronLeft,
   ChevronRight,
-  ChevronUp,
   Circle,
   Code2,
   Columns2,
@@ -71,9 +69,8 @@ export const LessonStudio: React.FC<LessonStudioProps> = ({
     [episode, chapter, textbook, chapterGuide, episodeQuiz]
   );
 
-  // Beginner-first default: Split-screen workbench (Mentor Left + 3D Stage & Live Python Right)
+  // Beginner-first default: 6:4 split workbench (Interactive Textbook + Inline Runners Left 60% | Pure 3D Stage Right 40%)
   const [layoutMode, setLayoutMode] = useState<StudioLayoutMode>('split');
-  const [stageCollapsed, setStageCollapsed] = useState(false);
 
   const [guideStepIdx, setGuideStepIdx] = useState(0);
   const [scenarioIdx, setScenarioIdx] = useState(0);
@@ -419,8 +416,9 @@ print("剩余货值:", price * stock)`);
       </div>
 
       {/* =================================================================
-          MODE A (DEFAULT): BEGINNER-FIRST SPLIT WORKBENCH
-          Left = Complete Mentor Lesson | Right = Embedded 3D + Live Python IDE
+          MODE A (DEFAULT): 6:4 SPLIT WORKBENCH
+          Left 60% = Complete Interactive Textbook with Inline Python Runners
+          Right 40% = Dedicated Full-Height 3D Scene Stage
          ================================================================= */}
       {layoutMode === 'split' ? (
         <div className="split-workbench">
@@ -437,18 +435,17 @@ print("剩余货值:", price * stock)`);
             hasPrevEpisode={episode.id > 1}
             hasNextEpisode={episode.id < totalEpisodes}
             onSelectGuideStep={(idx) => applyGuideStepSync(idx)}
-            onTriggerStepDemo={(idx) => {
-              setStageCollapsed(false);
-              applyGuideStepSync(idx);
-            }}
+            onTriggerStepDemo={(idx) => applyGuideStepSync(idx)}
             onPickQuizOption={(optionId, isCorrect) => {
               setSelectedOption(optionId);
               if (isCorrect) {
                 onSolveQuiz(episode.id);
               }
             }}
-            onLoadAndRunCode={handleLoadAndRun}
-            onLoadCodeOnly={handleLoadCodeOnly}
+            onInlineRunResult={(ranCode, res) => {
+              setSandboxCode(ranCode);
+              handleSandboxRunResult(res);
+            }}
             onPrevEpisode={() => {
               if (episode.id > 1) onSelectEpisode(episode.id - 1);
             }}
@@ -460,110 +457,88 @@ print("剩余货值:", price * stock)`);
           />
 
           <div className="split-right-col">
-            {/* Top Embedded Live 3D Stage */}
+            {/* Full-Height Dedicated Live 3D Stage (40% width) */}
             <section
-              className={`split-stage-box ${stageCollapsed ? 'is-collapsed' : ''}`}
+              className="split-stage-box split-stage-box--full"
               aria-label="3D 概念演示舞台"
             >
               <div className="split-stage-bar">
                 <div className="split-stage-bar__left">
                   <span className="split-stage-bar__title">
-                    3D 互动演示 · {chapter.zone}
+                    3D 互动场景 · {chapter.zone}
                   </span>
-                  {!stageCollapsed && render3DControlsInline()}
+                  {render3DControlsInline()}
                 </div>
                 <div className="split-stage-bar__right">
-                  {!stageCollapsed && (
-                    <>
-                      <button
-                        type="button"
-                        className="stage-icon-btn"
-                        onClick={() => setResetCamSignal((n) => n + 1)}
-                        title="复位 3D 视角"
-                      >
-                        <RotateCcw size={13} aria-hidden="true" />
-                      </button>
-                      <button
-                        type="button"
-                        className="stage-icon-btn"
-                        onClick={() => setLayoutMode('stage3d')}
-                        title="放大至全屏 3D 漫游"
-                      >
-                        <Maximize2 size={13} aria-hidden="true" />
-                      </button>
-                    </>
-                  )}
                   <button
                     type="button"
-                    className="stage-toggle-btn"
-                    onClick={() => setStageCollapsed((v) => !v)}
+                    className="stage-icon-btn"
+                    onClick={() => setResetCamSignal((n) => n + 1)}
+                    title="复位 3D 视角"
                   >
-                    {stageCollapsed ? (
-                      <>
-                        <ChevronDown size={13} aria-hidden="true" />
-                        展开 3D 舞台
-                      </>
-                    ) : (
-                      <>
-                        <ChevronUp size={13} aria-hidden="true" />
-                        收起给代码腾空间
-                      </>
-                    )}
+                    <RotateCcw size={13} aria-hidden="true" />
+                    复位视角
+                  </button>
+                  <button
+                    type="button"
+                    className="stage-icon-btn"
+                    onClick={() => setLayoutMode('stage3d')}
+                    title="放大至全屏 3D 漫游"
+                  >
+                    <Maximize2 size={13} aria-hidden="true" />
+                    全屏
                   </button>
                 </div>
               </div>
 
-              {!stageCollapsed && (
-                <div className="split-stage-canvas">
-                  <LessonWorld3D
-                    mode={
-                      chapter.id === 1 ? 'bakery-step' : 'district-live'
-                    }
-                    step={activeStep}
-                    qaSold={qaSold}
-                    liveRun={liveRun}
-                    chapter={chapter}
-                    textbook={textbook}
-                    curGuide={guidedSteps[guideStepIdx] ?? guidedSteps[0]}
-                    guideStepIdx={guideStepIdx}
-                    boardMode="syntax"
-                    boardOpen={false}
-                    themeMode={themeMode}
-                    resetSignal={resetCamSignal}
-                    rightPanelOpen={false}
-                  />
-                </div>
-              )}
-            </section>
+              <div className="split-stage-canvas">
+                <LessonWorld3D
+                  mode={
+                    chapter.id === 1 ? 'bakery-step' : 'district-live'
+                  }
+                  step={activeStep}
+                  qaSold={qaSold}
+                  liveRun={liveRun}
+                  chapter={chapter}
+                  textbook={textbook}
+                  curGuide={guidedSteps[guideStepIdx] ?? guidedSteps[0]}
+                  guideStepIdx={guideStepIdx}
+                  boardMode="syntax"
+                  boardOpen={false}
+                  themeMode={themeMode}
+                  resetSignal={resetCamSignal}
+                  rightPanelOpen={false}
+                />
+              </div>
 
-            {/* Bottom Always-Open Python 3 Code Lab */}
-            <div className="split-sandbox-box">
-              <PythonSandbox
-                code={sandboxCode}
-                defaultCode={initialCode}
-                capstoneFile={episode.isCapstone ? chapter.workFile : undefined}
-                capstoneCode={episode.isCapstone ? chapter.workCode : undefined}
-                expectedOutput={
-                  exerciseGradingActive && primaryExercise
-                    ? primaryExercise.expectedOutput
-                    : undefined
-                }
-                activeExerciseTitle={
-                  exerciseGradingActive && primaryExercise
-                    ? primaryExercise.title
-                    : undefined
-                }
-                expectedNote={!exerciseGradingActive ? episode.review.output : undefined}
-                runTrigger={runTrigger}
-                hasNextEpisode={episode.id < totalEpisodes}
-                onNextEpisode={() => {
-                  if (!isCompleted) onToggleComplete(episode.id);
-                  if (episode.id < totalEpisodes) onSelectEpisode(episode.id + 1);
-                }}
-                onChangeCode={setSandboxCode}
-                onRunResult={handleSandboxRunResult}
-              />
-            </div>
+              <div className="split-stage-foot" aria-live="polite">
+                {liveRun ? (
+                  liveRun.ok ? (
+                    <>
+                      <span className="split-stage-dot is-ok" aria-hidden="true" />
+                      <span>
+                        已与左侧运行结果实时联动（{liveRun.durationMs}ms）
+                        {liveRun.vars.length > 0 &&
+                          ` · ${liveRun.vars
+                            .slice(0, 3)
+                            .map((v) => `${v.name}=${v.value}`)
+                            .join('，')}`}
+                      </span>
+                    </>
+                  ) : (
+                    <>
+                      <span className="split-stage-dot is-err" aria-hidden="true" />
+                      <span>左侧运行发现报错，修改后再点「运行」即可同步更新 3D 演示</span>
+                    </>
+                  )
+                ) : (
+                  <>
+                    <span className="split-stage-dot" aria-hidden="true" />
+                    <span>在左侧任意知识段落中直接改代码并点「运行」，右侧 3D 场景实时响应</span>
+                  </>
+                )}
+              </div>
+            </section>
           </div>
         </div>
       ) : (

@@ -3,12 +3,9 @@ import {
   ArrowLeft,
   ArrowRight,
   CheckCircle2,
-  Eye,
-  EyeOff,
   HelpCircle,
   KeyRound,
   Lightbulb,
-  Play,
   Sparkles,
 } from 'lucide-react';
 import type {
@@ -19,6 +16,8 @@ import type {
   PauseQuiz,
   TextbookLesson,
 } from '../types';
+import type { PyRunResult } from '../lib/pyodideRunner';
+import { PythonSandbox } from './PythonSandbox';
 
 interface MentorLessonPaneProps {
   chapter: Chapter;
@@ -35,8 +34,7 @@ interface MentorLessonPaneProps {
   onSelectGuideStep: (idx: number) => void;
   onTriggerStepDemo: (idx: number) => void;
   onPickQuizOption: (optionId: string, isCorrect: boolean) => void;
-  onLoadAndRunCode: (code: string, exerciseMode?: boolean) => void;
-  onLoadCodeOnly: (code: string, exerciseMode?: boolean) => void;
+  onInlineRunResult: (code: string, res: PyRunResult) => void;
   onPrevEpisode: () => void;
   onFinishAndNext: () => void;
   onSelectEpisode: (episodeId: number) => void;
@@ -93,20 +91,19 @@ export const MentorLessonPane: React.FC<MentorLessonPaneProps> = ({
   onSelectGuideStep,
   onTriggerStepDemo,
   onPickQuizOption,
-  onLoadAndRunCode,
-  onLoadCodeOnly,
+  onInlineRunResult,
   onPrevEpisode,
   onFinishAndNext,
   onSelectEpisode,
 }) => {
   const scrollRef = useRef<HTMLDivElement>(null);
   const [readingMode, setReadingMode] = useState<ReadingMode>('steps');
-  const [revealedOutputs, setRevealedOutputs] = useState<Record<string, boolean>>({});
+  const [inlineCodes, setInlineCodes] = useState<Record<string, string>>({});
   const [hintLevel, setHintLevel] = useState<0 | 1 | 2 | 3>(0);
   const [roadmapOpen, setRoadmapOpen] = useState(false);
 
   useEffect(() => {
-    setRevealedOutputs({});
+    setInlineCodes({});
     setHintLevel(0);
     setRoadmapOpen(false);
   }, [episode.id]);
@@ -126,67 +123,36 @@ export const MentorLessonPane: React.FC<MentorLessonPaneProps> = ({
     : false;
   const curRole = chapterGuide?.learningPath.find((r) => r.episodeId === episode.id);
 
-  const toggleOutput = (key: string) => {
-    setRevealedOutputs((prev) => ({ ...prev, [key]: !prev[key] }));
+  const setBlockCode = (key: string, nextCode: string) => {
+    setInlineCodes((prev) => ({ ...prev, [key]: nextCode }));
   };
 
   const renderCodeCard = (
     key: string,
-    code: string,
+    defaultCode: string,
     caption?: string,
     output?: string,
     demoStepIdx?: number
   ) => {
-    const isRevealed = !!revealedOutputs[key];
+    const currentCode = inlineCodes[key] ?? defaultCode;
     return (
-      <div className="mentor-code-card">
-        <div className="mentor-code-card__head">
-          <span>{caption || 'Python 示例代码'}</span>
-          <div className="mentor-code-card__btns">
-            {demoStepIdx !== undefined && (
-              <button
-                type="button"
-                className="mentor-mini-btn"
-                onClick={() => onTriggerStepDemo(demoStepIdx)}
-              >
-                3D 演示
-              </button>
-            )}
-            <button
-              type="button"
-              className="mentor-run-btn"
-              onClick={() => onLoadAndRunCode(code, false)}
-            >
-              <Play size={12} aria-hidden="true" />
-              载入右侧并运行
-            </button>
-          </div>
-        </div>
-        <pre className="mentor-code-card__pre">
-          <code>{code}</code>
-        </pre>
-        {output && (
-          <div className="mentor-predict-box">
-            <button
-              type="button"
-              className="mentor-predict-toggle"
-              onClick={() => toggleOutput(key)}
-            >
-              {isRevealed ? (
-                <>
-                  <EyeOff size={13} aria-hidden="true" />
-                  收起预期输出
-                </>
-              ) : (
-                <>
-                  <Eye size={13} aria-hidden="true" />
-                  先在脑中预测输出，再点此核对结果（或点上方直接运行）
-                </>
-              )}
-            </button>
-            {isRevealed && <pre className="mentor-predict-out">{output}</pre>}
-          </div>
-        )}
+      <div className="mentor-inline-runner">
+        <PythonSandbox
+          key={key}
+          variant="inline"
+          title={caption || 'Python 3 可运行示例'}
+          code={currentCode}
+          defaultCode={defaultCode}
+          predictOutput={output}
+          demoButtonLabel={demoStepIdx !== undefined ? '3D 演示' : undefined}
+          onTriggerDemo={
+            demoStepIdx !== undefined
+              ? () => onTriggerStepDemo(demoStepIdx)
+              : undefined
+          }
+          onChangeCode={(next) => setBlockCode(key, next)}
+          onRunResult={(res, ranCode) => onInlineRunResult(ranCode, res)}
+        />
       </div>
     );
   };
@@ -235,6 +201,9 @@ export const MentorLessonPane: React.FC<MentorLessonPaneProps> = ({
 
   const renderExerciseBlock = () => {
     if (!primaryExercise) return null;
+    const exKey = `ex-${episode.id}-${primaryExercise.id}`;
+    const exCode = inlineCodes[exKey] ?? primaryExercise.starterCode;
+
     return (
       <div
         className={`mentor-exercise-card ${isExercisePassed ? 'is-passed' : ''}`}
@@ -249,7 +218,7 @@ export const MentorLessonPane: React.FC<MentorLessonPaneProps> = ({
               <CheckCircle2 size={14} aria-hidden="true" /> 已验收通过
             </span>
           ) : (
-            <span className="sp-todo">右侧代码台实时自动判题</span>
+            <span className="sp-todo">下方直接编码 · 实时自动判题</span>
           )}
         </div>
 
@@ -257,15 +226,6 @@ export const MentorLessonPane: React.FC<MentorLessonPaneProps> = ({
         <p className="mentor-prose">{renderMentorText(primaryExercise.goal)}</p>
 
         <div className="mentor-exercise-actions">
-          <button
-            type="button"
-            className="mentor-run-btn"
-            onClick={() => onLoadCodeOnly(primaryExercise.starterCode, true)}
-          >
-            <Play size={12} aria-hidden="true" />
-            把练习模板填入右侧
-          </button>
-
           {hintLevel === 0 && (
             <button
               type="button"
@@ -292,11 +252,11 @@ export const MentorLessonPane: React.FC<MentorLessonPaneProps> = ({
               className="mentor-hint-btn"
               onClick={() => {
                 setHintLevel(3);
-                onLoadCodeOnly(primaryExercise.solutionCode, true);
+                setBlockCode(exKey, primaryExercise.solutionCode);
               }}
             >
               <KeyRound size={13} aria-hidden="true" />
-              载入参考答案到右侧
+              填入参考答案到下方代码框
             </button>
           )}
         </div>
@@ -318,6 +278,24 @@ export const MentorLessonPane: React.FC<MentorLessonPaneProps> = ({
             <pre className="mentor-predict-out">{primaryExercise.expectedOutput}</pre>
           </div>
         )}
+
+        <div className="mentor-inline-runner">
+          <PythonSandbox
+            key={exKey}
+            variant="inline"
+            title={`动手练习 · ${episode.isCapstone ? chapter.workFile : 'Python 3 实时判题'}`}
+            code={exCode}
+            defaultCode={primaryExercise.starterCode}
+            capstoneFile={episode.isCapstone ? chapter.workFile : undefined}
+            capstoneCode={episode.isCapstone ? chapter.workCode : undefined}
+            expectedOutput={primaryExercise.expectedOutput}
+            activeExerciseTitle={primaryExercise.title}
+            hasNextEpisode={hasNextEpisode}
+            onNextEpisode={onFinishAndNext}
+            onChangeCode={(next) => setBlockCode(exKey, next)}
+            onRunResult={(res, ranCode) => onInlineRunResult(ranCode, res)}
+          />
+        </div>
       </div>
     );
   };
@@ -514,29 +492,27 @@ export const MentorLessonPane: React.FC<MentorLessonPaneProps> = ({
                 curGuide.demoLabel ? guideStepIdx : undefined
               )}
 
+            {!curGuide.codePreview && curGuide.actionCode && !isLast &&
+              renderCodeCard(
+                `action-${episode.id}-${guideStepIdx}`,
+                curGuide.actionCode,
+                curGuide.title,
+                undefined,
+                curGuide.demoLabel ? guideStepIdx : undefined
+              )}
+
             {!curGuide.codePreview &&
-              (curGuide.demoLabel || curGuide.actionCode) &&
+              !curGuide.actionCode &&
+              curGuide.demoLabel &&
               !isLast && (
                 <div className="spatial-step-actions">
-                  {curGuide.demoLabel && (
-                    <button
-                      type="button"
-                      className="spatial-demo-btn"
-                      onClick={() => onTriggerStepDemo(guideStepIdx)}
-                    >
-                      {curGuide.demoLabel}
-                    </button>
-                  )}
-                  {curGuide.actionCode && (
-                    <button
-                      type="button"
-                      className="mentor-run-btn"
-                      onClick={() => onLoadAndRunCode(curGuide.actionCode!, false)}
-                    >
-                      <Play size={12} aria-hidden="true" />
-                      载入右侧并运行
-                    </button>
-                  )}
+                  <button
+                    type="button"
+                    className="spatial-demo-btn"
+                    onClick={() => onTriggerStepDemo(guideStepIdx)}
+                  >
+                    {curGuide.demoLabel}
+                  </button>
                 </div>
               )}
 
