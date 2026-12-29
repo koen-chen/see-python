@@ -28,6 +28,7 @@ import {
   enhanceIslandLawnMesh,
   type LivingGrassField,
 } from '../lib/grassField';
+import { createMonumentCelebration } from '../lib/monumentCelebration';
 import { IsometricCityMap } from './IsometricCityMap';
 
 interface CityWorld3DProps {
@@ -1109,7 +1110,7 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
     addNightPool(-9.2, -1.35, 2.2, glowTexCyan, 0.5, 0.04);
     addNightPool(8.08, 2.15, 2.0, glowTexWarm, 0.42, 0.04);
 
-    // Celebratory Python Monument Ignition Rig (visible ONLY when 90/90 completed or in preview mode!)
+    // Celebratory Python Monument Ignition Rig: subtle non-glaring star glint, dais ring & top fireworks/confetti ribbons
     const monumentLitGroup = new THREE.Group();
     monumentLitGroup.visible = monumentLitRef.current;
     scene.add(monumentLitGroup);
@@ -1117,35 +1118,21 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
     const monumentStarHaloMat = new THREE.SpriteMaterial({
       map: glowTexCyan,
       transparent: true,
-      opacity: 0.95,
+      opacity: 0.42,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
     });
     nightPoolMats.push(monumentStarHaloMat);
     const monumentStarHalo = new THREE.Sprite(monumentStarHaloMat);
     monumentStarHalo.position.set(MONUMENT_3D.x, 3.44, MONUMENT_3D.z);
-    monumentStarHalo.scale.set(1.55, 1.55, 1);
+    monumentStarHalo.scale.set(0.46, 0.46, 1);
     monumentStarHalo.renderOrder = 14;
     monumentLitGroup.add(monumentStarHalo);
-
-    const monumentEmblemHaloMat = new THREE.SpriteMaterial({
-      map: glowTexWarm,
-      transparent: true,
-      opacity: 0.72,
-      blending: THREE.AdditiveBlending,
-      depthWrite: false,
-    });
-    nightPoolMats.push(monumentEmblemHaloMat);
-    const monumentEmblemHalo = new THREE.Sprite(monumentEmblemHaloMat);
-    monumentEmblemHalo.position.set(MONUMENT_3D.x, 2.76, MONUMENT_3D.z);
-    monumentEmblemHalo.scale.set(2.15, 2.15, 1);
-    monumentEmblemHalo.renderOrder = 13;
-    monumentLitGroup.add(monumentEmblemHalo);
 
     const monumentBasePoolMat = new THREE.MeshBasicMaterial({
       map: glowTexCyan,
       transparent: true,
-      opacity: 0.62,
+      opacity: 0.34,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
     });
@@ -1153,31 +1140,40 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
     const monumentBasePool = new THREE.Mesh(nightPoolGeo, monumentBasePoolMat);
     monumentBasePool.rotation.x = -Math.PI / 2;
     monumentBasePool.position.set(MONUMENT_3D.x, 0.042, MONUMENT_3D.z);
-    monumentBasePool.scale.setScalar(1.85);
+    monumentBasePool.scale.setScalar(1.48);
     monumentLitGroup.add(monumentBasePool);
 
     const monumentOuterRingMat = new THREE.MeshBasicMaterial({
       color: 0xffc933,
       side: THREE.DoubleSide,
       transparent: true,
-      opacity: 0.88,
+      opacity: 0.84,
     });
     nightPoolMats.push(monumentOuterRingMat);
     const monumentOuterRing = new THREE.Mesh(
-      new THREE.RingGeometry(0.86, 0.99, 48),
+      new THREE.RingGeometry(0.86, 0.96, 48),
       monumentOuterRingMat
     );
     monumentOuterRing.rotation.x = -Math.PI / 2;
     monumentOuterRing.position.set(MONUMENT_3D.x, 0.078, MONUMENT_3D.z);
     monumentLitGroup.add(monumentOuterRing);
 
-    const monumentBeaconLight = new THREE.PointLight(0x7ef6e8, 3.4, 9.5, 1.55);
-    monumentBeaconLight.position.set(MONUMENT_3D.x, 3.35, MONUMENT_3D.z + 0.35);
+    // Gentle local rim lights so brass armillary rings catch warm internal emblem glow without blinding glare
+    const monumentBeaconLight = new THREE.PointLight(0x7ef6e8, 0.85, 6.2, 1.7);
+    monumentBeaconLight.position.set(MONUMENT_3D.x, 3.38, MONUMENT_3D.z + 0.3);
     monumentLitGroup.add(monumentBeaconLight);
 
-    const monumentGoldLight = new THREE.PointLight(0xffcf56, 2.6, 8.0, 1.6);
-    monumentGoldLight.position.set(MONUMENT_3D.x, 2.45, MONUMENT_3D.z + 0.75);
+    const monumentGoldLight = new THREE.PointLight(0xffcf56, 0.65, 5.5, 1.7);
+    monumentGoldLight.position.set(MONUMENT_3D.x, 2.72, MONUMENT_3D.z + 0.55);
     monumentLitGroup.add(monumentGoldLight);
+
+    // Top-of-monument fireworks blossoms & 3D tumbling colorful confetti ribbons
+    const monumentCelebration = createMonumentCelebration(
+      MONUMENT_3D.x,
+      MONUMENT_3D.h + 0.04,
+      MONUMENT_3D.z
+    );
+    scene.add(monumentCelebration.group);
 
     // 5 strategic district architectural uplights so Chinese signboards & shopfronts glow warmly at night
     const districtLights: [number, number, number, number, number, number][] = [
@@ -1593,28 +1589,43 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
       beacon: 0x8fa3ad,
     };
 
+    const monumentInternalEmissiveHex: Record<'blue' | 'gold' | 'beacon', number> = {
+      blue: 0x1d6ef5,
+      gold: 0xffae1a,
+      beacon: 0x4ff0df,
+    };
+
+    const getMonumentTargetIntensity = (
+      role: 'blue' | 'gold' | 'beacon',
+      isNight: boolean
+    ): number => {
+      if (role === 'beacon') return isNight ? 1.45 : 0.92;
+      if (role === 'blue') return isNight ? 1.15 : 0.78;
+      return isNight ? 1.05 : 0.68;
+    };
+
     const applyMonumentState = () => {
       const isLit = monumentLitRef.current;
       const isNight = themeRef.current === 'night';
       monumentLitGroup.visible = isLit;
-      monumentBeaconLight.intensity = isNight ? 4.4 : 2.6;
-      monumentGoldLight.intensity = isNight ? 3.4 : 2.0;
+      monumentStarHaloMat.opacity = isNight ? 0.56 : 0.34;
+      monumentBasePoolMat.opacity = isNight ? 0.45 : 0.22;
+      monumentBeaconLight.intensity = isNight ? 2.1 : 0.75;
+      monumentGoldLight.intensity = isNight ? 1.6 : 0.58;
+      monumentCelebration.setNightMode(isNight);
+      monumentCelebration.setActive(isLit);
 
       for (const rec of monumentEmissives) {
         if (isLit) {
           rec.mat.color.copy(rec.baseColor);
-          rec.mat.emissive.copy(rec.baseEmissive);
-          if (rec.role === 'beacon') {
-            rec.mat.emissiveIntensity = isNight ? 3.6 : 2.2;
-          } else if (rec.role === 'blue') {
-            rec.mat.emissiveIntensity = isNight ? 2.6 : 1.45;
-          } else {
-            rec.mat.emissiveIntensity = isNight ? 2.4 : 1.35;
-          }
+          rec.mat.emissive.setHex(monumentInternalEmissiveHex[rec.role]);
+          rec.mat.emissiveIntensity = getMonumentTargetIntensity(rec.role, isNight);
+          rec.mat.roughness = 0.24;
         } else {
           rec.mat.color.setHex(dormantMonumentColors[rec.role]);
           rec.mat.emissive.copy(rec.baseEmissive);
-          rec.mat.emissiveIntensity = isNight ? 0.08 : 0.0;
+          rec.mat.emissiveIntensity = isNight ? 0.05 : 0.0;
+          rec.mat.roughness = 0.42;
         }
         rec.mat.needsUpdate = true;
       }
@@ -2002,6 +2013,9 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
         const hitData = buildingHits[0].object.userData;
         if (hitData.isMonument) {
           setMonumentCardOpen(true);
+          if (monumentLitRef.current) {
+            monumentCelebration.triggerBurst();
+          }
           cameraGoalRef.current = {
             pos: new THREE.Vector3(MONUMENT_3D.x - 4.0, 6.2, MONUMENT_3D.z + 9.4),
             target: new THREE.Vector3(MONUMENT_3D.x, 1.85, MONUMENT_3D.z),
@@ -2245,18 +2259,24 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
         livingGrass.windUniform.value = t;
       }
 
-      // Gently pulse active selection halo, Python Monument celebratory halos & spin floating crystals
+      // Gently pulse active selection halo, Python Monument internal breathing glow, fireworks & spin floating crystals
       if (activeHalo) {
         const s = 1 + Math.sin(t * 3.2) * 0.045;
         activeHalo.scale.set(s, s, 1);
       }
       if (monumentLitGroup.visible) {
-        const pulse = 1 + Math.sin(t * 2.4) * 0.08;
-        monumentStarHalo.scale.set(1.55 * pulse, 1.55 * pulse, 1);
-        monumentEmblemHalo.scale.set(2.15 * (1 + Math.cos(t * 1.9) * 0.05), 2.15 * (1 + Math.cos(t * 1.9) * 0.05), 1);
-        const rPulse = 1 + Math.sin(t * 2.6) * 0.04;
+        const breath = 1 + Math.sin(t * 2.2) * 0.1;
+        const isNightNow = themeRef.current === 'night';
+        for (const rec of monumentEmissives) {
+          rec.mat.emissiveIntensity =
+            getMonumentTargetIntensity(rec.role, isNightNow) * breath;
+        }
+        const starPulse = 1 + Math.sin(t * 2.8) * 0.08;
+        monumentStarHalo.scale.set(0.46 * starPulse, 0.46 * starPulse, 1);
+        const rPulse = 1 + Math.sin(t * 2.6) * 0.035;
         monumentOuterRing.scale.set(rPulse, rPulse, 1);
       }
+      monumentCelebration.update(dt);
       for (const gem of masteryGems) {
         gem.rotation.y = t * 1.4;
       }
@@ -2363,6 +2383,7 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
       for (const m of nightPoolMats) {
         m.dispose();
       }
+      monumentCelebration.dispose();
       livingGrass?.dispose();
       lawnTextures.dispose();
       controls.dispose();
@@ -2445,8 +2466,8 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
           <h3>Python 纪念碑</h3>
           <p className="monument-status-card__desc">
             {isAllCoursesCompleted
-              ? `恭喜你完成全部 18 章（${totalEpisodesCount}/${totalEpisodesCount} 课）Python 旅程！碑顶蓝金徽标、18 级黄铜刻度与星芒尖塔已为你永久点亮。`
-              : `碑身两侧刻有 18 级黄铜章节进度。完成全部 ${totalEpisodesCount} 节课程后，纪念碑的 Python 蓝金徽标与顶部星芒将自动点亮！`}
+              ? `恭喜你完成全部 18 章（${totalEpisodesCount}/${totalEpisodesCount} 课）Python 旅程！碑顶 Python 徽标已从内部柔和点亮，顶部烟花彩带正为你绽放！`
+              : `碑身两侧刻有 18 级黄铜章节进度。完成全部 ${totalEpisodesCount} 节课程后，Python 徽标将从内部通透亮灯，顶部绽放烟花与彩带！`}
           </p>
           <div className="monument-status-card__progress">
             <div className="monument-status-card__progress-meta">
