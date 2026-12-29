@@ -168,7 +168,7 @@ function createMonumentMotes() {
 }
 
 // Three.js +Z is south. Rotate the local door offset with the Blender site.
-const EAST_FACING = new Set([12]);
+const EAST_FACING = new Set([11]);
 const WEST_FACING = new Set([6, 7, 9, 13, 14, 16]);
 const NORTH_FACING = new Set([15]);
 const DOOR_X: Record<number, number> = { 1: -0.438, 2: -0.26, 4: 0.46, 11: -0.38, 12: 0.32 };

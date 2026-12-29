@@ -5,7 +5,6 @@ import {
   CheckCircle2,
   Compass,
   Play,
-  RotateCcw,
 } from 'lucide-react';
 import type { Chapter, CurriculumData, Episode, UserProgress } from '../types';
 import type { WorldThemeMode } from '../lib/threeHelpers';
@@ -389,7 +388,10 @@ export const CityMapHome: React.FC<CityMapHomeProps> = ({
             role="tab"
             aria-selected={mapStageFilter === null}
             className={mapStageFilter === null ? 'is-active' : ''}
-            onClick={() => handleSelectMapStage(null)}
+            onClick={() => {
+              handleSelectMapStage(null);
+              setResetSignal((n) => n + 1);
+            }}
           >
             <Compass size={14} aria-hidden="true" />
             全城漫游
@@ -407,16 +409,6 @@ export const CityMapHome: React.FC<CityMapHomeProps> = ({
               {st.name}
             </button>
           ))}
-          <button
-            type="button"
-            onClick={() => {
-              setMapStageFilter(null);
-              setResetSignal((n) => n + 1);
-            }}
-            title="居中俯瞰整个城市"
-          >
-            <RotateCcw size={14} aria-hidden="true" /> 居中
-          </button>
         </div>
       </div>
     </div>

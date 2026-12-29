@@ -1,4 +1,4 @@
-"""12 应急检修站. West-facing municipal inspection bay and fare diagnostics."""
+"""12 应急维修站. South-facing municipal inspection bay and fare diagnostics."""
 from math import sin,cos,pi
 from pathlib import Path
 import sys
@@ -129,7 +129,7 @@ def build_building_12(collection):
     roof_frame(0,.043,1.109,1.28,1.096,.213,stone)
     b(0,-.511,1.111,1.288,.035,.211,rescue)
     b(0,-.532,1.015,1.283,.012,.017,gold)
-    lettering('应急检修站',.151,-.533,1.119,.135,white,width=.878)
+    lettering('应急维修站',.151,-.533,1.119,.135,white,width=.878)
     badge(-.428,-.54,1.124,.171)
     b(.604,-.517,.952,.018,.222,.022,iron)
     for s in (-1,1):badge(.604,-.544,.854,.091,s*pi/2)

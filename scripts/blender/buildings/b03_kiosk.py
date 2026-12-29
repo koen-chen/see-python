@@ -1,4 +1,4 @@
-"""03 街角咖啡亭. Corner specialty coffee kiosk and studio views."""
+"""03 咖啡厅. Specialty café and studio views."""
 from math import sin,cos,pi
 from pathlib import Path
 import sys

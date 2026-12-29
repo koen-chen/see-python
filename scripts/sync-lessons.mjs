@@ -46,7 +46,7 @@ const STAGES = [
 const CHAPTER_META = [
   { id: 1, slug: '01-bakery', stageId: 1, name: '变量、赋值与基础数据类型', zone: '面包店', workFile: 'inventory.py', engine: 'memory-pointer', icon: 'bakery' },
   { id: 2, slug: '02-checkout', stageId: 1, name: '算术运算、动态类型与优先级', zone: '智能便利店', workFile: 'checkout.py', engine: 'expression-branch', icon: 'cashier' },
-  { id: 3, slug: '03-kiosk', stageId: 1, name: '输入输出、类型转换与字符串格式化', zone: '街角咖啡亭', workFile: 'kiosk.py', engine: 'memory-pointer', icon: 'kiosk' },
+  { id: 3, slug: '03-kiosk', stageId: 1, name: '输入输出、类型转换与字符串格式化', zone: '咖啡厅', workFile: 'kiosk.py', engine: 'memory-pointer', icon: 'kiosk' },
   { id: 4, slug: '04-rules', stageId: 1, name: '比较运算、布尔逻辑与条件分支', zone: '配送服务站', workFile: 'delivery_rule.py', engine: 'expression-branch', icon: 'delivery' },
   { id: 5, slug: '05-streetlights', stageId: 2, name: 'for 循环、range() 与累加器', zone: '路灯控制塔', workFile: 'streetlights.py', engine: 'loop-stepper', icon: 'lamp' },
   { id: 6, slug: '06-shuttle', stageId: 2, name: 'while 循环、break 与 continue', zone: '公交总站', workFile: 'shuttle.py', engine: 'loop-stepper', icon: 'bus' },

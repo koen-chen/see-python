@@ -61,7 +61,7 @@
 |---|---|---|---|
 | 01 | 面包店 | `b01_bakery.py` | 南 (`0°`) |
 | 02 | 智能便利店（24h 发光招牌） | `b02_convenience.py` | 南 (`0°`) |
-| 03 | 街角咖啡亭 | `b03_kiosk.py` | 南 (`0°`) |
+| 03 | 咖啡厅 | `b03_kiosk.py` | 南 (`0°`) |
 | 04 | 甜品外送屋 | `b04_dessert_delivery.py` | 南 (`0°`) |
 | 05 | 城市照明控制塔 | `b05_lamp_tower.py` | 南 (`0°`) |
 | 06 | 长途汽车站 | `b06_bus_terminal.py` | 西 (`-90°`) |
@@ -69,8 +69,8 @@
 | 08 | 萌宠驿站 | `b08_pet_station.py` | 南 (`0°`) |
 | 09 | 星光小影院 | `b09_starlight_cinema.py` | 西 (`-90°`) |
 | 10 | 城轨站 | `b10_metro_station.py` | 南 (`0°`) |
-| 11 | 创客工坊 | `b11_maker_lab.py` | 南 (`0°`) |
-| 12 | 应急检修站 | `b12_emergency_station.py` | 东 (`90°`) |
+| 11 | 创客工坊 | `b11_maker_lab.py` | 东 (`90°`)，接图书馆对面步道 |
+| 12 | 应急维修站 | `b12_emergency_station.py` | 南 (`0°`)，接南侧大道 |
 | 13 | 图书馆 | `b13_library.py` | 西 (`-90°`) |
 | 14 | 共享单车站 | `b14_bike_station.py` | 西 (`-90°`) |
 | 15 | 智能快递分拣站 | `b15_parcel_sorter.py` | 北 (`180°`) |
