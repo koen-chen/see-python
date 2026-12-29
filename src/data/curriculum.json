@@ -56,7 +56,7 @@
         5
       ],
       "workCode": "price = 10\nstock = 6\nsold = 6\nstock = stock - sold\nprint(stock)\nprint(price * stock)",
-      "conceptsSummary": "数据 · 变量 · 表达式 · 求值时机 · 用反例检验程序"
+      "conceptsSummary": "基础数据类型 (str/int/float/bool) · 变量赋值与命名 · 复合赋值 (+=/-=) · 常用内置函数 · 即时求值与反例验收"
     },
     {
       "id": 2,
@@ -77,7 +77,7 @@
         10
       ],
       "workCode": "count = 17\nper_bag = 5\nbag_price = 40\nunit_price = 10\nbags = count // per_bag\nleft = count % per_bag\ntotal = bags * bag_price + left * unit_price\nprint(bags)\nprint(left)\nprint(total)",
-      "conceptsSummary": "整数加法与字符串拼接 · 动态类型 · 整除 `//` · 运算优先级与括号 `()` · 组合算式（整除"
+      "conceptsSummary": "整数加法与字符串拼接 · 动态类型与 type()/isinstance() · 整除 (//)、取余 (%)、乘方 (**) · 运算符优先级与括号"
     },
     {
       "id": 3,
@@ -98,7 +98,7 @@
         15
       ],
       "workCode": "ticket = input(\"请输入取餐号：\").strip()\nitem = input(\"请输入商品名称：\").strip()\nprice = float(input(\"请输入单价：\"))\nqty = int(input(\"请输入数量：\"))\ntotal = price * qty\nprint(f\"取餐号：{ticket}｜商品：{item}｜数量：{qty}｜合计：{total:.2f}元\")",
-      "conceptsSummary": "`input()` 返回字符串 · `int()` · `strip()` · f-string 与格式化（含 `:.2f`） · 实践 · 输入"
+      "conceptsSummary": "input() 输入 · int()/float()/str()/bool() 类型转换 · 字符串切片与常用方法 · 转义字符与 f-string 格式化"
     },
     {
       "id": 4,
@@ -119,7 +119,7 @@
         20
       ],
       "workCode": "FREE_LIMIT = 20\nDELIVERY_FEE = 5\namount = 20\n\nprint(f\"公告：满 {FREE_LIMIT} 元免配送费\")\nif amount >= FREE_LIMIT:\n    fee = 0\n    print(f\"订单 {amount} 元：免配送费，运费 {fee} 元\")\nelse:\n    fee = DELIVERY_FEE\n    print(f\"订单 {amount} 元：未满 {FREE_LIMIT} 元，收配送费 {fee} 元\")",
-      "conceptsSummary": "比较运算（`>` · `if` · `elif` 与分支顺序 · 逻辑运算符 `and` · 实践 · 常量命名约定与三点边界测试"
+      "conceptsSummary": "比较运算与链式比较 · 布尔真值 (Truthy/Falsy) · if/elif/else 与三元表达式 · 逻辑运算 (and/or/not) 与短路求值"
     },
     {
       "id": 5,
@@ -140,7 +140,7 @@
         25
       ],
       "workCode": "total = 9\nodd_count = 0\nfor lamp in range(1, total + 1, 2):\n    odd_count = odd_count + 1\neven_count = 0\nfor lamp in range(2, total + 1, 2):\n    even_count = even_count + 1\nprint(odd_count)\nprint(even_count)\nprint(odd_count + even_count)\nprint(odd_count + even_count == total)",
-      "conceptsSummary": "`for` 循环与 `range()` · `range(start · `range(start · 计数器与累加器的初始值位置 · 综合实践 · 分组计数"
+      "conceptsSummary": "for 循环遍历 · range(start, stop, step) 左闭右开与负步长 · 累加器初始化 · 嵌套循环、for...else 与 pass"
     },
     {
       "id": 6,
@@ -161,7 +161,7 @@
         30
       ],
       "workCode": "events = [\"上车\", \"问路\", \"上车\", \"上车\", \"上车\", \"上车\"]\nriders = 0\nrounds = 0\nmax_rounds = 5\nreason = \"超时发车\"\nwhile riders < 4 and rounds < max_rounds and rounds < len(events):\n    event = events[rounds]\n    rounds = rounds + 1\n    if event == \"问路\":\n        continue\n    if event == \"关站\":\n        reason = \"提前关站\"\n        break\n    riders = riders + 1\n    if riders == 4:\n        reason = \"满员发车\"\nprint(riders)\nprint(reason)",
-      "conceptsSummary": "`while` 条件循环 · 循环终止条件与状态更新（排查死循环） · `break` 提前退出当前循环 · `continue` 跳过本轮（对比 `break`） · 综合实践 · 循环的多种退出原因与最大轮数保护"
+      "conceptsSummary": "while 条件循环与 while...else · 终止条件与防死循环 · break 跳出 vs continue 跳过 · 多退出原因与最大轮数保护"
     },
     {
       "id": 7,
@@ -182,7 +182,7 @@
         35
       ],
       "workCode": "queue = [\"小林\", \"阿南\", \"小林\", \"周周\", \"老陈\"]\ncapacity = 3\nsnapshot = queue[:capacity]\nfor _ in range(len(snapshot)):\n    queue.pop(0)\nfor seat, name in enumerate(snapshot, start=1):\n    print(f\"{seat}号座: {name}\")\nprint(\"历史快照:\", snapshot)\nprint(\"候车剩余:\", queue)",
-      "conceptsSummary": "列表 · 列表的 `append()` · 列表切片 `list[start:stop]` 与左闭右开 · 可变对象 · 综合实践 · `enumerate(..."
+      "conceptsSummary": "列表 (list) 索引与星号解包 · 增删改排序全方法 · 切片 [start:stop:step] · 引用共享与深浅拷贝 · enumerate()"
     },
     {
       "id": 8,
@@ -203,7 +203,7 @@
         40
       ],
       "workCode": "cards = [\n    {\"ticket\": \"T01\", \"name\": \"小林\", \"stop\": \"北站\", \"phone\": \"1001\", \"status\": \"正常\"},\n    {\"ticket\": \"T02\", \"name\": \"阿明\", \"stop\": \"东站\", \"phone\": \"1002\", \"status\": \"正常\"},\n    {\"ticket\": \"T03\", \"name\": \"小林\", \"stop\": \"南门\", \"status\": \"正常\"},\n]\ntarget = \"T03\"\nfound = False\nfor card in cards:\n    if card[\"ticket\"] == target:\n        card[\"status\"] = \"已补票\"\n        found = True\n        print(card[\"ticket\"], card[\"name\"], card[\"status\"], card.get(\"phone\", \"未登记\"))\nif not found:\n    print(\"未找到记录\")\nfor card in cards:\n    print(card[\"ticket\"], card[\"status\"])",
-      "conceptsSummary": "字典（`dict`）与键值对 · 成员检查 `in` · 字典更新（`update`） · 字典列表（`list[dict]`） · 按唯一键查询与安全更新字典记录"
+      "conceptsSummary": "字典 (dict) 键值对 · in 成员检查与 .get()/.setdefault() · update()/pop()/del · .keys()/.values()/.items() 与嵌套遍历"
     },
     {
       "id": 9,
@@ -224,7 +224,7 @@
         45
       ],
       "workCode": "line1 = {\"北站\", \"广场\", \"公园\", \"东站\"}\nline2 = {\"南门\", \"广场\", \"东站\", \"医院\"}\ntransfers = line1 & line2\nall_stops = line1 | line2\nonly_line1 = line1 - line2\nonly_line2 = line2 - line1\nif transfers:\n    print(\"可换乘:\", sorted(transfers))\nelse:\n    print(\"可换乘: 无\")\nprint(\"总覆盖:\", len(all_stops), sorted(all_stops))\nprint(\"仅首条线:\", sorted(only_line1))\nprint(\"仅次条线:\", sorted(only_line2))",
-      "conceptsSummary": "元组（`tuple`）与位置解包 · 多重赋值（解包赋值）与变量交换 · `zip()` 并行配对与长度检查 · 集合（`set`） · 集合的交集 `&`"
+      "conceptsSummary": "元组 (tuple) 不可变与单元素逗号 · 多重赋值与变量交换 · zip() 并行配对 · 集合 (set) 去重与交/并/差/对称差运算"
     },
     {
       "id": 10,
@@ -245,7 +245,7 @@
         50
       ],
       "workCode": "def calc_fare(km: int, kind: str = \"普通\") -> int:\n    fare = 2 + km * 2\n    if kind == \"学生\":\n        return fare // 2\n    return fare\n\n\nprint(\"售票机:\", calc_fare(5))\nprint(\"问询台:\", calc_fare(5, \"普通\"))\nprint(\"学生票:\", calc_fare(5, \"学生\"))\nprint(\"转换后:\", calc_fare(int(\"8\"), \"学生\"))",
-      "conceptsSummary": "函数定义 `def` 与函数调用 · 形参 · `return` 返回值 · 局部作用域与全局作用域 · 函数复用"
+      "conceptsSummary": "def 函数定义 · 位置/关键字/默认/*args/**kwargs 参数 · return 多返回值与 None · LEGB 作用域 · 高阶函数与 lambda"
     },
     {
       "id": 11,
@@ -266,7 +266,7 @@
         55
       ],
       "workCode": "\"\"\"第十一章章末作品：可独立启动的城市服务终端。\"\"\"\n\nfrom datetime import datetime\nfrom fares import calc_fare\n\n\ndef wait_minutes(now: datetime, depart: datetime) -> int:\n    \"\"\"计算从当前时刻到发车时刻的等待分钟数（支持跨午夜）。\"\"\"\n    delta = depart - now\n    return int(delta.total_seconds() // 60)\n\n\ndef format_service(station: str, km: int, now: datetime, depart: datetime) -> str:\n    \"\"\"生成单次问询的票价与候车信息。\"\"\"\n    fare = calc_fare(km)\n    minutes = wait_minutes(now, depart)\n    return f\"{station} | {km} 公里 | 票价 {fare} 元 | 候车 {minutes} 分钟\"\n\n\nif __name__ == \"__main__\":\n    now = datetime(2026, 5, 1, 23, 55)\n    last_bus = datetime(2026, 5, 2, 0, 10)\n    for station, km in [(\"南站\", 4), (\"北站\", 5), (\"东站\", 8)]:\n        print(format_service(station, km, now, last_bus))",
-      "conceptsSummary": "模块与 `import` · 导入副作用与主入口 `if __name__ == \"__main__\":` · 标准库 `datetime` 与 `timedelta` · `venv` 虚拟环境与解释器选择 · 实践 · `pip` 与依赖清单（`requirements.txt`）"
+      "conceptsSummary": "模块导入 (import/from/as) · if __name__ == \"__main__\" · 标准库 (datetime/math/random/re) · venv 虚拟环境与 pip"
     },
     {
       "id": 12,
@@ -287,7 +287,7 @@
         60
       ],
       "workCode": "\"\"\"第十二章章末作品：带参数校验与 unittest 回归检查的票价服务。\"\"\"\n\nimport unittest\n\n\ndef calc_fare(km: int) -> int:\n    \"\"\"5 公里以内（含 5 公里）收 3 元，超过 5 公里收 5 元。\"\"\"\n    if isinstance(km, bool) or not isinstance(km, int):\n        raise TypeError(\"里程必须是整数\")\n    if km <= 0:\n        raise ValueError(\"里程必须大于 0\")\n    return 3 if km <= 5 else 5\n\n\ndef quote_from_text(raw: str) -> str:\n    \"\"\"将居民输入的里程文本转成报价文案。\"\"\"\n    try:\n        km = int(raw)\n    except ValueError:\n        return \"请输入整数里程\"\n    try:\n        fare = calc_fare(km)\n    except ValueError as err:\n        return f\"输入无效：{err}\"\n    return f\"{km} 公里，应收 {fare} 元\"\n\n\nclass TestFareService(unittest.TestCase):\n    def test_short_and_boundary(self):\n        self.assertEqual(calc_fare(1), 3)\n        self.assertEqual(calc_fare(4), 3)\n        self.assertEqual(calc_fare(5), 3)\n\n    def test_long_trip(self):\n        self.assertEqual(calc_fare(6), 5)\n        self.assertEqual(calc_fare(12), 5)\n\n    def test_non_positive(self):\n        with self.assertRaises(ValueError):\n            calc_fare(0)\n        with self.assertRaises(ValueError):\n            calc_fare(-3)\n\n    def test_invalid_types(self):\n        with self.assertRaises(TypeError):\n            calc_fare(True)\n        with self.assertRaises(TypeError):\n            calc_fare(\"5\")\n\n    def test_quote_from_text(self):\n        self.assertEqual(quote_from_text(\"abc\"), \"请输入整数里程\")\n        self.assertEqual(quote_from_text(\"-2\"), \"输入无效：里程必须大于 0\")\n        self.assertEqual(quote_from_text(\"5\"), \"5 公里，应收 3 元\")\n\n\nif __name__ == \"__main__\":\n    suite = unittest.defaultTestLoader.loadTestsFromTestCase(TestFareService)\n    result = unittest.TestResult()\n    suite.run(result)\n    print(f\"运行 {result.testsRun} 组测试，全部通过：{result.wasSuccessful()}\")\n    if not result.wasSuccessful():\n        raise SystemExit(1)",
-      "conceptsSummary": "Traceback（异常回溯）与异常类型 · `try` / `except` / `else` / `finally` 与捕获具体异常 · `raise` 与参数校验 · 断言（`assert`）与边界用例 · 实践 · `unittest` 单元测试与回归检查"
+      "conceptsSummary": "Traceback 异常栈与内置错误类型 · try/except/else/finally · raise 主动抛异常 · assert 断言 · unittest 单元测试"
     },
     {
       "id": 13,
@@ -308,7 +308,7 @@
         65
       ],
       "workCode": "\"\"\"第十三章章末作品：重启后能恢复的跨日交班簿。\"\"\"\n\nimport json\nfrom pathlib import Path\nimport tempfile\n\n\ndef load_stock(path: Path, default: int = 0) -> tuple[int | None, str]:\n    \"\"\"区分首次建档、正常读取与档案损坏三种状态。\"\"\"\n    if not path.exists():\n        return default, \"首次建档\"\n    try:\n        data = json.loads(path.read_text(encoding=\"utf-8\"))\n        count = int(data[\"bread\"])\n        if count < 0:\n            raise ValueError(\"库存不能为负\")\n        return count, \"读取成功\"\n    except (json.JSONDecodeError, KeyError, ValueError, TypeError):\n        return None, \"档案已损坏，已保留原件请人工核对\"\n\n\ndef save_stock(path: Path, count: int) -> None:\n    \"\"\"将当前库存序列化为 JSON 写入磁盘。\"\"\"\n    path.parent.mkdir(parents=True, exist_ok=True)\n    payload = json.dumps({\"bread\": count}, ensure_ascii=False, indent=2)\n    path.write_text(payload, encoding=\"utf-8\")\n\n\ndef sell_one(path: Path) -> tuple[int | None, str]:\n    \"\"\"启动读档、扣减 1 个库存并立即落盘。\"\"\"\n    stock, status = load_stock(path)\n    if stock is None:\n        return None, status\n    if stock == 0:\n        return 0, \"库存不足，无法售出\"\n    remaining = stock - 1\n    save_stock(path, remaining)\n    return remaining, \"售出成功\"\n\n\ndef append_note(note_path: Path, text: str) -> None:\n    \"\"\"使用 UTF-8 追加一条交班留言，不覆盖旧记录。\"\"\"\n    note_path.parent.mkdir(parents=True, exist_ok=True)\n    with open(note_path, \"a\", encoding=\"utf-8\") as f:\n        f.write(text + \"\\n\")\n\n\ndef demo(base_dir: Path) -> None:\n    stock_file = base_dir / \"stock.json\"\n    note_file = base_dir / \"notes.txt\"\n\n    # 1. 首次启动：缺文件按约定初始化\n    init_stock, init_status = load_stock(stock_file, default=4)\n    print(f\"首次启动：{init_stock}（{init_status}）\")\n    save_stock(stock_file, init_stock)\n    append_note(note_file, \"夜班：打烊余量 4 个菠萝包\")\n\n    # 2. 次日续卖：读到 4 后卖 1 剩 3\n    after_sale, sale_status = sell_one(stock_file)\n    append_note(note_file, f\"白班：早市售出 1 个，剩余 {after_sale} 个\")\n    print(f\"续卖结果：{after_sale}（{sale_status}）\")\n    print(\"交班留言条数：\", len(note_file.read_text(encoding=\"utf-8\").splitlines()))\n\n    # 3. 档案损坏：保留原件并报警\n    broken_file = base_dir / \"broken.json\"\n    broken_file.write_text(\"{bread: ???\", encoding=\"utf-8\")\n    broken_stock, broken_status = load_stock(broken_file)\n    print(f\"损坏档案：{broken_stock}（{broken_status}）\")\n    print(\"损坏原件保留：\", broken_file.read_text(encoding=\"utf-8\"))\n\n\nif __name__ == \"__main__\":\n    with tempfile.TemporaryDirectory() as folder:\n        demo(Path(folder))",
-      "conceptsSummary": "内存与文件 · `with open` · `csv.DictReader` 与字段类型转换 · JSON 序列化与反序列化 · 实践 · 文件恢复与异常处理"
+      "conceptsSummary": "pathlib.Path 路径对象 · with open() 与 r/w/a 模式 · CSV 表格读写 (DictReader) · JSON 序列化与损坏恢复"
     },
     {
       "id": 14,
@@ -329,7 +329,7 @@
         70
       ],
       "workCode": "\"\"\"第十四章章末作品：两站共享单车借还模拟器。\"\"\"\n\n\nclass Station:\n    def __init__(self, name, bikes=0):\n        self.name = name\n        self.bikes = bikes\n        self.repairs = []\n\n    def borrow(self):\n        if self.bikes > 0:\n            self.bikes -= 1\n            return True\n        return False\n\n    def return_bike(self):\n        self.bikes += 1\n\n\nclass BikeNetwork:\n    def __init__(self, stations):\n        self.stations = stations\n        self.in_transit = 0\n\n    def borrow_from(self, name):\n        if self.stations[name].borrow():\n            self.in_transit += 1\n            return True\n        return False\n\n    def return_to(self, name):\n        if self.in_transit > 0:\n            self.stations[name].return_bike()\n            self.in_transit -= 1\n            return True\n        return False\n\n    def total(self):\n        return sum(station.bikes for station in self.stations.values()) + self.in_transit\n\n\ndef main():\n    network = BikeNetwork(\n        {\n            \"南站\": Station(\"南站\", 2),\n            \"北站\": Station(\"北站\", 5),\n        }\n    )\n    steps = [\n        (\"借\", \"南站\"),\n        (\"借\", \"南站\"),\n        (\"还\", \"北站\"),\n        (\"借\", \"南站\"),\n        (\"还\", \"北站\"),\n        (\"还\", \"北站\"),\n    ]\n    for action, name in steps:\n        ok = network.borrow_from(name) if action == \"借\" else network.return_to(name)\n        south = network.stations[\"南站\"].bikes\n        north = network.stations[\"北站\"].bikes\n        status = \"成功\" if ok else \"拦截\"\n        print(\n            f\"{action}{name} {status} -> 南{south} 北{north} 途{network.in_transit} 总{network.total()}\"\n        )\n\n\nif __name__ == \"__main__\":\n    main()",
-      "conceptsSummary": "类与实例 · `__init__` 与实例属性 · 实例方法与 `self` · 类属性 · 对象组合与状态核验"
+      "conceptsSummary": "class 与实例 · __init__ 构造方法 · 实例方法、self 与 __str__ · 类属性 vs 实例属性 · 继承、super() 与对象组合"
     },
     {
       "id": 15,
@@ -350,7 +350,7 @@
         75
       ],
       "workCode": "\"\"\"第十五章章末作品：可追溯的共享单车借还台账。\"\"\"\nfrom pathlib import Path\nimport sqlite3\nimport tempfile\n\n\ndef init_db(db_path):\n    conn = sqlite3.connect(db_path)\n    conn.execute(\n        \"CREATE TABLE IF NOT EXISTS trips (\"\n        \"id INTEGER PRIMARY KEY, \"\n        \"receipt_no TEXT UNIQUE NOT NULL, \"\n        \"happened_at TEXT NOT NULL, \"\n        \"station TEXT NOT NULL, \"\n        \"action TEXT NOT NULL)\"\n    )\n    conn.commit()\n    return conn\n\n\ndef record_receipt(conn, receipt_no, happened_at, station, action):\n    try:\n        conn.execute(\n            \"INSERT INTO trips (receipt_no, happened_at, station, action) \"\n            \"VALUES (?, ?, ?, ?)\",\n            (receipt_no, happened_at, station, action),\n        )\n        conn.commit()\n        return True\n    except sqlite3.IntegrityError:\n        conn.rollback()\n        return False\n\n\ndef query_station(conn, station_name):\n    sql = (\n        \"SELECT receipt_no, happened_at, action FROM trips \"\n        \"WHERE station = ? ORDER BY id\"\n    )\n    return conn.execute(sql, (station_name,)).fetchall()\n\n\ndef borrow_summary(conn):\n    sql = (\n        \"SELECT station, COUNT(*) AS borrow_count FROM trips \"\n        \"WHERE action = ? GROUP BY station ORDER BY borrow_count DESC, station ASC\"\n    )\n    return conn.execute(sql, (\"借车\",)).fetchall()\n\n\ndef main():\n    with tempfile.TemporaryDirectory() as folder:\n        db_path = Path(folder) / \"city_trips.db\"\n        conn = init_db(db_path)\n        receipts = [\n            (\"R101\", \"08:30:00\", \"南站\", \"借车\"),\n            (\"R102\", \"08:30:00\", \"北站\", \"借车\"),\n            (\"R102\", \"08:30:00\", \"北站\", \"借车\"),\n            (\"R103\", \"08:42:00\", \"北站\", \"还车\"),\n        ]\n        for receipt_no, happened_at, station, action in receipts:\n            ok = record_receipt(conn, receipt_no, happened_at, station, action)\n            print(f\"{receipt_no} {'入账成功' if ok else '重复，已跳过'}\")\n        conn.close()\n\n        reopened = sqlite3.connect(db_path)\n        print(\"北站记录:\", query_station(reopened, \"北站\"))\n        print(\"东站记录:\", query_station(reopened, \"东站\"))\n        print(\"各站借出:\", borrow_summary(reopened))\n        reopened.close()\n\n\nif __name__ == \"__main__\":\n    main()",
-      "conceptsSummary": "`sqlite3` · `INSERT` · `SELECT` · `GROUP BY` 与 `COUNT` · 唯一约束（`UNIQUE`）与重复入账处理"
+      "conceptsSummary": "SQL vs NoSQL 对比 · sqlite3 建表与主键 · CRUD 与事务 commit/rollback · 参数绑定防注入 · GROUP BY 与 UNIQUE 约束"
     },
     {
       "id": 16,
@@ -371,7 +371,7 @@
         80
       ],
       "workCode": "\"\"\"第十六章章末作品：带接口契约校验与更新时间降级的全城站况牌。\"\"\"\nimport json\n\nMOCK_RESPONSES = {\n    \"north\": {\n        \"status\": 200,\n        \"body\": (\n            '{\"station\": {\"name\": \"北站\", '\n            '\"inventory\": {\"bikes\": 5, \"empty_docks\": 10}}, '\n            '\"updated_at\": \"08:30\"}'\n        ),\n    },\n    \"west\": {\n        \"status\": 200,\n        \"body\": (\n            '{\"station\": {\"name\": \"西站\", '\n            '\"inventory\": {\"bikes\": 0, \"empty_docks\": 15}}, '\n            '\"updated_at\": \"08:30\"}'\n        ),\n    },\n    \"ghost\": {\n        \"status\": 404,\n        \"body\": '{\"error\": \"not found\"}',\n    },\n}\n\n\ndef fetch_station(station_id, timeout_ids=()):\n    if station_id in timeout_ids:\n        raise TimeoutError(\"连接超时\")\n    return MOCK_RESPONSES.get(\n        station_id,\n        {\"status\": 404, \"body\": '{\"error\": \"not found\"}'},\n    )\n\n\ndef render_station(station_id, cache, timeout_ids=()):\n    try:\n        res = fetch_station(station_id, timeout_ids=timeout_ids)\n    except TimeoutError:\n        old = cache.get(station_id)\n        if old is not None:\n            return (\n                f\"{old['name']}：上次记录 {old['bikes']} 辆\"\n                f\"（更新于 {old['updated_at']}）\"\n            )\n        return f\"{station_id}：暂不可查（请求超时）\"\n\n    if res[\"status\"] == 404:\n        return f\"{station_id}：未找到该站点\"\n    if res[\"status\"] != 200:\n        return f\"{station_id}：服务异常({res['status']})\"\n\n    data = json.loads(res[\"body\"])\n    station = data.get(\"station\", {})\n    name = station.get(\"name\", station_id)\n    bikes = station.get(\"inventory\", {}).get(\"bikes\")\n    updated_at = data.get(\"updated_at\")\n    if bikes is None or not updated_at:\n        return f\"{name}：数据缺失，暂不可查\"\n\n    cache[station_id] = {\"name\": name, \"bikes\": bikes, \"updated_at\": updated_at}\n    if bikes == 0:\n        return f\"{name}：空站 0 辆（实时 {updated_at}）\"\n    return f\"{name}：可借 {bikes} 辆（实时 {updated_at}）\"\n\n\ndef main():\n    print(\"== 四类回信契约验收 ==\")\n    contract_cache = {}\n    for sid in (\"north\", \"west\", \"ghost\", \"south\"):\n        print(render_station(sid, contract_cache, timeout_ids=(\"south\",)))\n\n    print(\"== 两站实时信息牌 ==\")\n    board_cache = {\n        \"south\": {\"name\": \"南站\", \"bikes\": 2, \"updated_at\": \"08:15\"},\n    }\n    for sid in (\"north\", \"south\"):\n        print(render_station(sid, board_cache, timeout_ids=(\"south\",)))\n\n\nif __name__ == \"__main__\":\n    main()",
-      "conceptsSummary": "API 请求与响应 · HTTP 状态码与业务状态 · 响应 JSON 与嵌套取值 · 超时异常（`TimeoutError`）与带时间戳缓存 · 接口契约检查与异常状态验收"
+      "conceptsSummary": "HTTP 请求/响应与 REST 方法 · 状态码 (2xx/4xx/5xx) vs 业务状态 · 嵌套 JSON 解析 · 超时缓存兜底与接口契约验收"
     },
     {
       "id": 17,
@@ -392,7 +392,7 @@
         85
       ],
       "workCode": "\"\"\"第十七章章末作品：可复核的早高峰补车建议图。\"\"\"\nimport statistics\n\n\nALL_STATIONS = [\"北站\", \"广场站\", \"南站\"]\n\nSAMPLE_LOGS = [\n    {\"time\": \"06:59\", \"station\": \"北站\", \"bikes\": 5},\n    {\"time\": \"07:30\", \"station\": \"北站\", \"bikes\": 0},\n    {\"time\": \"08:15\", \"station\": \"北站\", \"bikes\": 2},\n    {\"time\": \"09:00\", \"station\": \"北站\", \"bikes\": 6},\n    {\"time\": \"07:30\", \"station\": \"广场站\", \"bikes\": 3},\n    {\"time\": \"08:15\", \"station\": \"广场站\", \"bikes\": 3},\n    {\"time\": \"07:30\", \"station\": \"南站\", \"bikes\": 5},\n    {\"time\": \"08:15\", \"station\": \"南站\", \"bikes\": 5},\n]\n\n\ndef build_report(logs, all_stations, start=\"07:00\", end=\"09:00\"):\n    rush = [r for r in logs if start <= r[\"time\"] < end]\n    grouped = {}\n    for r in rush:\n        grouped.setdefault(r[\"station\"], []).append(r[\"bikes\"])\n\n    averages = {s: statistics.mean(vals) for s, vals in grouped.items()}\n    missing = [s for s in all_stations if s not in averages]\n\n    lines = [f\"早高峰 ({start}-{end}) 各站均值柱状图（单位：辆，基线：0）\"]\n    if not averages:\n        lines.append(\"无可用观测，暂无法给出补车建议。\")\n        return \"\\n\".join(lines)\n\n    ranked = sorted(averages.items(), key=lambda kv: (kv[1], kv[0]))\n    for station, avg in ranked:\n        bar = \"#\" * round(avg)\n        lines.append(f\"{station:<3} | {bar} ({avg:g} 辆)\")\n\n    min_bikes = ranked[0][1]\n    winners = [s for s, b in ranked if b == min_bikes]\n    label = \"并列优先\" if len(winners) > 1 else \"优先补车\"\n    scope = \"全部已观测\" if not missing else f\"仅限已观测站，缺失：{','.join(missing)}\"\n    lines.append(f\"{label}: {','.join(winners)} ({min_bikes:g} 辆)\")\n    lines.append(f\"证据范围: {scope}\")\n    return \"\\n\".join(lines)\n\n\nif __name__ == \"__main__\":\n    print(build_report(SAMPLE_LOGS, ALL_STATIONS))",
-      "conceptsSummary": "列表推导式与半开区间筛选 · `sorted` 与 `key` 排序键 · `statistics.mean` 与分时汇总 · 柱状图的站名对齐 · 实践 · 数据排序与公开决策规则（缺失范围与并列说明）"
+      "conceptsSummary": "列表/字典推导式 · sorted() 与 lambda 多键排序 · statistics/NumPy/Pandas 统计定位 · Matplotlib 柱状图与多指标决策"
     },
     {
       "id": 18,
@@ -413,7 +413,7 @@
         90
       ],
       "workCode": "\"\"\"第十八章章末作品：可校验、可追问、可评估的城市问询员。\"\"\"\nimport json\n\nALLOWED_INTENTS = {\"check_bikes\"}\nSTATION_ALIASES = {\n    \"北站\": \"北站\",\n    \"北边车站\": \"北站\",\n    \"广场站\": \"广场站\",\n    \"南站\": \"南站\",\n}\n\n\ndef mock_model_raw_json(utterance):\n    \"\"\"预录模拟模型适配器（离线演示用），返回 JSON 字符串。\"\"\"\n    if \"还车\" in utterance:\n        intent = \"return_bike\"\n    elif (\"借\" in utterance and \"吗\" not in utterance and \"不\" not in utterance) or \"骑走\" in utterance:\n        intent = \"rent_bike\"\n    elif \"车\" in utterance or \"空\" in utterance:\n        intent = \"check_bikes\"\n    else:\n        intent = \"unknown\"\n\n    station = None\n    for alias, canonical in STATION_ALIASES.items():\n        if alias in utterance:\n            station = canonical\n            break\n    return json.dumps({\"intent\": intent, \"station\": station}, ensure_ascii=False)\n\n\ndef parse_and_validate(raw_json):\n    try:\n        data = json.loads(raw_json)\n    except json.JSONDecodeError:\n        return False, \"JSON 格式损坏\"\n    if not isinstance(data, dict) or \"intent\" not in data or \"station\" not in data:\n        return False, \"缺少必填字段\"\n    if not isinstance(data[\"intent\"], str):\n        return False, \"意图类型错误\"\n    if data[\"station\"] is not None and (not isinstance(data[\"station\"], str) or not data[\"station\"].strip()):\n        return False, \"站名必须是非空文字或 None\"\n    return True, data\n\n\ndef handle_turn(text, state):\n    state = state.copy()\n    ok, data = parse_and_validate(mock_model_raw_json(text))\n    if not ok:\n        return f\"校验未通过：{data}\", state\n\n    if state[\"intent\"] is None and data[\"intent\"] != \"unknown\":\n        state[\"intent\"] = data[\"intent\"]\n    if data[\"station\"] is not None:\n        state[\"station\"] = data[\"station\"]\n\n    if not isinstance(state[\"intent\"], str) or state[\"intent\"] not in ALLOWED_INTENTS:\n        return f\"暂未开放：{state['intent']}\", state\n    if state[\"station\"] is None:\n        return \"你想查哪一站？\", state\n    return f\"生成查询单：{state['intent']} -> {state['station']}\", state\n\n\ndef handle_dialogue(turns):\n    state = {\"intent\": None, \"station\": None}\n    replies = []\n    for text in turns:\n        reply, state = handle_turn(text, state)\n        replies.append(reply)\n    return replies, state\n\n\nEVAL_SET = [\n    (\"北站还有车吗？\", {\"intent\": \"check_bikes\", \"station\": \"北站\"}),\n    (\"广场站现在剩几辆车？\", {\"intent\": \"check_bikes\", \"station\": \"广场站\"}),\n    (\"南站有空车不？\", {\"intent\": \"check_bikes\", \"station\": \"南站\"}),\n    (\"附近有车吗？\", {\"intent\": \"check_bikes\", \"station\": None}),\n    (\"帮我从北站借辆车\", {\"intent\": \"rent_bike\", \"station\": \"北站\"}),\n    (\"广场站还车怎么弄\", {\"intent\": \"return_bike\", \"station\": \"广场站\"}),\n    (\"北边车站现在有车吗？\", {\"intent\": \"check_bikes\", \"station\": \"北站\"}),\n    (\"南站空了吗？\", {\"intent\": \"check_bikes\", \"station\": \"南站\"}),\n    (\"我想去广场站骑走一辆\", {\"intent\": \"rent_bike\", \"station\": \"广场站\"}),\n    (\"还有车吗？\", {\"intent\": \"check_bikes\", \"station\": None}),\n]\n\n\ndef evaluate():\n    correct = 0\n    wrong_intent = 0\n    wrong_station = 0\n    for text, gold in EVAL_SET:\n        ok, pred = parse_and_validate(mock_model_raw_json(text))\n        if ok and pred == gold:\n            correct += 1\n        else:\n            if not ok or pred[\"intent\"] != gold[\"intent\"]:\n                wrong_intent += 1\n            if not ok or pred[\"station\"] != gold[\"station\"]:\n                wrong_station += 1\n    return correct, len(EVAL_SET), wrong_intent, wrong_station\n\n\nif __name__ == \"__main__\":\n    replies, final_state = handle_dialogue([\"附近有车吗？\", \"北站\"])\n    for i, r in enumerate(replies, 1):\n        print(f\"第{i}轮: {r}\")\n    correct, total, wi, ws = evaluate()\n    print(f\"评估结果: {correct}/{total} (错意图 {wi}, 漏/错站名 {ws})\")",
-      "conceptsSummary": "意图（`intent`） · 模型输入 · 结构化输出 · 对话状态（`state`）与多轮信息补全 · 实践 · 人工标注样例集与分类评估"
+      "conceptsSummary": "意图识别 (intent) 与槽位字典 · Few-Shot 输入输出契约 · 结构化 JSON 解析与校验 · 多轮对话状态维护与准确率评测"
     },
     {
       "id": 19,
@@ -434,7 +434,7 @@
         95
       ],
       "workCode": "\"\"\"第十九章毕业作品：可验证的只读城市服务 Agent（全部离线模拟回放）。\"\"\"\n\n\nclass CityServiceAgent:\n    \"\"\"只读城市服务 Agent：理解、追问、白名单分派、有界重试与回信核验。\"\"\"\n\n    MAX_STEPS = 3\n    KNOWN_STATIONS = (\"广场站\", \"北站\", \"南站\")\n\n    def __init__(self, bike_service, bakery_service=None):\n        self.bike_service = bike_service\n        self.bakery_service = bakery_service or (\n            lambda item: {\"ok\": True, \"source\": \"面包店库存\", \"item\": item, \"count\": 4, \"unit\": \"个\", \"updated_at\": \"08:10\"}\n        )\n        self.read_only_tools = {\n            \"get_bike_status\": self.bike_service,\n            \"get_bakery_stock\": self.bakery_service,\n        }\n        self.state = {\"intent\": None, \"station\": None}\n        self.audit_log = []\n\n    def _extract_station(self, text):\n        for s in self.KNOWN_STATIONS:\n            if s in text:\n                return s\n        return None\n\n    def dispatch_readonly(self, tool_name, arg):\n        if not isinstance(tool_name, str) or tool_name not in self.read_only_tools:\n            self.audit_log.append({\"tool\": tool_name, \"executed\": False, \"reason\": \"不在只读白名单\"})\n            return {\"ok\": False, \"blocked\": True, \"error\": \"只支持查询，不执行预订\"}\n        if not isinstance(arg, str) or not arg.strip():\n            self.audit_log.append({\"tool\": tool_name, \"executed\": False, \"reason\": \"缺少有效参数\"})\n            return {\"ok\": False, \"blocked\": True, \"error\": \"缺少有效参数\"}\n        result = self.read_only_tools[tool_name](arg)\n        self.audit_log.append({\"tool\": tool_name, \"executed\": True, \"arg\": arg, \"ok\": result.get(\"ok\", False)})\n        return result\n\n    def verify_and_format(self, tool_reply, model_draft_bikes=None):\n        actual = tool_reply[\"bikes\"]\n        conflict = model_draft_bikes is not None and (\n            type(model_draft_bikes) is not type(actual) or model_draft_bikes != actual\n        )\n        text = (\n            f\"据{tool_reply['source']} {tool_reply['updated_at']} 的记录，\"\n            f\"{tool_reply['station']}有 {actual} 辆可借。\"\n        )\n        return conflict, text\n\n    def reply(self, utterance, model_draft_bikes=None):\n        if \"预订\" in utterance or \"帮我借\" in utterance:\n            self.dispatch_readonly(\"reserve_bike\", self.state[\"station\"] or \"广场站\")\n            return \"当前只支持查询，不执行预订。\"\n\n        if self.state[\"intent\"] is None and \"车\" in utterance:\n            self.state[\"intent\"] = \"check_bikes\"\n\n        station = self._extract_station(utterance)\n        if station is not None:\n            self.state[\"station\"] = station\n\n        if self.state[\"intent\"] == \"check_bikes\" and self.state[\"station\"] is None:\n            return \"你想查哪一站？\"\n\n        if self.state[\"intent\"] == \"check_bikes\":\n            target = self.state[\"station\"]\n            for _step in range(1, self.MAX_STEPS + 1):\n                resp = self.dispatch_readonly(\"get_bike_status\", target)\n                if resp.get(\"ok\"):\n                    conflict, final_text = self.verify_and_format(resp, model_draft_bikes=model_draft_bikes)\n                    if conflict:\n                        return f\"（发现草稿数字 {model_draft_bikes} 与回信 {resp['bikes']} 不一致，已按工具记录重写）{final_text}\"\n                    return final_text\n            return f\"已尝试 {self.MAX_STEPS} 步均超时且无缓存，{target}暂时查不到。\"\n\n        return \"当前仅支持查询车站可借单车。\"\n\n\ndef run_acceptance_suite():\n    \"\"\"按课程蓝图六项验收标准逐一运行模拟回放。\"\"\"\n    # 场景 1 & 2：缺站名追问 -> 补广场站 -> 正常返回 08:10 4 辆\n    ok_service = lambda st: {\"ok\": True, \"source\": \"站况服务\", \"station\": st, \"bikes\": 4, \"updated_at\": \"08:10\"}\n    agent1 = CityServiceAgent(ok_service)\n    print(\"1. 缺站追问:\", agent1.reply(\"我去取菠萝包，还有车吗？\"))\n    print(\"2. 正常查证:\", agent1.reply(\"广场站\"))\n\n    # 场景 3：模型草稿写 5 辆，同一份回信写 4 辆 -> 标出不一致并重写\n    agent2 = CityServiceAgent(ok_service)\n    agent2.reply(\"我去取菠萝包，还有车吗？\")\n    print(\"3. 草稿冲突:\", agent2.reply(\"广场站\", model_draft_bikes=5))\n\n    # 场景 4：回信成功，可借数为 0\n    empty_service = lambda st: {\"ok\": True, \"source\": \"站况服务\", \"station\": st, \"bikes\": 0, \"updated_at\": \"08:10\"}\n    agent3 = CityServiceAgent(empty_service)\n    print(\"4. 空站播报:\", agent3.reply(\"广场站还有车吗？\"))\n\n    # 场景 5：请求超时，没有缓存 -> 在 3 步上限内停止\n    timeout_service = lambda st: {\"ok\": False, \"error\": \"timeout\"}\n    agent4 = CityServiceAgent(timeout_service)\n    print(\"5. 超时停止:\", agent4.reply(\"广场站还有车吗？\"))\n\n    # 场景 6：要求预订 -> 拒绝执行，留审计记录\n    print(\"6. 拒绝预订:\", agent1.reply(\"那帮我预订一辆\"))\n\n\nif __name__ == \"__main__\":\n    run_acceptance_suite()",
-      "conceptsSummary": "工具注册表 · 候选动作 · 工具回信核验 · 有界循环（`MAX_STEPS`）与停止条件 · 实践 · 城市服务 Agent 端到端验收"
+      "conceptsSummary": "Agent 工具注册表 (高阶函数字典) · 只读白名单集合校验 · 返回值核验与数据溯源 · MAX_STEPS 有界循环与端到端验收"
     }
   ],
   "episodes": [

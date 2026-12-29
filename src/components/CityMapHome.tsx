@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { ArrowRight, CheckCircle2, Compass, Play, RotateCcw } from 'lucide-react';
 import type { Chapter, CurriculumData, Episode, UserProgress } from '../types';
 import type { WorldThemeMode } from '../lib/threeHelpers';
+import { CHAPTER_GUIDES } from '../data/textbook';
 import { CityWorld3D } from './CityWorld3D';
 
 interface CityMapHomeProps {
@@ -44,6 +45,7 @@ export const CityMapHome: React.FC<CityMapHomeProps> = ({
 
   const selectedChapter: Chapter =
     data.chapters.find((c) => c.id === selectedChapterId) ?? data.chapters[0];
+  const selectedGuide = CHAPTER_GUIDES[selectedChapter.id];
   const selectedEpisodes = episodesByChapter.get(selectedChapter.id) ?? [];
   const selectedDoneCount = selectedEpisodes.filter((e) =>
     completedSet.has(e.id)
@@ -89,23 +91,38 @@ export const CityMapHome: React.FC<CityMapHomeProps> = ({
             第 {String(selectedChapter.id).padStart(2, '0')} 章 · 3D 场景：{selectedChapter.zone}
           </div>
           <h2>{selectedChapter.name}</h2>
-          <p className="hud-landmark-meta">
-            核心语法：{selectedChapter.conceptsSummary}
-          </p>
+          {selectedGuide ? (
+            <>
+              <p className="hud-landmark-mentor">{selectedGuide.mentorIntro}</p>
+              <div className="hud-landmark-model">
+                <strong>心智模型：</strong>
+                {selectedGuide.keyMentalModel}
+              </div>
+            </>
+          ) : (
+            <p className="hud-landmark-meta">
+              核心语法：{selectedChapter.conceptsSummary}
+            </p>
+          )}
         </div>
 
         <ol className="hud-ep-list">
           {selectedEpisodes.map((ep) => {
             const done = completedSet.has(ep.id);
+            const role = selectedGuide?.learningPath.find((r) => r.episodeId === ep.id);
             return (
               <li key={ep.id}>
                 <button
                   type="button"
                   className="hud-ep-btn"
                   onClick={() => onSelectEpisode(ep.id)}
+                  title={role?.focus}
                 >
                   <span className="hud-ep-btn__code">{ep.code}</span>
-                  <span className="hud-ep-btn__title">{ep.title}</span>
+                  <span className="hud-ep-btn__main">
+                    {role && <span className="hud-ep-btn__tag">{role.stageTag}</span>}
+                    <span className="hud-ep-btn__title">{ep.title}</span>
+                  </span>
                   {done ? (
                     <CheckCircle2 size={15} className="icon-done" aria-label="已探索" />
                   ) : (

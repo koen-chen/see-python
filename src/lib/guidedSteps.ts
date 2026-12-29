@@ -1,4 +1,11 @@
-import type { Chapter, Episode, GuidedStep, TextbookLesson } from '../types';
+import type {
+  Chapter,
+  ChapterGuide,
+  Episode,
+  GuidedStep,
+  PauseQuiz,
+  TextbookLesson,
+} from '../types';
 import { CH01_VISUALS } from '../data/ch01Visuals';
 
 const CH01_GUIDED_STEPS: Record<number, GuidedStep[]> = {
@@ -402,103 +409,153 @@ print("剩余货值:", price * stock)`,
   ],
 };
 
-function trimCodePreview(code: string, maxLines = 5): string {
-  const lines = code
-    .trim()
-    .split('\n')
-    .filter((l) => l.trim().length > 0);
-  if (lines.length <= maxLines) return lines.join('\n');
-  return [...lines.slice(0, maxLines), '# ...（完整代码见「完整教材」或代码台）'].join('\n');
-}
-
-function buildGenericGuidedSteps(
+function buildProgressiveGuidedSteps(
   episode: Episode,
-  chapter: Chapter
+  chapter: Chapter,
+  textbook?: TextbookLesson,
+  chapterGuide?: ChapterGuide,
+  quiz?: PauseQuiz
 ): GuidedStep[] {
-  const firstCode = episode.codeBlocks[0]?.code ?? chapter.workCode ?? '';
-  const secondCode =
-    episode.practiceSteps[1]?.code ??
-    episode.codeBlocks[1]?.code ??
-    (episode.isCapstone ? chapter.workCode : firstCode);
-  const firstConcept = episode.concepts[0] || episode.title;
-  const takeaway =
-    episode.keyTakeaway ||
-    `围绕「${episode.conceptsRaw}」核对输入、状态变化和边界输出。`;
-
-  const sec1 = episode.lessonSections[0];
-  const sec1Para = sec1?.blocks.find((b) => b.type === 'paragraph');
-  const sec2 = episode.lessonSections[1];
-  const sec2Para = sec2?.blocks.find((b) => b.type === 'paragraph');
-
-  return [
-    {
-      id: `g-${episode.code}-1`,
-      phase: 'concept',
-      badge: '第 1 步 · 核心概念',
-      title: episode.title,
-      explain:
-        (sec1Para && sec1Para.type === 'paragraph'
-          ? sec1Para.text.slice(0, 110)
-          : episode.task) || `本节核心知识点：${episode.conceptsRaw}。`,
-      syntax: {
-        code: firstConcept,
-        meaning: episode.conceptsRaw,
+  if (!textbook) {
+    const firstCode = episode.codeBlocks[0]?.code ?? chapter.workCode ?? '';
+    return [
+      {
+        id: `g-${episode.code}-1`,
+        phase: 'concept',
+        badge: '第 1 步 · 核心概念',
+        title: episode.title,
+        explain: episode.task || `本节核心知识点：${episode.conceptsRaw}。`,
+        actionCode: firstCode,
+        robotSay: `先明确本节核心知识点「${episode.title}」，再到代码台亲自验证！`,
       },
-      robotSay: `第 1 步：先明确本节要掌握的知识点「${firstConcept}」，点「下一步」看核心代码怎么写！`,
-    },
-    {
-      id: `g-${episode.code}-2`,
-      phase: 'observe',
-      badge: '第 2 步 · 看懂核心写法',
-      title: sec1?.heading || '核心语法与执行顺序',
-      explain:
-        (sec2Para && sec2Para.type === 'paragraph'
-          ? sec2Para.text.slice(0, 100)
-          : '先顺着代码从上往下读一遍，在脑中预测输出结果；如需亲自运行，可随时点「打开代码台」。'),
-      codePreview: firstCode
+    ];
+  }
+
+  const steps: GuidedStep[] = [];
+  const stepRole = chapterGuide?.learningPath.find((r) => r.episodeId === episode.id);
+  const totalSections = textbook.sections.length;
+
+  // Step 1: Mentor overview, objectives & complete syntax map
+  steps.push({
+    id: `g-${episode.code}-overview`,
+    phase: 'concept',
+    badge: `第 1 步 · ${stepRole?.stageTag ?? '课前导学'}`,
+    title: episode.title,
+    explain: textbook.summaryOneLiner,
+    mentorTip: stepRole
+      ? `本章递进定位（${stepRole.stageTag}）：${stepRole.focus}`
+      : chapterGuide
+      ? `本章心智模型：${chapterGuide.keyMentalModel}`
+      : undefined,
+    objectives: textbook.objectives,
+    syntaxCards: textbook.syntaxCards,
+    robotSay: textbook.cityConnection,
+  });
+
+  // Steps 2..(1 + totalSections): Full progressive walkthrough of EVERY textbook section
+  const sectionStageLabels = ['概念入门', '深入规则', '原理进阶', '拓展深化'];
+  textbook.sections.forEach((sec, idx) => {
+    const stepNum = steps.length + 1;
+    const stageLabel = sectionStageLabels[idx] ?? `第 ${idx + 1} 讲`;
+    const mainPara =
+      sec.paragraphs?.[0] ??
+      (sec.bullets?.length
+        ? '对照下方核心要点，逐条理清本节的语法规则与工程约束：'
+        : '结合下方对照表与示例代码，一步步拆解执行过程：');
+    const extraParas = sec.paragraphs ? sec.paragraphs.slice(1) : undefined;
+
+    steps.push({
+      id: `g-${episode.code}-sec-${idx + 1}`,
+      phase: idx === 0 ? 'concept' : idx === totalSections - 1 ? 'try' : 'observe',
+      badge: `第 ${stepNum} 步 · ${stageLabel}`,
+      title: sec.heading,
+      explain: mainPara,
+      extraParagraphs: extraParas && extraParas.length > 0 ? extraParas : undefined,
+      bullets: sec.bullets,
+      table: sec.table,
+      codePreview: sec.code
         ? {
-            code: trimCodePreview(firstCode, 5),
-            output: episode.review.output ? `预期核对：${episode.review.output.slice(0, 60)}` : undefined,
+            caption: sec.code.caption,
+            code: sec.code.code,
+            output: sec.code.output,
           }
         : undefined,
-      actionCode: firstCode,
-      robotSay: '第 2 步：不打开代码台也能顺着上面的精简代码理清执行顺序；想实跑随时点辅助代码台！',
-    },
-    {
-      id: `g-${episode.code}-3`,
+      actionCode: sec.code?.code,
+      robotSay:
+        idx === 0
+          ? `第 ${stepNum} 步先打牢基础！顺着代码从上往下读，预测一下输出再对照结果。`
+          : `第 ${stepNum} 步更进一步！看清规则细节与对比表，你可以随时载入代码台改动参数验证。`,
+    });
+  });
+
+  // Step N-1: Full mentor mistake dissection (never truncates multi-line code!)
+  if (textbook.mistakes.length > 0) {
+    const stepNum = steps.length + 1;
+    steps.push({
+      id: `g-${episode.code}-mistakes`,
       phase: 'try',
-      badge: '第 3 步 · 避坑边界与变式',
-      title: '避开最常见的坑，检验边界情况',
+      badge: `第 ${stepNum} 步 · 导师避坑`,
+      title: `避坑精讲：解剖本节最常见的 ${textbook.mistakes.length} 个误区`,
       explain:
-        episode.review.boundary ||
-        '重点检查数据类型、空值/零值边界与分支顺序，避免隐蔽逻辑错误。',
-      codePreview:
-        secondCode && secondCode !== firstCode
-          ? { code: trimCodePreview(secondCode, 4) }
-          : undefined,
-      actionCode: secondCode,
-      robotSay: '第 3 步：真正掌握一个知识点，关键在于知道它在哪些边界条件下容易出错！',
-    },
-    {
-      id: `g-${episode.code}-4`,
-      phase: 'challenge',
-      badge: episode.isCapstone ? '第 4 步 · 本章作品验收' : '第 4 步 · 复盘总结与通关',
-      title: episode.isCapstone
-        ? `验收本章完整作品：${chapter.workFile}`
-        : '一句话复盘与掌握确认',
-      explain: episode.review.output
-        ? `**要点总结**：${takeaway}（**预期输出核对**：${episode.review.output}）`
-        : `**要点总结**：${takeaway}`,
-      actionCode: episode.isCapstone && chapter.workCode ? chapter.workCode : secondCode,
-      robotSay: '完成全部 4 步学习！点击下方「标记掌握并前往下一节」继续探索下一站吧！',
-    },
-  ];
+        '真正吃透一条语法，不仅要知道怎么写对，更要看清**错在哪、Python 为什么这样报错或算错**。对照下面每组正误写法：',
+      mistakesList: textbook.mistakes,
+      robotSay: `第 ${stepNum} 步是提分关键！把这 ${textbook.mistakes.length} 个高频易错点过一遍，写代码就能少踩 80% 的坑。`,
+    });
+  }
+
+  // Final Step: Interactive diagnostic quiz + hands-on coding exercise + takeaway
+  const primaryExercise = textbook.exercises[0];
+  const finalNum = steps.length + 1;
+  steps.push({
+    id: `g-${episode.code}-challenge`,
+    phase: 'challenge',
+    badge: episode.isCapstone
+      ? `第 ${finalNum} 步 · 本章验收`
+      : `第 ${finalNum} 步 · 随堂通关`,
+    title: quiz ? '随堂诊断与实战验收' : primaryExercise?.title ?? '复盘总结与通关',
+    explain: `**本节核心心法**：${textbook.takeaway}`,
+    quickQuiz: quiz,
+    mentorTip: primaryExercise
+      ? `动手挑战 · ${primaryExercise.title}：${primaryExercise.goal}`
+      : undefined,
+    actionCode:
+      primaryExercise?.starterCode ??
+      (episode.isCapstone && chapter.workCode
+        ? chapter.workCode
+        : textbook.sections.find((s) => s.code)?.code?.code),
+    solutionCode: primaryExercise?.solutionCode,
+    expectedOutput: primaryExercise?.expectedOutput,
+    robotSay: quiz
+      ? '最后一步啦！先做完这道导师诊断题检验掌握度，再点「代码台实操」跑通实战练习即可通关！'
+      : '完成全部步骤！点击「代码台实操」运行验收，再前往下一节继续探索吧！',
+  });
+
+  return steps;
 }
 
 export function getGuidedSteps(
   episode: Episode,
   chapter: Chapter,
-  _textbook?: TextbookLesson
+  textbook?: TextbookLesson,
+  chapterGuide?: ChapterGuide,
+  quiz?: PauseQuiz
 ): GuidedStep[] {
-  return CH01_GUIDED_STEPS[episode.id] ?? buildGenericGuidedSteps(episode, chapter);
+  const ch01Custom = CH01_VISUALS[episode.id] ? CH01_GUIDED_STEPS[episode.id] : undefined;
+  if (ch01Custom && textbook) {
+    // Preserve custom 3D animation sync hooks for Ch01 while enriching Step 1 with full objectives & syntax cards
+    return ch01Custom.map((step, idx) => {
+      if (idx === 0) {
+        return {
+          ...step,
+          objectives: textbook.objectives,
+          syntaxCards: textbook.syntaxCards,
+          mentorTip: chapterGuide
+            ? `本章心智模型：${chapterGuide.keyMentalModel}`
+            : undefined,
+        };
+      }
+      return step;
+    });
+  }
+  return buildProgressiveGuidedSteps(episode, chapter, textbook, chapterGuide, quiz);
 }

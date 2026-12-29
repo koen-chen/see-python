@@ -180,15 +180,37 @@ export interface CodingExercise {
   expectedOutput: string;
 }
 
+export interface ChapterStepRole {
+  episodeId: number;
+  stageTag: string;
+  focus: string;
+}
+
+export interface ChapterGuide {
+  chapterId: number;
+  prerequisites: string;
+  mentorIntro: string;
+  keyMentalModel: string;
+  learningPath: ChapterStepRole[];
+  milestoneOutcome: string;
+}
+
 export interface GuidedStep {
   id: string;
   phase: 'concept' | 'observe' | 'try' | 'challenge';
   badge: string;
   title: string;
   explain: string;
+  extraParagraphs?: string[];
+  objectives?: string[];
+  bullets?: string[];
   syntax?: { code: string; meaning: string };
-  codePreview?: { code: string; output?: string };
+  syntaxCards?: SyntaxCard[];
+  table?: { headers: string[]; rows: string[][] };
+  codePreview?: { caption?: string; code: string; output?: string };
   miniCompare?: { wrong: string; right: string };
+  mistakesList?: MistakeCompare[];
+  mentorTip?: string;
   demoLabel?: string;
   actionCode?: string;
   solutionCode?: string;

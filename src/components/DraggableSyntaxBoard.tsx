@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   BookOpen,
   GripHorizontal,
@@ -84,6 +84,13 @@ export const DraggableSyntaxBoard: React.FC<DraggableSyntaxBoardProps> = ({
   const [pos, setPos] = useState(DEFAULT_POS);
   const [isDragging, setIsDragging] = useState(false);
   const panelRef = useRef<HTMLDivElement>(null);
+  const bodyRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (bodyRef.current) {
+      bodyRef.current.scrollTop = 0;
+    }
+  }, [episode.id, guideStepIdx, boardMode]);
   const dragOriginRef = useRef<{
     pointerId: number;
     startX: number;
@@ -194,7 +201,7 @@ export const DraggableSyntaxBoard: React.FC<DraggableSyntaxBoardProps> = ({
       </div>
 
       {/* Main Content Area with Larger Typography & Highlighted Bold Key Statements */}
-      <div className="spatial-board__body">
+      <div ref={bodyRef} className="spatial-board__body">
         {boardMode === 'syntax' && curGuide && (
           <>
             <div className="spatial-stepper" role="tablist" aria-label="循序渐进学习步骤">
@@ -224,23 +231,117 @@ export const DraggableSyntaxBoard: React.FC<DraggableSyntaxBoardProps> = ({
             <h2 className="spatial-step-title">{curGuide.title}</h2>
             <p className="spatial-board__desc">{renderBoldRichText(curGuide.explain)}</p>
 
-            {curGuide.syntax && (
-              <div className="spatial-syntax-row">
-                <code>{curGuide.syntax.code}</code>
-                <span>{curGuide.syntax.meaning}</span>
+            {curGuide.extraParagraphs?.map((para, pi) => (
+              <p key={pi} className="spatial-board__desc">
+                {renderBoldRichText(para)}
+              </p>
+            ))}
+
+            {curGuide.mentorTip && (
+              <div className="spatial-mentor-tip">
+                <strong>导师点拨：</strong>
+                {renderBoldRichText(curGuide.mentorTip)}
+              </div>
+            )}
+
+            {curGuide.objectives && curGuide.objectives.length > 0 && (
+              <div className="spatial-objectives">
+                <div className="spatial-sublabel">本节学习目标</div>
+                <ul>
+                  {curGuide.objectives.map((obj, oi) => (
+                    <li key={oi}>{renderBoldRichText(obj)}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
+            {curGuide.syntaxCards && curGuide.syntaxCards.length > 0 ? (
+              <div className="spatial-syntax-grid">
+                <div className="spatial-sublabel">本节核心语法速览</div>
+                {curGuide.syntaxCards.map((sc) => (
+                  <div key={sc.syntax} className="spatial-syntax-row">
+                    <code>{sc.syntax}</code>
+                    <span>{sc.meaning}</span>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              curGuide.syntax && (
+                <div className="spatial-syntax-row">
+                  <code>{curGuide.syntax.code}</code>
+                  <span>{curGuide.syntax.meaning}</span>
+                </div>
+              )
+            )}
+
+            {curGuide.bullets && curGuide.bullets.length > 0 && (
+              <ul className="spatial-bullets">
+                {curGuide.bullets.map((b, bi) => (
+                  <li key={bi}>{renderBoldRichText(b)}</li>
+                ))}
+              </ul>
+            )}
+
+            {curGuide.table && (
+              <div className="spatial-table-scroll">
+                <table className="spatial-compact-table">
+                  <thead>
+                    <tr>
+                      {curGuide.table.headers.map((h, hi) => (
+                        <th key={hi} scope="col">
+                          {renderBoldRichText(h)}
+                        </th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {curGuide.table.rows.map((r, ri) => (
+                      <tr key={ri}>
+                        {r.map((cell, ci) => (
+                          <td key={ci}>{renderBoldRichText(cell)}</td>
+                        ))}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
               </div>
             )}
 
             {curGuide.codePreview && (
               <div className="spatial-code-preview">
+                {curGuide.codePreview.caption && (
+                  <div className="spatial-code-cap">{curGuide.codePreview.caption}</div>
+                )}
                 <pre>
                   <code>{curGuide.codePreview.code}</code>
                 </pre>
                 {curGuide.codePreview.output && (
                   <div className="spatial-code-out">
-                    输出：<code>{curGuide.codePreview.output}</code>
+                    <span className="spatial-code-out__label">运行输出</span>
+                    <pre>{curGuide.codePreview.output}</pre>
                   </div>
                 )}
+              </div>
+            )}
+
+            {curGuide.mistakesList && curGuide.mistakesList.length > 0 && (
+              <div className="spatial-mistakes-stack">
+                {curGuide.mistakesList.map((m) => (
+                  <div key={m.title} className="spatial-mistake">
+                    <div className="spatial-mistake__title">{m.title}</div>
+                    <div className="spatial-mistake__cols">
+                      <div className="sm-wrong">
+                        <span className="sm-badge">❌ 错误写法</span>
+                        <pre className="sm-pre">{m.wrongCode}</pre>
+                      </div>
+                      <div className="sm-right">
+                        <span className="sm-badge">✅ 正确写法</span>
+                        <pre className="sm-pre">{m.rightCode}</pre>
+                      </div>
+                    </div>
+                    <div className="spatial-mistake__why">{renderBoldRichText(m.reason)}</div>
+                  </div>
+                ))}
               </div>
             )}
 
@@ -350,13 +451,15 @@ export const DraggableSyntaxBoard: React.FC<DraggableSyntaxBoardProps> = ({
                   <div className="spatial-mistake__title">{m.title}</div>
                   <div className="spatial-mistake__cols">
                     <div className="sm-wrong">
-                      ❌ <code>{m.wrongCode.split('\n')[0]}</code>
+                      <span className="sm-badge">❌ 错误写法</span>
+                      <pre className="sm-pre">{m.wrongCode}</pre>
                     </div>
                     <div className="sm-right">
-                      ✅ <code>{m.rightCode.split('\n')[0]}</code>
+                      <span className="sm-badge">✅ 正确写法</span>
+                      <pre className="sm-pre">{m.rightCode}</pre>
                     </div>
                   </div>
-                  <div className="spatial-mistake__why">{m.reason}</div>
+                  <div className="spatial-mistake__why">{renderBoldRichText(m.reason)}</div>
                 </div>
               ))
             ) : (

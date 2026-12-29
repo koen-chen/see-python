@@ -24,7 +24,11 @@ import type { PyRunResult } from '../lib/pyodideRunner';
 import type { WorldThemeMode } from '../lib/threeHelpers';
 import { getGuidedSteps } from '../lib/guidedSteps';
 import { CH01_VISUALS } from '../data/ch01Visuals';
-import { TEXTBOOK_CH01 } from '../data/textbookCh01';
+import {
+  CHAPTER_GUIDES,
+  EPISODE_QUIZZES,
+  TEXTBOOK_LESSONS,
+} from '../data/textbook';
 import { LessonWorld3D, type SpatialBoardMode } from './LessonWorld3D';
 import { DraggableSyntaxBoard } from './DraggableSyntaxBoard';
 import { PythonSandbox } from './PythonSandbox';
@@ -73,11 +77,13 @@ export const LessonStudio: React.FC<LessonStudioProps> = ({
   onSolveQuiz,
 }) => {
   const visualConfig = CH01_VISUALS[episode.id];
-  const textbook = TEXTBOOK_CH01[episode.id];
+  const textbook = TEXTBOOK_LESSONS[episode.id];
+  const chapterGuide = CHAPTER_GUIDES[chapter.id];
+  const episodeQuiz = EPISODE_QUIZZES[episode.id] ?? visualConfig?.quiz;
   const scenarios = visualConfig?.scenarios ?? [];
   const guidedSteps = useMemo(
-    () => getGuidedSteps(episode, chapter, textbook),
-    [episode, chapter, textbook]
+    () => getGuidedSteps(episode, chapter, textbook, chapterGuide, episodeQuiz),
+    [episode, chapter, textbook, chapterGuide, episodeQuiz]
   );
 
   const [guideStepIdx, setGuideStepIdx] = useState(0);
@@ -131,8 +137,10 @@ export const LessonStudio: React.FC<LessonStudioProps> = ({
 
   useEffect(() => {
     const cfg = CH01_VISUALS[episode.id];
-    const tb = TEXTBOOK_CH01[episode.id];
-    const stepsList = getGuidedSteps(episode, chapter, tb);
+    const tb = TEXTBOOK_LESSONS[episode.id];
+    const cg = CHAPTER_GUIDES[chapter.id];
+    const qz = EPISODE_QUIZZES[episode.id] ?? cfg?.quiz;
+    const stepsList = getGuidedSteps(episode, chapter, tb, cg, qz);
     const firstSync = stepsList[0]?.syncVisual;
     const nextCode =
       stepsList[0]?.actionCode ??
@@ -617,9 +625,57 @@ print("剩余货值:", price * stock)`);
         </div>
 
         <div className="dialog-body">
+          {chapterGuide && (
+            <section className="tb-chapter-roadmap">
+              <div className="tb-chapter-roadmap__head">
+                <span className="tb-roadmap-badge">
+                  第 {String(chapter.id).padStart(2, '0')} 章导师导学 · {chapter.name}
+                </span>
+                <span className="tb-roadmap-prereq">前置：{chapterGuide.prerequisites}</span>
+              </div>
+              <p className="tb-chapter-roadmap__intro">{renderRichText(chapterGuide.mentorIntro)}</p>
+              <div className="tb-mental-model">
+                <strong>核心心智模型：</strong>
+                {renderRichText(chapterGuide.keyMentalModel)}
+              </div>
+              <div className="tb-roadmap-steps" role="navigation" aria-label="本章五节递进学习路线">
+                {chapterGuide.learningPath.map((step) => {
+                  const isCurrent = step.episodeId === episode.id;
+                  return (
+                    <button
+                      key={step.episodeId}
+                      type="button"
+                      className={`tb-roadmap-step ${isCurrent ? 'is-current' : ''}`}
+                      onClick={() => onSelectEpisode(step.episodeId)}
+                    >
+                      <span className="tb-roadmap-step__tag">
+                        {String(step.episodeId).padStart(3, '0')} · {step.stageTag}
+                      </span>
+                      <span className="tb-roadmap-step__focus">{step.focus}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </section>
+          )}
+
           {textbook ? (
             <>
-              <p>{textbook.summaryOneLiner}</p>
+              <div className="tb-lead-box">
+                <p className="tb-lead-summary">{renderRichText(textbook.summaryOneLiner)}</p>
+                <p className="tb-lead-city">{renderRichText(textbook.cityConnection)}</p>
+              </div>
+
+              {textbook.objectives.length > 0 && (
+                <section className="tb-objectives">
+                  <h2 className="tb-subhead">本节学习目标</h2>
+                  <ul className="tb-bullets">
+                    {textbook.objectives.map((obj, idx) => (
+                      <li key={idx}>{renderRichText(obj)}</li>
+                    ))}
+                  </ul>
+                </section>
+              )}
 
               <section className="tb-syntax-box">
                 <h2 className="tb-subhead">本节核心语法</h2>
@@ -691,6 +747,12 @@ print("剩余货值:", price * stock)`);
                         <pre>
                           <code>{sec.code.code}</code>
                         </pre>
+                        {sec.code.output && (
+                          <div className="tb-code-output">
+                            <span className="tb-code-output__label">运行输出</span>
+                            <pre>{sec.code.output}</pre>
+                          </div>
+                        )}
                       </div>
                     )}
                   </div>
@@ -715,22 +777,22 @@ print("剩余货值:", price * stock)`);
                         </div>
                         <pre>{m.rightCode}</pre>
                       </div>
-                      <p className="mistake-reason">{m.reason}</p>
+                      <p className="mistake-reason">{renderRichText(m.reason)}</p>
                     </div>
                   ))}
                 </div>
               </section>
 
-              {visualConfig?.quiz && (
+              {episodeQuiz && (
                 <section className="pause-quiz-card">
                   <div className="pause-quiz-card__head">
                     <HelpCircle size={15} aria-hidden="true" />
-                    <span>概念自测题</span>
+                    <span>导师随堂诊断题</span>
                     {isQuizSolved && <span className="quiz-solved-text">已答对</span>}
                   </div>
-                  <p className="pause-quiz-card__prompt">{visualConfig.quiz.prompt}</p>
+                  <p className="pause-quiz-card__prompt">{episodeQuiz.prompt}</p>
                   <div className="pause-quiz-options">
-                    {visualConfig.quiz.options.map((opt) => {
+                    {episodeQuiz.options.map((opt) => {
                       const picked = selectedOption === opt.id;
                       return (
                         <button
@@ -752,11 +814,59 @@ print("剩余货值:", price * stock)`);
                   {selectedOption && (
                     <div className="pause-quiz-feedback" aria-live="polite">
                       {
-                        visualConfig.quiz.options.find((o) => o.id === selectedOption)
+                        episodeQuiz.options.find((o) => o.id === selectedOption)
                           ?.feedback
                       }
                     </div>
                   )}
+                </section>
+              )}
+
+              {textbook.exercises.length > 0 && (
+                <section className="tutorial-section">
+                  <h2 className="tutorial-section__heading">动手编程实战</h2>
+                  <div className="tutorial-body">
+                    {textbook.exercises.map((ex) => {
+                      const passed = passedExercises.includes(ex.id);
+                      return (
+                        <div key={ex.id} className="mistake-card">
+                          <div className="mistake-card__title">
+                            {ex.title} {passed && <span className="sp-pass">✓ 已通过</span>}
+                          </div>
+                          <p className="mistake-reason">{renderRichText(ex.goal)}</p>
+                          <div className="tb-code-output">
+                            <span className="tb-code-output__label">预期输出</span>
+                            <pre>{ex.expectedOutput}</pre>
+                          </div>
+                          <div className="spatial-exercise__foot">
+                            <button
+                              type="button"
+                              className="btn-primary btn-sm"
+                              onClick={() => {
+                                setSandboxCode(ex.starterCode);
+                                setShowRightHud(true);
+                                setFullSheetOpen(false);
+                              }}
+                            >
+                              <Play size={13} aria-hidden="true" />
+                              载入模板到代码台
+                            </button>
+                            <button
+                              type="button"
+                              className="btn-secondary btn-sm"
+                              onClick={() => {
+                                setSandboxCode(ex.solutionCode);
+                                setShowRightHud(true);
+                                setFullSheetOpen(false);
+                              }}
+                            >
+                              查看参考答案
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
                 </section>
               )}
 
@@ -765,6 +875,30 @@ print("剩余货值:", price * stock)`);
                   <Lightbulb size={15} aria-hidden="true" /> 本节核心总结
                 </div>
                 <p className="takeaway-callout__text">{textbook.takeaway}</p>
+              </div>
+
+              <div className="tb-dialog-nav">
+                <button
+                  type="button"
+                  className="btn-secondary btn-sm"
+                  disabled={episode.id <= 1}
+                  onClick={() => onSelectEpisode(episode.id - 1)}
+                >
+                  <ArrowLeft size={14} aria-hidden="true" />
+                  上一节
+                </button>
+                <button
+                  type="button"
+                  className="btn-primary btn-sm"
+                  disabled={episode.id >= totalEpisodes}
+                  onClick={() => {
+                    if (!isCompleted) onToggleComplete(episode.id);
+                    onSelectEpisode(episode.id + 1);
+                  }}
+                >
+                  标记掌握并进入下一节
+                  <ArrowRight size={14} aria-hidden="true" />
+                </button>
               </div>
             </>
           ) : (
