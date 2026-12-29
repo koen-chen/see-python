@@ -1115,7 +1115,22 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
     addNightPool(-9.2, -1.35, 2.2, glowTexCyan, 0.5, 0.04);
     addNightPool(8.08, 2.15, 2.0, glowTexWarm, 0.42, 0.04);
 
-    // Celebratory Python Monument Ignition Rig: subtle non-glaring star glint, dais ring & top fireworks/confetti ribbons
+    // Permanent subtle architectural base inlay so Python_Monument stands out cleanly in the city even before 90/90
+    const monumentDaisTrimMat = new THREE.MeshStandardMaterial({
+      color: 0xd9a84e,
+      emissive: 0xffc933,
+      emissiveIntensity: 0.22,
+      roughness: 0.34,
+      metalness: 0.45,
+    });
+    nightPoolMats.push(monumentDaisTrimMat);
+    const monumentDaisTrimGeo = new THREE.TorusGeometry(0.76, 0.018, 10, 64);
+    const monumentDaisTrim = new THREE.Mesh(monumentDaisTrimGeo, monumentDaisTrimMat);
+    monumentDaisTrim.rotation.x = Math.PI / 2;
+    monumentDaisTrim.position.set(MONUMENT_3D.x, 0.032, MONUMENT_3D.z);
+    scene.add(monumentDaisTrim);
+
+    // Celebratory Python Monument Ignition Rig: multi-tier luminous base LED light strips, uplight wash, subtle star glint & 3-round fireworks
     const monumentLitGroup = new THREE.Group();
     monumentLitGroup.visible = monumentLitRef.current;
     scene.add(monumentLitGroup);
@@ -1137,33 +1152,102 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
     const monumentBasePoolMat = new THREE.MeshBasicMaterial({
       map: glowTexCyan,
       transparent: true,
-      opacity: 0.34,
+      opacity: 0.42,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
     });
     nightPoolMats.push(monumentBasePoolMat);
     const monumentBasePool = new THREE.Mesh(nightPoolGeo, monumentBasePoolMat);
     monumentBasePool.rotation.x = -Math.PI / 2;
-    monumentBasePool.position.set(MONUMENT_3D.x, 0.042, MONUMENT_3D.z);
-    monumentBasePool.scale.setScalar(1.48);
+    monumentBasePool.position.set(MONUMENT_3D.x, 0.036, MONUMENT_3D.z);
+    monumentBasePool.scale.setScalar(1.95);
     monumentLitGroup.add(monumentBasePool);
 
-    const monumentOuterRingMat = new THREE.MeshBasicMaterial({
-      color: 0xffc933,
+    // Tier-0: Bold luminous Python Gold recessed outer plaza light strip (highly prominent from city overview in Day & Night!)
+    const monumentOuterRingMat = new THREE.MeshStandardMaterial({
+      color: 0xffd24c,
+      emissive: 0xffb81c,
+      emissiveIntensity: 1.35,
+      roughness: 0.2,
+      metalness: 0.1,
       side: THREE.DoubleSide,
-      transparent: true,
-      opacity: 0.84,
     });
     nightPoolMats.push(monumentOuterRingMat);
     const monumentOuterRing = new THREE.Mesh(
-      new THREE.RingGeometry(0.86, 0.96, 48),
+      new THREE.RingGeometry(0.84, 0.96, 64),
       monumentOuterRingMat
     );
     monumentOuterRing.rotation.x = -Math.PI / 2;
-    monumentOuterRing.position.set(MONUMENT_3D.x, 0.078, MONUMENT_3D.z);
+    monumentOuterRing.position.set(MONUMENT_3D.x, 0.046, MONUMENT_3D.z);
     monumentLitGroup.add(monumentOuterRing);
 
-    // Gentle local rim lights so brass armillary rings catch warm internal emblem glow without blinding glare
+    // Tier-1: Wrap-around Aqua-Cyan LED tube hugging the circular lower dais lip (r = 0.735, y = 0.072)
+    const monumentBaseStrip1Mat = new THREE.MeshStandardMaterial({
+      color: 0x7ef6e8,
+      emissive: 0x2be8d8,
+      emissiveIntensity: 1.45,
+      roughness: 0.18,
+      metalness: 0.05,
+    });
+    nightPoolMats.push(monumentBaseStrip1Mat);
+    const monumentBaseStrip1Geo = new THREE.TorusGeometry(0.735, 0.021, 12, 64);
+    const monumentBaseStrip1 = new THREE.Mesh(monumentBaseStrip1Geo, monumentBaseStrip1Mat);
+    monumentBaseStrip1.rotation.x = Math.PI / 2;
+    monumentBaseStrip1.position.set(MONUMENT_3D.x, 0.072, MONUMENT_3D.z);
+    monumentLitGroup.add(monumentBaseStrip1);
+
+    // Tier-2: Wrap-around Python Blue LED tube hugging the upper circular dais step (r = 0.648, y = 0.138)
+    const monumentBaseStrip2Mat = new THREE.MeshStandardMaterial({
+      color: 0x4d96ff,
+      emissive: 0x2f7cf6,
+      emissiveIntensity: 1.45,
+      roughness: 0.18,
+      metalness: 0.05,
+    });
+    nightPoolMats.push(monumentBaseStrip2Mat);
+    const monumentBaseStrip2Geo = new THREE.TorusGeometry(0.648, 0.018, 12, 64);
+    const monumentBaseStrip2 = new THREE.Mesh(monumentBaseStrip2Geo, monumentBaseStrip2Mat);
+    monumentBaseStrip2.rotation.x = Math.PI / 2;
+    monumentBaseStrip2.position.set(MONUMENT_3D.x, 0.138, MONUMENT_3D.z);
+    monumentLitGroup.add(monumentBaseStrip2);
+
+    // Tier-3: Luminous pedestal collar accent strip right below the obelisk shaft (y = 0.885)
+    const monumentCollarStripGeo = new THREE.BoxGeometry(0.72, 0.022, 0.52);
+    const monumentCollarStripMat = new THREE.MeshStandardMaterial({
+      color: 0xffdf7a,
+      emissive: 0xffc133,
+      emissiveIntensity: 1.15,
+      roughness: 0.2,
+    });
+    nightPoolMats.push(monumentCollarStripMat);
+    const monumentCollarStrip = new THREE.Mesh(monumentCollarStripGeo, monumentCollarStripMat);
+    monumentCollarStrip.position.set(MONUMENT_3D.x, 0.888, MONUMENT_3D.z);
+    monumentLitGroup.add(monumentCollarStrip);
+
+    // 4 soft architectural uplight beam cones rising from the 4 brass bollards around the dais
+    const monumentUplightGeo = new THREE.ConeGeometry(0.24, 1.35, 16, 1, true);
+    const monumentUplightMat = new THREE.MeshBasicMaterial({
+      color: 0x7ef6e8,
+      transparent: true,
+      opacity: 0.12,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+    });
+    nightPoolMats.push(monumentUplightMat);
+    for (const [ux, uz] of [
+      [-0.22, -0.53],
+      [0.22, -0.53],
+      [-0.22, 0.53],
+      [0.22, 0.53],
+    ] as const) {
+      const beam = new THREE.Mesh(monumentUplightGeo, monumentUplightMat);
+      beam.rotation.x = Math.PI; // flare wider upward
+      beam.position.set(MONUMENT_3D.x + ux * 0.78, 0.92, MONUMENT_3D.z + uz * 0.78);
+      monumentLitGroup.add(beam);
+    }
+
+    // Gentle local rim lights + warm base architectural wash so the entire monument pops proudly in the city
     const monumentBeaconLight = new THREE.PointLight(0x7ef6e8, 0.85, 6.2, 1.7);
     monumentBeaconLight.position.set(MONUMENT_3D.x, 3.38, MONUMENT_3D.z + 0.3);
     monumentLitGroup.add(monumentBeaconLight);
@@ -1172,7 +1256,11 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
     monumentGoldLight.position.set(MONUMENT_3D.x, 2.72, MONUMENT_3D.z + 0.55);
     monumentLitGroup.add(monumentGoldLight);
 
-    // Top-of-monument fireworks blossoms & 3D tumbling colorful confetti ribbons
+    const monumentBaseLight = new THREE.PointLight(0x52e8dc, 1.4, 6.8, 1.6);
+    monumentBaseLight.position.set(MONUMENT_3D.x, 0.65, MONUMENT_3D.z + 0.45);
+    monumentLitGroup.add(monumentBaseLight);
+
+    // Top-of-monument fireworks blossoms & 3D tumbling colorful confetti ribbons (plays 3 rounds per ignition)
     const monumentCelebration = createMonumentCelebration(
       MONUMENT_3D.x,
       MONUMENT_3D.h + 0.04,
@@ -1615,10 +1703,23 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
       const isLit = monumentLitRef.current;
       const isNight = themeRef.current === 'night';
       monumentLitGroup.visible = isLit;
+      monumentDaisTrimMat.emissiveIntensity = isLit
+        ? isNight
+          ? 1.85
+          : 1.15
+        : isNight
+          ? 0.48
+          : 0.22;
       monumentStarHaloMat.opacity = isNight ? 0.56 : 0.34;
-      monumentBasePoolMat.opacity = isNight ? 0.45 : 0.22;
+      monumentBasePoolMat.opacity = isNight ? 0.56 : 0.26;
+      monumentUplightMat.opacity = isNight ? 0.16 : 0.07;
+      monumentOuterRingMat.emissiveIntensity = isNight ? 1.8 : 1.15;
+      monumentBaseStrip1Mat.emissiveIntensity = isNight ? 2.1 : 1.3;
+      monumentBaseStrip2Mat.emissiveIntensity = isNight ? 2.0 : 1.25;
+      monumentCollarStripMat.emissiveIntensity = isNight ? 1.65 : 1.0;
       monumentBeaconLight.intensity = isNight ? 2.1 : 0.75;
       monumentGoldLight.intensity = isNight ? 1.6 : 0.58;
+      monumentBaseLight.intensity = isNight ? 2.8 : 1.05;
       monumentCelebration.setNightMode(isNight);
       monumentCelebration.setActive(isLit);
 
@@ -2280,9 +2381,13 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
           rec.mat.emissiveIntensity =
             getMonumentTargetIntensity(rec.role, isNightNow) * breath;
         }
+        const stripBreath = 1 + Math.sin(t * 2.5 + 0.6) * 0.12;
+        monumentBaseStrip1Mat.emissiveIntensity = (isNightNow ? 2.1 : 1.3) * stripBreath;
+        monumentBaseStrip2Mat.emissiveIntensity = (isNightNow ? 2.0 : 1.25) * (1 + Math.cos(t * 2.5) * 0.12);
+        monumentOuterRingMat.emissiveIntensity = (isNightNow ? 1.8 : 1.15) * breath;
         const starPulse = 1 + Math.sin(t * 2.8) * 0.08;
         monumentStarHalo.scale.set(0.46 * starPulse, 0.46 * starPulse, 1);
-        const rPulse = 1 + Math.sin(t * 2.6) * 0.035;
+        const rPulse = 1 + Math.sin(t * 2.6) * 0.025;
         monumentOuterRing.scale.set(rPulse, rPulse, 1);
       }
       monumentCelebration.update(dt);
@@ -2384,6 +2489,11 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
       monumentDotMat.dispose();
       (monumentSprite.material as THREE.SpriteMaterial).dispose();
       monumentOuterRing.geometry.dispose();
+      monumentDaisTrimGeo.dispose();
+      monumentBaseStrip1Geo.dispose();
+      monumentBaseStrip2Geo.dispose();
+      monumentCollarStripGeo.dispose();
+      monumentUplightGeo.dispose();
       nightPoolGeo.dispose();
       glowTexWarm.dispose();
       glowTexCyan.dispose();

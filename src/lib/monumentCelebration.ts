@@ -241,8 +241,9 @@ export function createMonumentCelebration(
   let burstTimer = 0;
   let delayedSecondPop = -1;
   let burstCounter = 0;
+  let roundsRemaining = 0;
 
-  const triggerBurst = () => {
+  const fireOneRound = () => {
     burstCounter++;
     const c1 = (burstCounter * 2) % palette.length;
     const c2 = (burstCounter * 2 + 1) % palette.length;
@@ -261,14 +262,22 @@ export function createMonumentCelebration(
     delayedSecondPop = 0.36;
   };
 
+  const triggerBurst = () => {
+    // Replay a fresh 3-round celebratory sequence
+    group.visible = true;
+    roundsRemaining = 2; // 1 fired immediately + 2 more rounds = 3 total
+    burstTimer = 2.35;
+    fireOneRound();
+  };
+
   const setActive = (active: boolean) => {
     if (active === isActive) return;
     isActive = active;
     group.visible = active;
     if (active) {
-      burstTimer = 2.65;
       triggerBurst();
     } else {
+      roundsRemaining = 0;
       delayedSecondPop = -1;
       for (const p of ribbons) p.active = false;
       for (const s of sparks) s.active = false;
@@ -284,10 +293,13 @@ export function createMonumentCelebration(
   const update = (dt: number) => {
     if (!isActive) return;
 
-    burstTimer -= dt;
-    if (burstTimer <= 0) {
-      burstTimer = 2.75 + Math.random() * 0.75;
-      triggerBurst();
+    if (roundsRemaining > 0) {
+      burstTimer -= dt;
+      if (burstTimer <= 0) {
+        roundsRemaining--;
+        burstTimer = 2.35;
+        fireOneRound();
+      }
     }
 
     if (delayedSecondPop > 0) {
@@ -310,6 +322,8 @@ export function createMonumentCelebration(
       }
     }
 
+    let anyAlive = roundsRemaining > 0 || delayedSecondPop > 0;
+
     // Update 3D tumbling confetti ribbons (buoyant air drag + gentle fluttering fall)
     const dragRibbon = Math.exp(-1.55 * dt);
     for (let i = 0; i < RIBBON_COUNT; i++) {
@@ -331,6 +345,7 @@ export function createMonumentCelebration(
         ribbonMesh.setMatrixAt(i, dummy.matrix);
         continue;
       }
+      anyAlive = true;
 
       p.vx *= dragRibbon;
       p.vz *= dragRibbon;
@@ -377,6 +392,7 @@ export function createMonumentCelebration(
         sparkMesh.setMatrixAt(i, dummy.matrix);
         continue;
       }
+      anyAlive = true;
 
       s.vx *= dragSpark;
       s.vz *= dragSpark;
@@ -398,6 +414,9 @@ export function createMonumentCelebration(
       sparkMesh.setMatrixAt(i, dummy.matrix);
     }
     sparkMesh.instanceMatrix.needsUpdate = true;
+    if (!anyAlive) {
+      group.visible = false;
+    }
   };
 
   return {
