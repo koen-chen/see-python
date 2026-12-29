@@ -134,6 +134,7 @@ export interface VisualScenario {
 
 export interface PauseQuiz {
   prompt: string;
+  code?: string;
   options: { id: string; label: string; isCorrect: boolean; feedback: string }[];
 }
 
@@ -215,10 +216,7 @@ export interface GuidedStep {
   actionCode?: string;
   solutionCode?: string;
   expectedOutput?: string;
-  quickQuiz?: {
-    prompt: string;
-    options: { id: string; label: string; isCorrect: boolean; feedback: string }[];
-  };
+  quickQuiz?: PauseQuiz;
   robotSay: string;
   syncVisual?: {
     scenarioIdx?: number;

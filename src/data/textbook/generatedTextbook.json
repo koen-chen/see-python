@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-29T11:25:21.270Z",
+  "generatedAt": "2026-12-29T12:31:23.934Z",
   "chapterGuides": {
     "1": {
       "chapterId": 1,
@@ -8252,7 +8252,8 @@
   },
   "quizzes": {
     "1": {
-      "prompt": "运行下面 3 行代码，屏幕上会显示几行内容？\n# print(\"蛋挞 8 元\")\nprint(\"菠萝包 10 元\")\nprint(\"可颂 12 元\")",
+      "prompt": "运行下面 3 行代码，屏幕上会显示几行内容？",
+      "code": "# print(\"蛋挞 8 元\")\nprint(\"菠萝包 10 元\")\nprint(\"可颂 12 元\")",
       "options": [
         {
           "id": "a",
@@ -8321,7 +8322,8 @@
       ]
     },
     "4": {
-      "prompt": "下面这段代码最终输出什么？\nprice = 12\ncount = 3\nbill = price * count\nprice = 10\nprint(bill)",
+      "prompt": "下面这段代码最终输出什么？",
+      "code": "price = 12\ncount = 3\nbill = price * count\nprice = 10\nprint(bill)",
       "options": [
         {
           "id": "a",
@@ -8367,7 +8369,8 @@
       ]
     },
     "6": {
-      "prompt": "运行下面代码，屏幕会输出什么？\nprint(8 / 2)\nprint(type(8 / 2))",
+      "prompt": "运行下面代码，屏幕会输出什么？",
+      "code": "print(8 / 2)\nprint(type(8 / 2))",
       "options": [
         {
           "id": "a",
@@ -8413,7 +8416,8 @@
       ]
     },
     "8": {
-      "prompt": "运行下面 4 行代码，最终输出是多少？\ncoins = 10\ncoins += 6\ncoins -= 4\ncoins *= 3\nprint(coins)",
+      "prompt": "运行下面 4 行代码，最终输出是多少？",
+      "code": "coins = 10\ncoins += 6\ncoins -= 4\ncoins *= 3\nprint(coins)",
       "options": [
         {
           "id": "a",
@@ -8436,7 +8440,8 @@
       ]
     },
     "9": {
-      "prompt": "下面这行代码的输出结果是多少？\nprint(2 + 3 * 2 ** 2)",
+      "prompt": "下面这行代码的输出结果是多少？",
+      "code": "print(2 + 3 * 2 ** 2)",
       "options": [
         {
           "id": "a",
@@ -8574,7 +8579,8 @@
       ]
     },
     "15": {
-      "prompt": "运行下面两行代码，屏幕会输出什么？\ntext = \"  hot-mocha  \"\nprint(text.strip().upper().replace(\"-\", \" \"))",
+      "prompt": "运行下面两行代码，屏幕会输出什么？",
+      "code": "text = \"  hot-mocha  \"\nprint(text.strip().upper().replace(\"-\", \" \"))",
       "options": [
         {
           "id": "a",
@@ -8620,7 +8626,8 @@
       ]
     },
     "17": {
-      "prompt": "运行下面代码，会输出哪几行？\nboxes = 2\nif boxes >= 3:\n    print(\"赠送保温袋\")\nprint(\"祝您用餐愉快\")",
+      "prompt": "运行下面代码，会输出哪几行？",
+      "code": "boxes = 2\nif boxes >= 3:\n    print(\"赠送保温袋\")\nprint(\"祝您用餐愉快\")",
       "options": [
         {
           "id": "a",
@@ -8666,7 +8673,8 @@
       ]
     },
     "19": {
-      "prompt": "运行下面代码，输出的是哪一项？\ncoupon_code = \"\"\nif not coupon_code:\n    print(\"未使用优惠码\")\nelse:\n    print(\"已使用优惠码\")",
+      "prompt": "运行下面代码，输出的是哪一项？",
+      "code": "coupon_code = \"\"\nif not coupon_code:\n    print(\"未使用优惠码\")\nelse:\n    print(\"已使用优惠码\")",
       "options": [
         {
           "id": "a",
@@ -8712,7 +8720,8 @@
       ]
     },
     "21": {
-      "prompt": "运行下面代码，总共会打印出几行内容？\nfor i in range(4):\n    print(\"亮灯\")\nprint(\"巡检结束\")",
+      "prompt": "运行下面代码，总共会打印出几行内容？",
+      "code": "for i in range(4):\n    print(\"亮灯\")\nprint(\"巡检结束\")",
       "options": [
         {
           "id": "a",
@@ -8758,7 +8767,8 @@
       ]
     },
     "23": {
-      "prompt": "执行 `for n in range(9, 1, -2): print(n)` 会依次打印哪些数字？",
+      "prompt": "执行下面代码会依次打印哪些数字？",
+      "code": "for n in range(9, 1, -2):\n    print(n)",
       "options": [
         {
           "id": "a",
@@ -8781,7 +8791,8 @@
       ]
     },
     "24": {
-      "prompt": "下面这段代码最终会输出什么？\ncount = 0\nfor lamp in range(1, 8):\n    if lamp > 4:\n        count += 1\nprint(count)",
+      "prompt": "下面这段代码最终会输出什么？",
+      "code": "count = 0\nfor lamp in range(1, 8):\n    if lamp > 4:\n        count += 1\nprint(count)",
       "options": [
         {
           "id": "a",
@@ -8804,7 +8815,8 @@
       ]
     },
     "25": {
-      "prompt": "下面嵌套循环里，`print(\"滴\")` 一共会被执行几次？\nfor a in range(3):\n    for b in range(4):\n        print(\"滴\")",
+      "prompt": "下面嵌套循环里，`print(\"滴\")` 一共会被执行几次？",
+      "code": "for a in range(3):\n    for b in range(4):\n        print(\"滴\")",
       "options": [
         {
           "id": "a",
@@ -8827,7 +8839,8 @@
       ]
     },
     "26": {
-      "prompt": "运行下面代码，`\"滴，刷卡成功\"` 会打印几次？\npassengers = 0\nwhile passengers < 3:\n    print(\"滴，刷卡成功\")\n    passengers += 1",
+      "prompt": "运行下面代码，`\"滴，刷卡成功\"` 会打印几次？",
+      "code": "passengers = 0\nwhile passengers < 3:\n    print(\"滴，刷卡成功\")\n    passengers += 1",
       "options": [
         {
           "id": "a",
@@ -8850,7 +8863,8 @@
       ]
     },
     "27": {
-      "prompt": "如果把下面代码里的 `step = 3` 保留不变，哪个条件写出来**不会**死循环？\ncoins = 0\n# 在这里填 while 条件:\n    coins += 3",
+      "prompt": "如果把下面代码里的 `step = 3` 保留不变，哪个条件写出来**不会**死循环？",
+      "code": "coins = 0\n# 在这里填 while 条件:\n    coins += 3",
       "options": [
         {
           "id": "a",
@@ -8873,7 +8887,8 @@
       ]
     },
     "28": {
-      "prompt": "运行下面代码，最终输出什么？\ntotal = 0\nfor n in range(1, 10):\n    if n == 4:\n        break\n    total += n\nprint(total)",
+      "prompt": "运行下面代码，最终输出什么？",
+      "code": "total = 0\nfor n in range(1, 10):\n    if n == 4:\n        break\n    total += n\nprint(total)",
       "options": [
         {
           "id": "a",
@@ -8896,7 +8911,8 @@
       ]
     },
     "29": {
-      "prompt": "运行下面代码，屏幕会打印出哪几个数字？\nfor n in range(1, 6):\n    if n == 2 or n == 4:\n        continue\n    print(n)",
+      "prompt": "运行下面代码，屏幕会打印出哪几个数字？",
+      "code": "for n in range(1, 6):\n    if n == 2 or n == 4:\n        continue\n    print(n)",
       "options": [
         {
           "id": "a",
@@ -8965,7 +8981,8 @@
       ]
     },
     "32": {
-      "prompt": "执行下面代码后，`queue` 变成什么？\nqueue = [\"A\", \"B\", \"C\"]\nqueue.append(\"D\")\nleft = queue.pop(1)\nprint(left, queue)",
+      "prompt": "执行下面代码后，`queue` 变成什么？",
+      "code": "queue = [\"A\", \"B\", \"C\"]\nqueue.append(\"D\")\nleft = queue.pop(1)\nprint(left, queue)",
       "options": [
         {
           "id": "a",
@@ -8988,7 +9005,8 @@
       ]
     },
     "33": {
-      "prompt": "运行下面代码，输出什么？\nnums = [40, 10, 30, 20]\ntop_two = sorted(nums, reverse=True)[:2]\nprint(top_two, nums[0])",
+      "prompt": "运行下面代码，输出什么？",
+      "code": "nums = [40, 10, 30, 20]\ntop_two = sorted(nums, reverse=True)[:2]\nprint(top_two, nums[0])",
       "options": [
         {
           "id": "a",
@@ -9011,7 +9029,8 @@
       ]
     },
     "34": {
-      "prompt": "运行下面代码，打印出的 `a` 和 `b` 分别是什么？\na = [1, 2]\nb = a\nc = a.copy()\na.append(3)\nprint(b, c)",
+      "prompt": "运行下面代码，打印出的 `a` 和 `b` 分别是什么？",
+      "code": "a = [1, 2]\nb = a\nc = a.copy()\na.append(3)\nprint(b, c)",
       "options": [
         {
           "id": "a",
@@ -9034,7 +9053,8 @@
       ]
     },
     "35": {
-      "prompt": "运行下面代码，输出什么？\nstops = [\"公园\", \"医院\"]\nfor idx, stop in enumerate(stops, start=1):\n    print(f\"{idx}-{stop}\")",
+      "prompt": "运行下面代码，输出什么？",
+      "code": "stops = [\"公园\", \"医院\"]\nfor idx, stop in enumerate(stops, start=1):\n    print(f\"{idx}-{stop}\")",
       "options": [
         {
           "id": "a",
@@ -9080,7 +9100,8 @@
       ]
     },
     "37": {
-      "prompt": "运行下面代码会输出什么？\ncat = {\"名字\": \"橘座\", \"年龄\": 3}\na = cat.get(\"年龄\", 0)\nb = cat.get(\"体重\", 4.0)\nprint(a, b)",
+      "prompt": "运行下面代码会输出什么？",
+      "code": "cat = {\"名字\": \"橘座\", \"年龄\": 3}\na = cat.get(\"年龄\", 0)\nb = cat.get(\"体重\", 4.0)\nprint(a, b)",
       "options": [
         {
           "id": "a",
@@ -9103,7 +9124,8 @@
       ]
     },
     "38": {
-      "prompt": "执行下面代码后，`cat` 里剩下几个键值对？\ncat = {\"名字\": \"奶牛\", \"年龄\": 2}\ncat[\"爱吃\"] = \"罐头\"\ncat[\"年龄\"] = 3\ncat.pop(\"爱吃\")\nprint(len(cat))",
+      "prompt": "执行下面代码后，`cat` 里剩下几个键值对？",
+      "code": "cat = {\"名字\": \"奶牛\", \"年龄\": 2}\ncat[\"爱吃\"] = \"罐头\"\ncat[\"年龄\"] = 3\ncat.pop(\"爱吃\")\nprint(len(cat))",
       "options": [
         {
           "id": "a",
@@ -9126,7 +9148,8 @@
       ]
     },
     "39": {
-      "prompt": "想把 `snacks = {\"小鱼干\": 12, \"猫条\": 8}` 打印成 `\"小鱼干 剩 12 份\"` 和 `\"猫条 剩 8 份\"`，横线处应该填什么？\nfor name, qty in ________:\n    print(f\"{name} 剩 {qty} 份\")",
+      "prompt": "想把 `snacks = {\"小鱼干\": 12, \"猫条\": 8}` 打印成 `\"小鱼干 剩 12 份\"` 和 `\"猫条 剩 8 份\"`，横线处应该填什么？",
+      "code": "for name, qty in ________:\n    print(f\"{name} 剩 {qty} 份\")",
       "options": [
         {
           "id": "a",
@@ -9195,7 +9218,8 @@
       ]
     },
     "42": {
-      "prompt": "执行下面代码会输出什么？\na = 10\nb = 20\na, b = b, a\nprint(a, b)",
+      "prompt": "执行下面代码会输出什么？",
+      "code": "a = 10\nb = 20\na, b = b, a\nprint(a, b)",
       "options": [
         {
           "id": "a",
@@ -9287,7 +9311,8 @@
       ]
     },
     "46": {
-      "prompt": "运行下面这段代码，屏幕上会输出什么？\ndef greet_gate():\n    print(\"闸机已开启\")\n\nprint(\"准备进站\")",
+      "prompt": "运行下面这段代码，屏幕上会输出什么？",
+      "code": "def greet_gate():\n    print(\"闸机已开启\")\n\nprint(\"准备进站\")",
       "options": [
         {
           "id": "a",
@@ -9333,7 +9358,8 @@
       ]
     },
     "48": {
-      "prompt": "执行下面代码后，`result` 的值是多少？\ndef double_fare(price):\n    print(price * 2)\n\nresult = double_fare(6)",
+      "prompt": "执行下面代码后，`result` 的值是多少？",
+      "code": "def double_fare(price):\n    print(price * 2)\n\nresult = double_fare(6)",
       "options": [
         {
           "id": "a",
@@ -9356,7 +9382,8 @@
       ]
     },
     "49": {
-      "prompt": "运行下面代码会输出什么？\ndiscount = 0.9\n\ndef apply_test():\n    discount = 0.5\n    return discount\n\nprint(apply_test(), discount)",
+      "prompt": "运行下面代码会输出什么？",
+      "code": "discount = 0.9\n\ndef apply_test():\n    discount = 0.5\n    return discount\n\nprint(apply_test(), discount)",
       "options": [
         {
           "id": "a",
@@ -9540,7 +9567,8 @@
       ]
     },
     "57": {
-      "prompt": "运行下面代码会输出什么？\ntry:\n    num = int(\"10\")\n    ans = num / 0\nexcept ValueError:\n    print(\"A\")\nexcept ZeroDivisionError:\n    print(\"B\")",
+      "prompt": "运行下面代码会输出什么？",
+      "code": "try:\n    num = int(\"10\")\n    ans = num / 0\nexcept ValueError:\n    print(\"A\")\nexcept ZeroDivisionError:\n    print(\"B\")",
       "options": [
         {
           "id": "a",
@@ -9931,7 +9959,8 @@
       ]
     },
     "74": {
-      "prompt": "运行下面代码，输出什么？\nnums = list(filter(lambda x: x > 10, [5, 12, 8, 20]))\nprint(nums)",
+      "prompt": "运行下面代码，输出什么？",
+      "code": "nums = list(filter(lambda x: x > 10, [5, 12, 8, 20]))\nprint(nums)",
       "options": [
         {
           "id": "a",
@@ -10115,7 +10144,8 @@
       ]
     },
     "82": {
-      "prompt": "执行下面代码后，`buckets` 的内容是什么？\nbuckets = {}\nfor k, v in [(\"A\", 10), (\"B\", 20), (\"A\", 30)]:\n    buckets.setdefault(k, []).append(v)",
+      "prompt": "执行下面代码后，`buckets` 的内容是什么？",
+      "code": "buckets = {}\nfor k, v in [(\"A\", 10), (\"B\", 20), (\"A\", 30)]:\n    buckets.setdefault(k, []).append(v)",
       "options": [
         {
           "id": "a",

@@ -224,6 +224,7 @@ function parseMistakes(md) {
 function parseQuiz(md) {
   const lines = md.split('\n');
   const promptParts = [];
+  const codeBlocks = [];
   const options = [];
   let inCode = false;
   let codeBuf = [];
@@ -236,7 +237,8 @@ function parseQuiz(md) {
         codeBuf = [];
       } else {
         inCode = false;
-        promptParts.push(codeBuf.join('\n'));
+        const block = codeBuf.join('\n').replace(/^\n+|\n+$/g, '');
+        if (block) codeBlocks.push(block);
       }
       continue;
     }
@@ -287,8 +289,10 @@ function parseQuiz(md) {
     options[0].isCorrect = true;
   }
 
+  const code = codeBlocks.length > 0 ? codeBlocks.join('\n\n') : undefined;
   return {
     prompt: promptParts.join('\n'),
+    ...(code ? { code } : {}),
     options,
   };
 }

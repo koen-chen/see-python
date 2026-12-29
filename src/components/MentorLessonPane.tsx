@@ -18,6 +18,7 @@ import type {
 } from '../types';
 import type { PyRunResult } from '../lib/pyodideRunner';
 import { PythonSandbox } from './PythonSandbox';
+import { highlightPythonLine } from '../lib/pythonHighlight';
 
 interface MentorLessonPaneProps {
   chapter: Chapter;
@@ -157,47 +158,69 @@ export const MentorLessonPane: React.FC<MentorLessonPaneProps> = ({
     );
   };
 
-  const renderQuizBlock = (quiz: PauseQuiz) => (
-    <div className="spatial-quiz">
-      <div className="mentor-quiz-head">
-        <HelpCircle size={15} aria-hidden="true" />
-        <span>第 1 关 · 导师随堂诊断</span>
-      </div>
-      <div className="spatial-quiz__prompt">{quiz.prompt}</div>
-      <div className="spatial-quiz__opts">
-        {quiz.options.map((o) => {
-          const cls =
-            quizChoiceId === o.id
-              ? o.isCorrect
-                ? 'is-correct'
-                : 'is-wrong'
-              : '';
-          return (
-            <button
-              key={o.id}
-              type="button"
-              className={`spatial-quiz-btn ${cls}`}
-              onClick={() => onPickQuizOption(o.id, o.isCorrect)}
-            >
-              {o.label}
-            </button>
-          );
-        })}
-      </div>
-      {quizChoiceId && (
-        <div
-          className={`spatial-quiz__fb ${
-            quiz.options.find((o) => o.id === quizChoiceId)?.isCorrect
-              ? 'is-ok'
-              : 'is-err'
-          }`}
-          aria-live="polite"
-        >
-          {quiz.options.find((o) => o.id === quizChoiceId)?.feedback}
+  const renderQuizBlock = (quiz: PauseQuiz) => {
+    const selectedOpt = quizChoiceId
+      ? quiz.options.find((o) => o.id === quizChoiceId)
+      : undefined;
+    const codeLines = quiz.code ? quiz.code.split('\n') : [];
+    return (
+      <div className="spatial-quiz">
+        <div className="mentor-quiz-head">
+          <HelpCircle size={15} aria-hidden="true" />
+          <span>第 1 关 · 导师随堂诊断</span>
         </div>
-      )}
-    </div>
-  );
+        <div className="spatial-quiz__prompt">{renderMentorText(quiz.prompt)}</div>
+        {quiz.code && (
+          <div className="spatial-quiz__code">
+            <pre className="cs-code-pre spatial-quiz__pre">
+              <code className="cs-code-lines">
+                {codeLines.map((line, li) => (
+                  <span key={li} className="cs-code-line">
+                    <span className="cs-code-ln" aria-hidden="true">
+                      {li + 1}
+                    </span>
+                    <span className="cs-code-text">
+                      {highlightPythonLine(line)}
+                    </span>
+                  </span>
+                ))}
+              </code>
+            </pre>
+          </div>
+        )}
+        <div className="spatial-quiz__opts">
+          {quiz.options.map((o) => {
+            const cls =
+              quizChoiceId === o.id
+                ? o.isCorrect
+                  ? 'is-correct'
+                  : 'is-wrong'
+                : '';
+            return (
+              <button
+                key={o.id}
+                type="button"
+                className={`spatial-quiz-btn ${cls}`}
+                onClick={() => onPickQuizOption(o.id, o.isCorrect)}
+              >
+                {renderMentorText(o.label)}
+              </button>
+            );
+          })}
+        </div>
+        {selectedOpt && (
+          <div
+            className={`spatial-quiz__fb ${
+              selectedOpt.isCorrect ? 'is-ok' : 'is-err'
+            }`}
+            aria-live="polite"
+          >
+            {renderMentorText(selectedOpt.feedback)}
+          </div>
+        )}
+      </div>
+    );
+  };
 
   const renderExerciseBlock = () => {
     if (!primaryExercise) return null;

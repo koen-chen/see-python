@@ -5,6 +5,7 @@ import {
   Minimize2,
   RotateCcw,
 } from 'lucide-react';
+import { highlightPythonLine } from '../lib/pythonHighlight';
 import type { Episode, GuidedStep, TextbookLesson } from '../types';
 import type { SpatialBoardMode } from './LessonWorld3D';
 
@@ -361,6 +362,24 @@ export const DraggableSyntaxBoard: React.FC<DraggableSyntaxBoardProps> = ({
             {curGuide.quickQuiz && (
               <div className="spatial-quiz">
                 <div className="spatial-quiz__prompt">{curGuide.quickQuiz.prompt}</div>
+                {curGuide.quickQuiz.code && (
+                  <div className="spatial-quiz__code">
+                    <pre className="cs-code-pre spatial-quiz__pre">
+                      <code className="cs-code-lines">
+                        {curGuide.quickQuiz.code.split('\n').map((line, li) => (
+                          <span key={li} className="cs-code-line">
+                            <span className="cs-code-ln" aria-hidden="true">
+                              {li + 1}
+                            </span>
+                            <span className="cs-code-text">
+                              {highlightPythonLine(line)}
+                            </span>
+                          </span>
+                        ))}
+                      </code>
+                    </pre>
+                  </div>
+                )}
                 <div className="spatial-quiz__opts">
                   {curGuide.quickQuiz.options.map((o) => {
                     const cls =
