@@ -11,7 +11,7 @@
 | `scripts/blender/build_city_v11_preview.py` | **3D 城市总装与生产导出入口**：岛屿、S 形河道、长跨拱桥、路网、18 盏路灯、绿化、零碰撞审计 `audit()` 与 `export_v11_production()` |
 | `scripts/blender/build_city_diorama.py` | 基础几何原语库（`box`/`cyl`/`rod`/`hoop`/`loft`/`strip`/`tree`/`bench`/`lamp`/`cafe_set`）与碰撞 JSON 导出工具 |
 | `scripts/blender/buildings/b01_bakery.py` ~ `b19_city_hq.py` | **18 栋独立建筑模块**（可单独运行 `showcase()` 渲染特写，也可被总装脚本按 1:1 真实米制装配） |
-| `scripts/blender/buildings/python_monument.py` | 19 号地块的 Python 纪念碑，由 `build_python_monument` 生成单个网格 |
+| `scripts/blender/buildings/python_monument.py` | 19 号地块的 Python 纪念碑，由 `build_python_monument` 生成主体和独立旋转的徽标子网格 |
 | `scripts/blender/buildings/river_lamp.py` | 沿河 10 盏直杆顶装复古铁艺灯独立模块（`BULB_X = 0.0`, `BULB_Z = 1.06`） |
 | `scripts/blender/buildings/signage.py` | 中文 3D 招牌文字生成工具（使用系统字体 `/System/Library/Fonts/STHeiti Medium.ttc`） |
 | `public/models/city_diorama.glb` | 导出的 Draco 压缩生产级 3D 城市模型 |
@@ -67,7 +67,9 @@
 | 18 | 科技大厦 | `b19_city_hq.py` | 南 (`0°`) |
 
 - **18 科技大厦**沿用 `b19_city_hq.py`，导出为 `Building_18`，东北地块为 `(9.2, 6.12, 0, 3.7)`。
-- **19 号地块 · Python 纪念碑**位于罗盘广场西侧，Blender 平面坐标为 `(5.52, -0.65)`，高程为 0，对应 Three.js `(5.52, 0, +0.65)`。朝向为 `0°`，南侧铭牌面向 Three.js `+Z`。铺石平台通过 0.90 m 宽的步道向南接入 `Transit promenade`（Blender `y = -3.55`），机器人在碑前的 Three.js `(x, z) = (5.52, 1.90)` 停靠。
+- **19 号地块 · Python 纪念碑**位于罗盘广场西侧，Blender 平面坐标为 `(5.52, -0.65)`，高程为 0，对应 Three.js `(5.52, 0, +0.65)`。朝向为 `0°`，前后两块「PYTHON 纪念碑」铭牌分别面向 Three.js `+Z` 和 `-Z`。铺石平台通过 0.90 m 宽的步道向南接入 `Transit promenade`（Blender `y = -3.55`），机器人在碑前的 Three.js `(x, z) = (5.52, 1.90)` 停靠。
+  - 圆台直径 1.45 m，台面高 0.280 m，基座檐顶高 1.347 m。含星尖包边的实测总高为 3.95970416 m。重新导出后，按 GLB 顶点上界同步 `MONUMENT_3D.h`，进度牌与三轮烟花共用该高度，烟花起点高出碑顶 0.04 m。
+  - `Python_Monument_Logo` 是主体的直接子网格，局部旋转中心在 Blender 为 `(0, 0, 3.190)`，Three.js 为 `(0, 3.190, 0)`。从上方看顺时针旋转，徽标最低点与莲冠间距为 9 mm。
   - 保持对象名 `Python_Monument` 和字符串设施键 `"Monument"`。碰撞导出器按网格投影生成同名多边形，`cityBuildings.json` 仅包含章节 1–18。
 - 15 号建筑门楣写作「智能快递分拣站」，16 号建筑门楣使用简称「通讯塔」。
 - **18 盏路灯**：
@@ -78,7 +80,9 @@
 
 ## 4. 昼夜灯光与发光材质规范
 
-- **Python 纪念碑**保留三种专属发光材质，供 Three.js 在 90/90 完成时切换点亮状态。Blender 中 `City.2f7cf6`、`City.ffc933`、`City.7ef6e8` 的发光强度依次为 0.72、0.54、1.90，导出前由 `audit()` 检查。
+- **Python 纪念碑**在 90/90 或手动预览时平滑点亮。`audit()` 检查徽标蓝 `City.2f7cf6`（0.72）、徽标金 `City.ffc933`（0.54）、晶体与灯芯 `City.7ef6e8`（1.90）、暖金灯带 `City.ffd978`（1.65）的 Blender 发光强度。
+  - 两级台阶、基座与碑身檐口下方的灯带及四角内凹灯槽均在 Blender 主体内建模。Three.js 按材质调光，待机时白天强度为 0，夜晚为 0.05。点亮后灯带常亮，徽标轻微呼吸。
+  - 四只地灯前后各两只，每组由一个短程 `SpotLight` 照亮铭牌。Three.js 目标位置为 `(5.52, 0.831, 0.65 ± 0.275)`，分别对应前后文字中心。避免添加可见光锥和外置灯环。
 - **路灯灯泡材质**：沿河与道路路灯灯泡统一使用 `c.HONEY`（导出材质名 `City.ffe2a2*`），`CityWorld3D.tsx` 会在白天自动熄灭（`0.06`）、夜晚高亮（`4.8`）并叠加金色光晕与地面光池。
 - **02 智能便利店招牌**：使用独立发光材质 `City.fffff6`（白底灯箱，夜景 `1.05`）与 `City.008f4c` / `City.f2540c`（高饱和绿字 `24` 与橙袋，夜景 `0.55`），避免 ACES 色调映射泛白；不要在招牌正面叠放白色 Sprite 光晕。
 - **建筑玻璃内透**：`CityWorld3D.tsx` 会自动检测建筑内 `transparent && opacity < 0.72` 的玻璃材质，在夜景下按区域赋予暖黄或冷青室内灯光。
@@ -106,8 +110,8 @@ cd scripts/blender && /Applications/Blender.app/Contents/MacOS/Blender --backgro
 
 ### ② 清理缓存并构建前端
 ```bash
-rm -rf scripts/blender/__pycache__ scripts/blender/buildings/__pycache__
-npm run build
+find scripts/blender -type d -name __pycache__ -prune -exec rm -rf {} +
+npx tsc --noEmit && npm run build
 ```
 
 ### ③ 离线验证 18 栋建筑与纪念碑寻路全可达（可选，耗时 <1s）
