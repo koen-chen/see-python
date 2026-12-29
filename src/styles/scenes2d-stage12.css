@@ -1,0 +1,79 @@
+.showcase .s12-laser {
+  animation: s12-sweep 2.8s ease-in-out infinite alternate;
+  filter: drop-shadow(0 0 4px currentColor);
+}
+.showcase .s12-steam {
+  animation: s12-rise 3.1s infinite ease-out;
+  fill: none;
+  stroke: #fffbea;
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+.showcase .s12-seat {
+  animation: s12-pop 0.45s cubic-bezier(0.17, 0.87, 0.34, 1.37) both;
+  transform-box: fill-box;
+  transform-origin: bottom;
+}
+.showcase .s12-float {
+  animation: s12-float 3s infinite ease-in-out alternate;
+}
+.showcase .s12-slip {
+  animation: s12-roll 0.7s ease-out both;
+  transform-box: fill-box;
+  transform-origin: top;
+}
+.showcase .s12-barrier {
+  animation: s12-close 0.45s cubic-bezier(0.65, 0, 0.9, 1.32) both;
+}
+.showcase .s12-route {
+  stroke-dasharray: 5 14;
+  animation: s12-flow 1s linear infinite;
+}
+@keyframes s12-flow {
+  to {
+    stroke-dashoffset: -38;
+  }
+}
+@keyframes s12-close {
+  from {
+    transform: rotate(-62deg);
+  }
+}
+@keyframes s12-roll {
+  from {
+    transform: scaleY(0.05);
+  }
+}
+@keyframes s12-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.6) translateY(10px);
+  }
+}
+@keyframes s12-float {
+  to {
+    transform: translateY(-5px);
+  }
+}
+@keyframes s12-rise {
+  0% {
+    opacity: 0;
+  }
+  30% {
+    opacity: 0.85;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(6px, -28px);
+  }
+}
+@keyframes s12-sweep {
+  to {
+    transform: translateX(var(--sweep, 420px));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .showcase [class^='s12-'] {
+    animation: none;
+  }
+}

@@ -1,4 +1,5 @@
 import React from 'react';
+import { clean, data } from './stage12Data';
 import { RotateCcw } from 'lucide-react';
 import type { ChapterSceneProps as Props } from './Stage1Scenes2D';
 import { extractVarHistory, findNumericVar, splitOutLines } from './SceneStageShell2D';
@@ -67,6 +68,7 @@ function Panel({ p, title, children }: { p: Props; title: string; children: Reac
     <div className="showcase" data-theme={p.themeMode}>
       <svg key={p.animKey + '-' + replay} viewBox="0 0 540 740" role="img" aria-label={title}>
         <defs>
+          {gradient('steel', ['#78919d', '#eff8fa', '#a7b9c1', '#f8ffff', '#768790'], true)}
           <radialGradient id="fade">
             <stop stopColor="white" />
             <stop offset=".4" stopColor="white" stopOpacity=".36" />
@@ -108,90 +110,20 @@ function Panel({ p, title, children }: { p: Props; title: string; children: Reac
   );
 }
 
-// The store is built in depth order, from the tiled back wall to the printer.
-function ShopStock() {
-  return (
-    <defs>
-      {gradient('milk', ['#b4d4cd', '#fffef0', '#fffde9', '#91b4b7'], true)}
-      {gradient('rice', ['#fffef1', '#f9edcb', '#cbb48f'])}
-      {gradient('foil', ['#243f40', '#102829', '#395453', '#102526'], true)}
-      {gradient('gold', ['#865030', '#ffc575', '#fff3b0', '#db9042', '#bc6c2d', '#ffda83', '#874226'], true)}
-      {gradient('paper', ['#ffe5a8', '#e3a457'])}
-      <g id="bottle">
-        <path d="M-7 -42v8Q-14 -30 -14 -24V-4Q-14 2 0 2T14 -4V-24Q14 -30 7 -34V-42Z" fill="url(#milk)" />
-        <rect x="-9" y="-44" width="18" height="6" rx="2" fill="currentColor" />
-        <path d="M-14 -23Q0 -20 14 -23V-6Q0 -3 -14 -6Z" fill="currentColor" />
-        <path d="M-10 -27v19M-6 -42h6" stroke="#fff9" strokeWidth="3" strokeLinecap="round" />
-        {label(0, -10, '乳', 11, 'white', 'middle')}
-      </g>
-      <g id="riceball">
-        <path
-          d="M-23 -9L-6 -36Q0 -43 7 -35L23 -9Q27 0 16 0H-16Q-27 0 -23 -9"
-          fill="url(#rice)"
-          stroke="#ae8961"
-        />
-        {repeat(29, (i) => (
-          <ellipse
-            cx={(noise(i) - 0.5) * 30}
-            cy={-22 + noise(i + 31) * 14}
-            rx="1.7"
-            ry="1"
-            fill="#ac82423d"
-          />
-        ))}
-        <rect x="-10" y="-22" width="20" height="22" rx="2" fill="url(#foil)" />
-        <circle cy="-24" r="6" fill="#f45831" stroke="#fff8dd" strokeWidth="2" />
-      </g>
-      <g id="bento">
-        <path d="M-41 -15H41L36 0H-36Z" fill="#722e21" />
-        <rect x="-41" y="-26" width="82" height="16" rx="6" fill="#ffeed6" stroke="#fffa" />
-        {repeat(6, (i) => (
-          <circle
-            cx={-32 + i * 13}
-            cy="-18"
-            r="6"
-            fill={['#eca335', '#86a95d', '#ec633f', '#fff', '#fff', '#ffb839'][i]}
-          />
-        ))}
-        <path d="M-41 -14H41" stroke="#ef6042" strokeWidth="4" />
-        <rect x="-9" y="-28" width="18" height="28" fill="#173f40" />
-        {label(0, -10, '弁', 12, '#fff8dc', 'middle')}
-      </g>
-      <g id="bag">
-        <path d="M-21 -75V-87a18 18 0 0 1 36 0V-75" fill="none" stroke="#8f552e" strokeWidth="5" />
-        <path d="M-42 -78L-24 -88H40L29 -76Z" fill="#995328" />
-        <path d="M29 -76L40 -88L44 -12L31 0Z" fill="#b16c33" />
-        <path d="M35 -80L36 -19L43 -13L36 -15L31 -2" fill="#834921" />
-        <path d="M-42 -78H29L31 0H-45Z" fill="url(#paper)" stroke="#bc7435" />
-        <path d="M-42 -77H29M-44 -6H30" stroke="#fff1bb" strokeWidth="2" />
-        <path
-          d="M-24 -67V-84a17 17 0 0 1 34 0V-67"
-          fill="none"
-          stroke="#ffe2a1"
-          strokeWidth="5"
-          strokeLinecap="round"
-        />
-        <circle cx="-7" cy="-38" r="18" fill="#147466" />
-        <path d="M-18 -33q1 -16 22 -15q-2 19 -22 15L-3 -43" fill="#ffdf9c" stroke="#147466" />
-      </g>
-    </defs>
-  );
-}
 export function Ch02KonbiniShowcase2D(p: Props) {
   const { liveRun: run, episodeId: ep, ranCode } = p;
   const night = p.themeMode === 'night',
     vars = run?.vars ?? [],
-    lines = output(run);
+    lines = data(p).lines;
   const packing = run ? /\/\/|%/.test(ranCode.replace(/#.*/g, '')) : [7, 10].includes(ep);
-  const printedCounts = lines.flatMap((line) => line.match(/-?\d+/g) ?? []);
+  const printedCounts = data(p).stdout.flatMap((line) => line.match(/-?\d+/g) ?? []);
   const amount = (names: string[], op: string, index: number) =>
     findNumericVar(vars, [...names, ranCode.match(new RegExp('^(\\w+)\\s*=.*' + op, 'm'))?.[1] ?? '']) ??
     (packing && run?.ok && ranCode.includes(op)
       ? Number(printedCounts[index] ?? (index && !ranCode.includes('//') ? printedCounts[0] : 0) ?? 0)
       : 0);
-  const bags = run ? amount(['full_bags', 'bags', 'boxes'], '//', 0) : 3;
-  const rest = run ? amount(['leftover', 'remain', 'rem'], '%', 1) : 2;
-  const displayStock = run && (!packing || (!bags && !rest));
+  const bags = !packing ? 0 : run ? amount(['full_bags', 'bags', 'boxes'], '//', 0) : 3;
+  const rest = !packing ? 0 : run ? amount(['leftover', 'remain', 'rem'], '%', 1) : 2;
   const items = findNumericVar(vars, ['items', 'item_count', 'total_items'], run ? null : 17);
   const divisor = ranCode.match(/(?:\/\/|%)\s*(\w+)/)?.[1];
   const capacity = findNumericVar(
@@ -220,260 +152,186 @@ export function Ch02KonbiniShowcase2D(p: Props) {
     (packing && items != null && capacity && (!run || (ranCode.includes('//') && ranCode.includes('%')))
       ? items + ' // ' + capacity + ' = ' + bags + '  |  ' + items + ' % ' + capacity + ' = ' + rest
       : (ranCode.split('\n').find((l) => /[+*/-]/.test(l) && !l.startsWith('#')) ??
-        (ep === 8 ? '0 → 5 → 17 → 14 → 28 → 14' : 'KONBINI   /   CHECKOUT')));
+        (ep === 8 ? '0 → 5 → 17 → 14 → 28 → 14' : 'SMART   /   CHECKOUT')));
   const receipt = run
     ? (lines.length ? lines : vars.map((v) => v.name + ' = ' + v.value)).slice(-3)
-    : ['整袋   //       3', '余件   %        2', money != null ? '合计       ¥' + money : '合计          17'];
+    : [...(packing ? ['整袋   //     3', '余件   %      2'] : ['自助结算']), '合计       ' + result];
+  const ink = '#123742',
+    mint = '#75ffe1';
   return (
-    <Panel p={p} title="24 小时便利店">
-      <ShopStock />
+    <Panel p={p} title="24H 智能便利店">
       <defs>
-        {gradient('wall', night ? ['#162339', '#324049', '#90634c'] : ['#cc9766', '#ffedbc', '#eeb878'])}
-        {gradient('ice', ['#639996', '#f9fff0', '#b4ddd0'])}
-        {gradient('wood', ['#fff0bd', '#edb979', '#c77c46'])}
-        {gradient('pos', ['#475552', '#1b2a2b', '#101e22'])}
-        {gradient('roll', ['#b5b4a1', '#fffdee', '#fffef5'])}
-        <pattern id="tiles" width="31" height="31" patternUnits="userSpaceOnUse">
-          <rect width="31" height="31" stroke="#935b3842" fill="none" />
-        </pattern>
+        {gradient('ice', night ? ['#163443', '#468297', '#123848'] : ['#95c5d4', '#efffff', '#8ebbc6'])}
+        {gradient('desk', night ? ['#365665', '#112431'] : ['#e0efeb', '#88aeb6'])}
+        {gradient('pos', ['#395260', '#142532', '#071620'])}
+        {gradient('bag', ['#ffebbe', '#c59459'], true)}
+        {gradient('mint', ['#bbffe5', '#4ac7ac'], true)}
+        {gradient('roll', ['#9faeac', '#fdfdf6', '#eff5eb'])}
       </defs>
-      <rect x="-500" y="-500" width="1540" height="1740" fill={night ? '#142d37' : '#276359'} />
-      <rect x="-220" y="0" width="980" height="390" fill="url(#wall)" />
-      <rect width="540" height="380" fill="url(#tiles)" />
-      <path d="M0 72L37 119V345L0 390M540 72L503 119V345L540 390" fill="#573b28" opacity=".52" />
-      <path d="M-50 60H590L502 118H38Z" fill="#935531" />
-      {repeat(25, (i) => (
-        <path d={'M' + (i * 24 - 18) + ' 75L' + (i * 19 + 42) + ' 118'} stroke="#ffc873" strokeWidth="8" />
-      ))}
-      {[97, 267, 437].map((x) => (
-        <g key={x}>
-          {halo(x, 101, 80, '#fff6a3', 0.5)}
-          <ellipse cx={x} cy="101" rx="25" ry="5" fill="#fffce4" />
-        </g>
-      ))}
-      <g filter="url(#shadow)">
-        <path d="M-90 -20H630V80H-90Z" fill={night ? '#133e46' : '#fff8df'} />
-        <path d="M-90 66H630" stroke="#007663" strokeWidth="13" />
-        <path d="M-90 78H630" stroke="#ff6234" strokeWidth="5" />
-        <circle cx="57" cy="29" r="23" fill="#f6512b" />
-        <path d="M38 34H76M41 40H73" stroke="#fff6db" strokeWidth="3" />
-        <g className="display">
-          {label(94, 41, '日和便利店', 30, night ? '#fff6d1' : '#005e50', 'start', 3)}
-          {label(443, 41, '24h', 33, '#f65028', 'middle')}
-        </g>
-        {label(281, 37, 'HIYORI MART', 14, night ? '#79ffce' : '#087462', 'start', 2)}
+      {box(-400, -400, 1400, 1600, 'url(#desk)')}
+      {box(-300, -30, 1200, 126, ink)}
+      {box(-300, 82, 1200, 5, mint)}
+      <path d="M41 58l15-34h23L64 58zm31 0 15-34h9L81 58z" fill={mint} />
+      <g className="display">
+        {label(110, 54, '24H', 37, mint)}
+        {label(202, 53, '智能便利店', 26, 'white', 'start', 3)}
       </g>
-      <g filter="url(#shadow)">
-        <rect x="34" y="126" width="319" height="221" rx="7" fill="#275054" />
-        {repeat(3, (i) => (
-          <g transform={'translate(42 ' + (134 + i * 68) + ')'}>
-            <rect width="303" height="63" fill="url(#ice)" />
-            <path d="M0 2H303" stroke="#ffffd9" strokeWidth="5" />
-            {i === 0
-              ? repeat(8, (j) => (
-                  <use
-                    href="#bottle"
-                    x={21 + j * 37}
-                    y="53"
-                    color={['#1b859a', '#22957e', '#f68135', '#ea583e'][Math.floor(j / 2)]}
-                  />
-                ))
-              : i === 1
-                ? repeat(3, (j) => <use href="#bento" x={49 + j * 102} y="51" />)
-                : repeat(6, (j) => <use href="#riceball" x={25 + j * 50} y="52" />)}
-            <path d="M0 56H303" stroke="#fffeda" strokeWidth="5" />
-            {repeat(3, (j) => (
-              <rect x={34 + j * 102} y="55" width="28" height="7" fill="#f5b330" />
-            ))}
-          </g>
-        ))}
-        <path
-          d="M53 234L123 134H167L53 301ZM218 209L270 134H329L218 295ZM218 314L345 151V168L218 331Z"
-          fill="#ffffff42"
-        />
-        <path d="M193 129V338" stroke="#356165" strokeWidth="10" />
-        <path d="M189 132V333" stroke="#f2fff9" strokeWidth="2" />
-        {[180, 206].map((x) => (
-          <rect key={x} x={x} y="213" width="6" height="45" rx="3" fill="#f4ffff" stroke="#7d9a91" />
-        ))}
-      </g>
-      <path d="M431 116V153" stroke="#372521" strokeWidth="4" />
-      {halo(431, 201, 123, '#ffda75')}
-      <path d="M384 191Q431 106 478 191" fill="#de4622" />
-      <ellipse cx="431" cy="191" rx="47" ry="7" fill="#fffaaf" />
-      {repeat(3, (i) => (
-        <path
-          d={'M' + (408 + i * 23) + ' 267q-13 -14 0 -31t0 -29'}
-          stroke="#fffde4"
-          strokeWidth="5"
-          strokeLinecap="round"
-          fill="none"
-        >
-          <animateTransform
-            attributeName="transform"
-            type="translate"
-            values="0 4;4 -12;0 -26"
-            dur="2.7s"
-            begin={-i * 0.8 + 's'}
-            repeatCount="indefinite"
-          />
-          <animate
-            attributeName="opacity"
-            values="0;.85;0"
-            dur="2.7s"
-            begin={-i * 0.8 + 's'}
-            repeatCount="indefinite"
-          />
-        </path>
-      ))}
-      <rect x="362" y="284" width="141" height="15" rx="6" fill="#332c26" />
-      <path d="M376 272H490V329Q433 351 376 329Z" fill="url(#gold)" />
-      <ellipse cx="433" cy="272" rx="58" ry="15" fill="#853824" stroke="#ffde92" strokeWidth="5" />
+      {label(469, 48, 'SMART STORE', 12, 'white', 'end', 1)}
       {repeat(4, (i) => (
-        <ellipse cx={393 + i * 26} cy={270 - (i % 2) * 6} rx="13" ry="12" fill="url(#wood)" />
-      ))}
-      <rect x="401" y="294" width="64" height="28" rx="3" fill="#a6321e" />
-      {label(433, 314, 'おでん', 15, '#fff6da', 'middle')}
-      <path d="M-100 343H640V557H-100Z" fill="url(#wood)" />
-      {repeat(8, (i) => (
-        <path d={'M-10 ' + (352 + i * 26) + 'h560'} stroke="#9a511b30" />
-      ))}
-      {displayStock ? (
-        <g>
-          <ellipse cx="267" cy="460" rx="221" ry="25" fill="#72381233" />
-          <path d="M61 370H479L504 460L483 477H55L34 460Z" fill="#0c5149" />
-          <path d="M61 370H479L504 460H34Z" fill="#158277" stroke="#fff3bc" strokeWidth="5" />
-          <path d="M79 383H461L479 448H60Z" fill="#0c5d56" />
-          {['riceball', 'bento', 'bottle', 'bottle', 'riceball'].map((id, i) => (
-            <g key={i} transform={'translate(' + [110, 221, 314, 365, 428][i] + ' 435) scale(1.35)'}>
-              <g className="drop" style={{ animationDelay: i * 0.1 + 's' }}>
-                <use href={'#' + id} color={i === 2 ? '#fe6929' : '#4391bf'} />
-              </g>
-            </g>
-          ))}
-          {label(
-            270,
-            508,
-            packing ? '整袋  //  0     零散  %  0' : short(lines.at(-1) ?? result, 38),
-            16,
-            '#61371c',
-            'middle',
-          )}
-        </g>
-      ) : (
-        <>
-          <path d="M324 359L371 517" stroke="#b27a48" strokeDasharray="5 5" />
-          {repeat(Math.max(0, Math.min(4, bags)), (i) => (
-            <g
-              transform={
-                'translate(' + (182 + (i - (Math.min(4, bags) - 1) / 2) * (bags > 3 ? 76 : 95)) + ' 472)'
-              }
-            >
-              <ellipse rx="55" ry="9" fill="#8639174d" />
-              <g className="drop" style={{ animationDelay: i * 0.1 + 's' }}>
-                <use href="#bag" />
-                <g transform="translate(15 -58) rotate(-18)">
-                  <path d="M0 0L-5 -12" stroke="#754322" />
-                  <rect x="-10" y="-3" width="20" height="16" rx="3" fill="#fff1bf" />
-                  {label(0, 9, '0' + (i + 1), 10, '#753f1f', 'middle')}
+        <g transform={'translate(' + (i * 128 + 17) + ' 103)'}>
+          {box(-3, -2, 128, 242, 'url(#steel)', 9)}
+          {box(4, 5, 114, 228, 'url(#ice)', 6)}
+          {repeat(2, (j) => (
+            <g transform={'translate(0 ' + j * 111 + ')'}>
+              {box(7, 10, 108, 4, '#efffff', 2, 'url(#glow)')}
+              {repeat(3, (k) => (
+                <g transform={'translate(' + (11 + k * 34) + ' 82)'}>
+                  <Stock kind={(i + 2 * j) % 4} />
                 </g>
-              </g>
+              ))}
+              {box(5, 84, 112, 23, ink, 3)}
+              {label(13, 100, ['鲜奶', '便当', '饭团', '热卤蛋'][(i + 2 * j) % 4], 12)}
+              {label(108, 100, ['¥6.00', '¥16.00', '¥5.00', '¥2.50'][(i + 2 * j) % 4], 12, mint, 'end')}
             </g>
           ))}
-          {repeat(Math.max(0, Math.min(6, rest)), (i) => (
-            <g
-              transform={
-                'translate(' +
-                (433 + ((i % 3) - (Math.min(rest, 3) - 1) / 2) * 51) +
-                ' ' +
-                (rest > 3 ? 420 + Math.floor(i / 3) * 52 : 456) +
-                ')'
-              }
-            >
-              <ellipse rx="27" ry="6" fill="#86391755" />
-              <g className="drop" style={{ animationDelay: 0.3 + i * 0.12 + 's' }}>
-                <use href="#riceball" />
-              </g>
-            </g>
-          ))}
-          {label(177, 511, '整袋  //  ' + short(String(bags), 12), 17, '#623219', 'middle')}
-          {label(437, 511, '零散  %  ' + short(String(rest), 7), 17, '#623219', 'middle')}
-        </>
-      )}
-      <g>
-        <animateTransform
-          attributeName="transform"
-          type="translate"
-          values="0 0;0 147;0 0"
-          dur="4s"
-          repeatCount="indefinite"
-        />
-        <rect x="28" y="327" width="484" height="4" rx="2" fill="#ff003c" filter="url(#glow)" />
-        <path d="M28 329H512" stroke="#fff0dc" strokeWidth="1" />
-        {[28, 512].map((x) => (
-          <g key={x}>
-            {halo(x, 329, 23, '#ff002a')}
-            <circle cx={x} cy="329" r="3" fill="white" />
+          <path d="M5 10H79L5 165ZM118 84V119L65 230H46Z" fill="#ffffff30" />
+          {box(110, 93, 5, 59, 'url(#steel)', 2)}
+        </g>
+      ))}
+      {box(-300, 346, 1200, 10, ink)}
+      {box(22, 374, 496, 119, '#13394455', 22)}
+      {box(28, 380, 484, 105, 'url(#desk)', 18)}
+      {!bags &&
+        !rest &&
+        repeat(6, (i) => (
+          <g transform={`translate(${64 + i * 74} 467) scale(1.48)`}>
+            <Stock kind={i % 4} />
           </g>
         ))}
-      </g>
-      <rect x="-80" y="536" width="700" height="245" fill={night ? '#0c3033' : '#086455'} />
-      {repeat(56, (i) => (
-        <path d={'M' + i * 10 + ' 548v200'} stroke="#00292555" strokeWidth="4" />
-      ))}
-      <g filter="url(#shadow)">
-        <rect
-          x="22"
-          y="525"
-          width="496"
-          height="189"
-          rx="22"
-          fill="url(#pos)"
-          stroke="#87908a"
-          strokeWidth="2"
-        />
-        <rect x="39" y="543" width="267" height="129" rx="11" fill="#081b1c" stroke="#626c63" />
-        {label(
-          57,
-          571,
-          money != null ? 'TOTAL  /  CNY' : 'RESULT  /  ' + (packing ? 'PCS' : 'OUT'),
-          12,
-          '#92dfbd',
-          'start',
-          2,
-        )}
-        {label(
-          288,
-          620,
-          short(result, 11),
-          result.length > 7 ? 23 : result.length > 5 ? 33 : 47,
-          '#afffd6',
-          'end',
-        )}
-        <rect x="50" y="632" width="245" height="29" rx="14" fill="#21443f" />
-        {label(172, 651, short(formula, 28), 12, '#bdffdf', 'middle')}
-        {repeat(22, (i) => (
-          <rect x={48 + i * 9} y="685" width="4" height="13" rx="2" fill="#080e10" />
-        ))}
-        <circle cx="287" cy="691" r="5" fill={run && !run.ok ? 'red' : '#69ffba'} filter="url(#glow)" />
-        <rect x="320" y="549" width="182" height="17" rx="7" fill="#030909" stroke="#63726e" />
-        <g>
-          <animateTransform attributeName="transform" type="translate" from="0 -9" to="0 0" dur=".5s" />
-          <path d={'M331 557H491V708' + 'l-5 -4 -5 4'.repeat(16) + 'Z'} fill="url(#roll)" />
-          {label(411, 587, 'HIYORI  /  ' + String(ep).padStart(3, '0'), 13, '#253434', 'middle')}
-          <path d="M343 597H479" stroke="#887969" strokeDasharray="4 3" />
-          {receipt.map((s, i) => (
-            <g key={i}>{label(343, 615 + i * 19, short(s, 17), 12, '#3f4035')}</g>
-          ))}
-          {repeat(36, (i) => (
-            <rect x={346 + i * 3.6} y="666" width={noise(i) * 2.7 + 0.5} height="23" fill="#202929" />
-          ))}
+      {repeat(Math.min(5, Math.max(0, bags)), (i) => (
+        <g transform={'translate(' + (46 + i * (bags > 3 ? 51 : 91)) + ' 389)'}>
+          <g className="s12-seat" style={delay(i)}>
+            <ellipse cx="37" cy="82" rx="45" ry="7" fill="#12344436" />
+            <path d="M16 24V8a16 16 0 0 1 32 0v16" stroke="#776347" strokeWidth="5" fill="none" />
+            {box(0, 17, 66, 65, i % 2 ? 'url(#mint)' : 'url(#bag)', 3)}
+            <path fill="#66452966" d="M66 17l10 10v48l-10 7z" />
+            <path d="M22 62l11-25h9L31 62zm13 0 11-25h4L39 62z" fill={ink} />
+          </g>
         </g>
+      ))}
+      {repeat(Math.min(4, Math.max(0, rest)), (i) => (
+        <g
+          transform={
+            'translate(' + (330 + i * (rest > 2 ? 41 : 79)) + ' 465) scale(' + (rest > 2 ? 1.2 : 1.65) + ')'
+          }
+        >
+          <Stock kind={i % 2 ? 2 : 0} />
+        </g>
+      ))}
+      {box(20, 506, 500, 211, 'url(#pos)', 23, 'url(#shadow)')}
+      {label(46, 540, 'SELF CHECKOUT', 12, mint, 'start', 2)}
+      {box(43, 554, 234, 72, '#031821', 9)}
+      <g className="display">{fit(260, 605, String(result), 205, 42, mint, 'end')}</g>
+      {fit(
+        45,
+        654,
+        packing ? '//  ' + bags + ' 袋      %  ' + rest + ' 件' : 'TOTAL   /   CNY',
+        230,
+        15,
+        'white',
+      )}
+      {fit(45, 690, formula, 235, 14, mint)}
+      {box(297, 525, 205, 14, '#040f18', 7)}
+      <g className="s12-slip">
+        {box(307, 532, 185, 197, 'url(#roll)', 3)}
+        {label(399, 563, '智能便利店 / ' + String(ep).padStart(3, '0'), 15, ink, 'middle')}
+        <path d="M320 578h158M320 665h158" stroke="#849692" strokeDasharray="4 3" />
+        {receipt.map((s, i) => (
+          <React.Fragment key={i}>{fit(321, 603 + i * 24, s, 156, 14, ink)}</React.Fragment>
+        ))}
+        {repeat(54, (i) => box(327 + i * 2.66, 681, noise(i) * 2 + 0.55, 27, ink))}
+      </g>
+      <g className="s12-laser" color="#ff1434">
+        {box(58, 130, 2, 196, '#ff233b')}
+        {box(51, 130, 16, 196, '#ff193329')}
       </g>
     </Panel>
   );
 }
+function Stock({ kind }: { kind: number }) {
+  return (
+    <g>
+      <ellipse cx="16" rx="16" ry="3" fill="#10223355" />
+      {kind === 0 ? (
+        <>
+          <path d="M2 0v-41l7-10h14l6 10V0" fill="#fffdf6" />
+          <path d="M21 0v-41l2-10 6 10V0" fill="#afcfdf" />
+          {box(8, -55, 16, 6, '#287dd5', 2)}
+          {box(2, -33, 27, 20, '#2483d6')}
+          <path d="M12-30q-11 14 0 14t0-14" fill="#fff" />
+        </>
+      ) : kind === 1 ? (
+        repeat(3, (i) => (
+          <g transform={`translate(0 ${-i * 15})`}>
+            {box(0, -12, 32, 12, '#142631', 3)}
+            {box(1, -14, 30, 6, '#fff0c8', 2)}
+            {box(10, -14, 9, 14, '#ff7456')}
+          </g>
+        ))
+      ) : kind === 2 ? (
+        <>
+          <path d="M1 0Q16-68 31 0Z" fill="#fafff7" />
+          {box(9, -17, 14, 17, '#183e38', 2)}
+          <circle cx="16" cy="-22" r="4" fill="#fc6552" />
+        </>
+      ) : (
+        <>
+          {box(0, -31, 32, 31, '#efae54', 6)}
+          <ellipse cx="16" cy="-31" rx="16" ry="6" fill="#733c25" />
+          <ellipse cx="16" cy="-36" rx="11" ry="14" fill="#c3793f" />
+          {box(1, -22, 30, 11, '#fff0cb')}
+        </>
+      )}
+    </g>
+  );
+}
 
+export { Panel, gradient, label, repeat, halo, noise };
+export const delay = (i: number) => ({ animationDelay: i * 0.12 + 's' });
+export const box = (
+  x: number,
+  y: number,
+  width: number,
+  height: number,
+  fill: string,
+  rx = 0,
+  filter?: string,
+) => <rect {...{ x, y, width, height, fill, rx, filter }} />;
+export function fit(
+  x: number,
+  y: number,
+  s: string,
+  w: number,
+  size: number,
+  color: string,
+  anchor: 'start' | 'middle' | 'end' = 'start',
+) {
+  const value = clean(s),
+    units = [...value].reduce((a, c) => a + (c.charCodeAt(0) > 255 ? 1.08 : 0.65), 0);
+  return (
+    <g>
+      <title>{value}</title>
+      {label(
+        x,
+        y,
+        units * 10 > w ? short(value, Math.max(1, Math.floor(w / 6.5) - 2)) : value,
+        Math.max(10, Math.min(size, w / Math.max(1, units))),
+        color,
+        anchor,
+      )}
+    </g>
+  );
+}
 type Lamp = { value: string; group: string };
 function lampSequence({ liveRun: run, ranCode, episodeId }: Props): Lamp[] {
   if (!run)

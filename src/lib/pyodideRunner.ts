@@ -3,6 +3,7 @@ export interface PyVarSnapshot {
   value: string;
   pyType: string;
   numericValue?: number;
+  listPreview?: { length: number; entries: string[]; sharedWith?: string };
 }
 
 export interface PyTraceStep {
@@ -18,6 +19,7 @@ export interface PyRunResult {
   ok: boolean;
   vars: PyVarSnapshot[];
   exceptions?: string[];
+  caughtException?: string;
   trace?: PyTraceStep[];
 }
 
@@ -187,6 +189,17 @@ finally:
     sys.stdout, sys.stderr, builtins.input = _old_out, _old_err, _old_in
 
 _vars = _snapshot_vars(_ns)
+# Keep the actual tail and identity even when the 160-character repr is truncated.
+_seen_lists = {}
+for _item in _vars:
+    _obj = _ns[_item['name']]
+    if type(_obj) is list:
+        _item['listPreview'] = {
+            'length': len(_obj),
+            'entries': [repr(x)[:160] for x in (_obj if len(_obj) <= 7 else _obj[:6] + _obj[-1:])],
+            'sharedWith': _seen_lists.get(id(_obj)),
+        }
+        _seen_lists[id(_obj)] = _item['name']
 
 json.dumps({
     "stdout": _out.getvalue(),
@@ -212,6 +225,7 @@ json.dumps({
       ok: parsed.ok,
       vars: parsed.vars ?? [],
       exceptions: parsed.exceptions,
+      caughtException: parsed.ok ? parsed.exceptions?.at(-1) : undefined,
       trace: parsed.trace ?? [],
       durationMs: Math.round(performance.now() - start),
     };
