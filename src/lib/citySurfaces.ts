@@ -1,3 +1,4 @@
+import { blendColor } from './threeHelpers';
 import * as THREE from 'three';
 import { inletShader } from './bayOcean';
 
@@ -350,7 +351,7 @@ function createTimberBoardwalkTextures(): TextureTriplet {
 export interface CitySurfaceSystem {
   lifeGroup: THREE.Group;
   update: (dt: number, elapsed: number) => void;
-  setNightMode: (isNight: boolean) => void;
+  setNightBlend: (blend: number) => void;
   dispose: () => void;
 }
 
@@ -401,7 +402,6 @@ export function enhanceCitySurfacesAndPromenade(
 
   const waterTimeUniform = { value: 0 };
   const nightMixUniform = { value: 0 };
-  let asphaltMatRef: THREE.MeshStandardMaterial | null = null;
   let waterMatRef: THREE.MeshStandardMaterial | null = null;
 
   cityModel.traverse((obj) => {
@@ -474,7 +474,6 @@ export function enhanceCitySurfacesAndPromenade(
       };
       std.customProgramCacheKey = () => 'see-python-asphalt-v1';
       std.needsUpdate = true;
-      asphaltMatRef = std;
       return;
     }
 
@@ -665,21 +664,13 @@ export function enhanceCitySurfacesAndPromenade(
   }));
   lifeGroup.add(moteMesh);
 
-  let isNightState = false;
-
-  const setNightMode = (isNight: boolean) => {
-    isNightState = isNight;
-    nightMixUniform.value = isNight ? 1.0 : 0.0;
-    studMat.emissiveIntensity = isNight ? 2.4 : 0.12;
-    catEyeMat.emissiveIntensity = isNight ? 1.35 : 0.08;
-    moteMat.color.setHex(isNight ? 0xffe478 : 0xfffbe6);
-    moteMat.opacity = isNight ? 0.86 : 0.36;
-    if (asphaltMatRef) {
-      asphaltMatRef.needsUpdate = false;
-    }
-    if (waterMatRef) {
-      waterMatRef.roughness = isNight ? 0.11 : 0.16;
-    }
+  const setNightBlend = (blend: number) => {
+    nightMixUniform.value = blend;
+    studMat.emissiveIntensity = THREE.MathUtils.lerp(0.12, 2.4, blend);
+    catEyeMat.emissiveIntensity = THREE.MathUtils.lerp(0.08, 1.35, blend);
+    blendColor(moteMat.color, 0xfffbe6, 0xffe478, blend);
+    moteMat.opacity = THREE.MathUtils.lerp(0.36, 0.86, blend);
+    if (waterMatRef) waterMatRef.roughness = THREE.MathUtils.lerp(0.16, 0.11, blend);
   };
 
   const update = (_dt: number, elapsed: number) => {
@@ -694,7 +685,7 @@ export function enhanceCitySurfacesAndPromenade(
         m.bank * (m.offset + Math.cos(elapsed * 0.65 * m.speed + m.phase) * 0.22);
       const y = m.baseY + Math.sin(elapsed * 1.35 * m.speed + m.phase) * 0.14;
       const twinkle =
-        (isNightState ? 0.72 : 0.45) +
+        THREE.MathUtils.lerp(0.45, 0.72, nightMixUniform.value) +
         0.48 * Math.sin(elapsed * 2.6 * m.speed + m.phase);
       dummy.position.set(x, y, z);
       dummy.rotation.set(0, 0, 0);
@@ -708,7 +699,7 @@ export function enhanceCitySurfacesAndPromenade(
   return {
     lifeGroup,
     update,
-    setNightMode,
+    setNightBlend,
     dispose: () => {
       asphaltTex.dispose();
       stoneTex.dispose();

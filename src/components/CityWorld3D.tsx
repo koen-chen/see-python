@@ -21,6 +21,7 @@ import {
   hasWebGLSupport,
   setupCinemaRenderer,
   bayHorizon,
+  blendColor,
   type WorldThemeMode,
 } from '../lib/threeHelpers';
 import {
@@ -556,13 +557,13 @@ function createRadialGlowTexture(
   return tex;
 }
 
-function createRiverChannelBuoy(variant: 'port' | 'starboard') {
+function createRiverChannelBuoy() {
   const root = new THREE.Group();
-  root.name = `RiverChannelBuoy_${variant}`;
+  root.name = 'RiverChannelBuoy';
   const float = new THREE.Group();
   root.add(float);
   const paint = new THREE.MeshStandardMaterial({
-    color: variant === 'port' ? 0xe82b22 : 0x007451, roughness: 0.32,
+    color: 0xe82b22, roughness: 0.32,
   });
   const stripe = new THREE.MeshStandardMaterial({ color: 0xfff9e8 });
   const steel = new THREE.MeshStandardMaterial({ color: 0x506577, metalness: 0.72, roughness: 0.3 });
@@ -741,10 +742,7 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
 
   const cameraGoalRef = useRef<{ pos: THREE.Vector3; target: THREE.Vector3 } | null>(null);
   const robotPathRef = useRef<{ x: number; z: number }[]>([]);
-  const navigateRobotToRef = useRef<((gx: number, gz: number) => void) | null>(null);
-  const selectionFromWalkRef = useRef(false);
   const rebuildOverlaysRef = useRef<(() => void) | null>(null);
-  const applyThemeRef = useRef<((m: WorldThemeMode) => void) | null>(null);
   const applyMonumentStateRef = useRef<(() => void) | null>(null);
 
   selectedRef.current = selectedChapterId;
@@ -776,20 +774,14 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
     };
   }, [resetSignal]);
 
-  // Move ceramic robot & smoothly frame building when selection changes
+  // Frame the selected building unless the stage has its own camera preset.
   useEffect(() => {
-    const fromWalk = selectionFromWalkRef.current;
-    selectionFromWalkRef.current = false;
     const spec = BUILDINGS_3D.find((b) => b.chapterId === selectedChapterId);
-    if (spec && !fromWalk) {
-      const stand = getBuildingFrontStand(spec, 0.85);
-      navigateRobotToRef.current?.(stand.x, stand.z);
-      if (activeStageFilter === null) {
-        cameraGoalRef.current = {
-          pos: new THREE.Vector3(spec.x - 4.2, 11.2, spec.z + 12.2),
-          target: new THREE.Vector3(spec.x + 0.6, 0.7, spec.z),
-        };
-      }
+    if (spec && activeStageFilter === null) {
+      cameraGoalRef.current = {
+        pos: new THREE.Vector3(spec.x - 4.2, 11.2, spec.z + 12.2),
+        target: new THREE.Vector3(spec.x + 0.6, 0.7, spec.z),
+      };
     }
     rebuildOverlaysRef.current?.();
   }, [selectedChapterId, activeStageFilter]);
@@ -798,12 +790,6 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
     rebuildOverlaysRef.current?.();
     applyMonumentStateRef.current?.();
   }, [completedEpisodes, previewMonumentLit]);
-
-  useEffect(() => {
-    applyThemeRef.current?.(themeMode);
-    applyMonumentStateRef.current?.();
-    rebuildOverlaysRef.current?.();
-  }, [themeMode]);
 
   useEffect(() => {
     if (!webglOk) return;
@@ -829,8 +815,10 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
     el.appendChild(renderer.domElement);
 
     // Sky Dome
-    const skyDome = createBaySky(themeRef.current);
-    const bay = createBayOceanEnvironment(themeRef.current);
+    let themeProgress = Number(themeRef.current === 'night');
+    let nightBlend = themeProgress;
+    const skyDome = createBaySky();
+    const bay = createBayOceanEnvironment();
     scene.add(skyDome.sky, bay.group);
 
     // OrbitControls — supports smooth horizontal ground panning (Right-drag / Shift+drag / Space+drag) & top-down overview
@@ -914,7 +902,7 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
     // Selection Halos, Stage Highlights & Mastery Gems overlay group
     const overlaysGroup = new THREE.Group();
     scene.add(overlaysGroup);
-    let activeHalo: THREE.Mesh | null = null;
+    let activeHalo: THREE.Mesh<THREE.RingGeometry, THREE.MeshBasicMaterial> | null = null;
     const masteryGems: THREE.Mesh[] = [];
 
     const chapterMap = new Map(chapters.map((c) => [c.id, c]));
@@ -991,10 +979,10 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
     let lawnMaterial: THREE.MeshStandardMaterial | null = null;
     let citySurfaces: CitySurfaceSystem | null = null;
 
-    // Dedicated Night-Mode lighting group (streetlamp halos/pools, building doorway & signboard glows, landmark PointLights)
+    // Keep the shader light counts constant even in broad daylight.
     const nightLightsGroup = new THREE.Group();
-    nightLightsGroup.visible = themeRef.current === 'night';
-    scene.add(nightLightsGroup);
+    const nightDecorGroup = new THREE.Group();
+    scene.add(nightLightsGroup, nightDecorGroup);
 
     const glowTexWarm = createRadialGlowTexture(
       'rgba(255, 244, 198, 1)',
@@ -1013,7 +1001,7 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
       'rgba(255, 108, 72, 0.46)'
     );
     const nightPoolGeo = new THREE.CircleGeometry(1, 24);
-    const nightPoolMats: THREE.Material[] = [];
+    const nightDecor = new Map<THREE.Material, number>();
 
     const addNightPool = (
       x: number,
@@ -1030,12 +1018,12 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
         blending: THREE.AdditiveBlending,
         depthWrite: false,
       });
-      nightPoolMats.push(m);
+      nightDecor.set(m, opacity);
       const disc = new THREE.Mesh(nightPoolGeo, m);
       disc.rotation.x = -Math.PI / 2;
       disc.position.set(x, y, z);
       disc.scale.setScalar(radius);
-      nightLightsGroup.add(disc);
+      nightDecorGroup.add(disc);
     };
 
     const addNightHalo = (
@@ -1053,12 +1041,12 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
         blending: THREE.AdditiveBlending,
         depthWrite: false,
       });
-      nightPoolMats.push(m);
+      nightDecor.set(m, opacity);
       const sp = new THREE.Sprite(m);
       sp.position.set(x, y, z);
       sp.scale.set(scale, scale, 1);
       sp.renderOrder = 12;
-      nightLightsGroup.add(sp);
+      nightDecorGroup.add(sp);
     };
 
     // Bollard lenses in pier(), converted from Blender Y to Three.js Z.
@@ -1188,7 +1176,6 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
       blending: THREE.AdditiveBlending,
       depthWrite: false,
     });
-    nightPoolMats.push(monumentBasePoolMat);
     const monumentBasePool = new THREE.Mesh(nightPoolGeo, monumentBasePoolMat);
     monumentBasePool.rotation.x = -Math.PI / 2;
     monumentBasePool.position.set(MONUMENT_3D.x, 0.036, MONUMENT_3D.z);
@@ -1383,8 +1370,18 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
       cityHolder.add(citySurfaces.lifeGroup);
       livingGrass = createLivingGrassField(cityModel);
       cityHolder.add(livingGrass.group);
-      applyThemeRef.current?.(themeRef.current);
+      applyTheme();
       applyMonumentStateRef.current?.();
+      // Draw zero-opacity decorations once to upload glow maps and buffers
+      // that compile() alone doesn't initialize for hidden meshes.
+      nightDecorGroup.visible = true;
+      for (const tp of trafficPods) tp.headlights.visible = true;
+      renderer.compile(scene, camera);
+      renderer.render(scene, camera);
+      nightDecorGroup.visible = nightBlend > 0;
+      for (const tp of trafficPods) tp.headlights.visible = nightBlend > 0;
+      cityReady = true;
+      scheduleSignWarmup();
       setCityLoaded(true);
     });
 
@@ -1411,19 +1408,14 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
     const trafficGroup = new THREE.Group();
     scene.add(trafficGroup);
 
-    const buoys = [-6.8, -2.2, 2.4, 5.8].map((z, i) => {
-      const port = i % 2 === 0;
-      const buoy = createRiverChannelBuoy(port ? 'port' : 'starboard');
-      buoy.root.position.set(riverCenterXThree(z) + (port ? -0.16 : 0.16), -0.091, z);
-      const halo = new THREE.Sprite(new THREE.SpriteMaterial({
-        map: glowTexWarm, blending: THREE.AdditiveBlending, depthWrite: false,
-      }));
-      halo.position.y = 0.236;
-      halo.scale.setScalar(0.53);
-      buoy.float.add(halo);
-      scene.add(buoy.root);
-      return { ...buoy, halo, phase: i * 1.61 };
-    });
+    const buoy = createRiverChannelBuoy();
+    const buoyHalo = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: glowTexWarm, blending: THREE.AdditiveBlending, depthWrite: false,
+    }));
+    buoyHalo.position.y = 0.236;
+    buoyHalo.scale.setScalar(0.53);
+    buoy.float.add(buoyHalo);
+    scene.add(buoy.root);
 
     // Two Low-Altitude Mini Delivery Drones patrolling above Delivery Hub (04) & East Plaza
     const drones = [
@@ -1468,9 +1460,7 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
 
         // Grounded soft contact shadow in Day mode, gentle warm light pool in Night mode
         const underglowMat = new THREE.MeshBasicMaterial({
-          color: themeRef.current === 'night' ? 0xffe082 : 0x1a202c,
           transparent: true,
-          opacity: themeRef.current === 'night' ? 0.30 : 0.22,
           depthWrite: false,
         });
         const underglow = new THREE.Mesh(
@@ -1490,7 +1480,6 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
           blending: THREE.AdditiveBlending,
           depthWrite: false,
         });
-        nightPoolMats.push(beamMat);
         const beam = new THREE.Mesh(new THREE.PlaneGeometry(0.56, 1.05), beamMat);
         beam.rotation.x = -Math.PI / 2;
         beam.position.set(0, 0.022, 0.82);
@@ -1509,7 +1498,13 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
         );
         tailBar.position.set(0, 0.18, -0.48);
         headlights.add(tailBar);
-        headlights.visible = themeRef.current === 'night';
+        for (const child of headlights.children) {
+          if (child instanceof THREE.Mesh) {
+            child.material.transparent = true;
+            child.material.depthWrite = false;
+            nightDecor.set(child.material, child.material.opacity);
+          }
+        }
         podRoot.add(headlights);
 
         const initPos = trafficCurve.getPointAt(phase);
@@ -1519,6 +1514,7 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
 
         trafficGroup.add(podRoot);
         trafficPods.push({ root: podRoot, phase, underglowMat, headlights });
+        applyTheme();
       }
     });
 
@@ -1603,7 +1599,7 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
     };
     let ignition = 0;
     const updateMonumentLighting = (dt: number, time: number) => {
-      const night = themeRef.current === 'night';
+      const night = nightBlend;
       ignition = THREE.MathUtils.clamp(ignition + (monumentLitRef.current ? dt : -dt) / 0.7, 0, 1);
       const fade = THREE.MathUtils.smoothstep(ignition, 0, 1);
       for (const { mat, role, litColor } of monumentEmissives) {
@@ -1611,20 +1607,20 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
         mat.color.setHex(palette.dormant).lerp(litColor, fade);
         mat.emissive.setHex(palette.glow);
         mat.emissiveIntensity = THREE.MathUtils.lerp(
-          night && role === 'lens' ? 0.3 : 0, night ? palette.night : palette.day, fade
+          role === 'lens' ? 0.3 * night : 0, THREE.MathUtils.lerp(palette.day, palette.night, night), fade
         );
         if (role === 'blue' || role === 'gold') {
           mat.roughness = THREE.MathUtils.lerp(0.55, 0.18, fade);
         }
       }
       for (const light of plaqueLights) {
-        light.intensity = THREE.MathUtils.lerp(night ? 0.32 : 0, night ? 2.8 : 3.6, fade);
+        light.intensity = THREE.MathUtils.lerp(0.32 * night, 3.6 - 0.8 * night, fade);
       }
       beams.visible = fade > 0;
-      beams.material.opacity = (night ? 0.38 : 0.24) * fade;
+      beams.material.opacity = (0.24 + 0.14 * night) * fade;
       motes.update(time, fade);
       monumentBasePool.visible = fade > 0;
-      monumentBasePoolMat.opacity = (night ? 0.32 : 0.06) * fade;
+      monumentBasePoolMat.opacity = (0.06 + 0.26 * night) * fade;
     };
 
     const applyMonumentState = () => {
@@ -1635,13 +1631,55 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
     applyMonumentStateRef.current = applyMonumentState;
     applyMonumentState();
 
+    // Bind the current signs immediately, then rasterize and upload one alternate
+    // per task. A very early toggle can use the current map until its pair is ready.
+    let cityReady = false;
+    let warmTimer: number | undefined;
+    let signsNight = nightBlend >= 0.5;
+    const signJobs: (() => void)[] = [];
+    const signMaps = new Map<THREE.SpriteMaterial, Partial<Record<WorldThemeMode, THREE.Texture>>>();
+    const scheduleSignWarmup = () => {
+      if (!cityReady || warmTimer !== undefined || !signJobs.length) return;
+      warmTimer = window.setTimeout(() => {
+        warmTimer = undefined;
+        signJobs.shift()?.();
+        scheduleSignWarmup();
+      }, 0);
+    };
+    const bindSign = (
+      mat: THREE.SpriteMaterial, key: string,
+      draw: (isNight: boolean) => { texture: THREE.CanvasTexture; aspect: number }
+    ) => {
+      const maps: Partial<Record<WorldThemeMode, THREE.Texture>> = {};
+      signMaps.set(mat, maps);
+      const prepare = (night: boolean) => {
+        const mode = night ? 'night' : 'day';
+        const id = key + mode;
+        let entry = signTextureCache.get(id);
+        if (!entry) {
+          entry = draw(night);
+          signTextureCache.set(id, entry);
+          renderer.initTexture(entry.texture);
+        }
+        maps[mode] = entry.texture;
+        if (signsNight === night) mat.map = entry.texture;
+        return entry;
+      };
+      const alternate = !signsNight;
+      if (signTextureCache.has(key + (alternate ? 'night' : 'day'))) prepare(alternate);
+      else signJobs.push(() => prepare(alternate));
+      return prepare(signsNight);
+    };
+
     const rebuildOverlays = () => {
+      signJobs.length = 0;
+      signMaps.clear();
       while (overlaysGroup.children.length) {
         overlaysGroup.remove(overlaysGroup.children[0]);
       }
       activeHalo = null;
       masteryGems.length = 0;
-      const isNight = themeRef.current === 'night';
+      const isNight = signsNight;
 
       for (const spec of BUILDINGS_3D) {
         const ch = chapterMap.get(spec.chapterId);
@@ -1658,21 +1696,12 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
         // Update cached signboard sprite texture & highlight state
         const signEntry = signEntries.find((s) => s.chapterId === ch.id);
         if (signEntry) {
-          const cacheKey = `${ch.id}_${isNight ? 'n' : 'd'}_${isSelected ? 1 : 0}_${isStageMatch ? 1 : 0}_${isLit ? 1 : 0}`;
-          let cached = signTextureCache.get(cacheKey);
-          if (!cached) {
-            cached = createBuildingSignTexture(ch.id, ch.zone, ch.stageId, {
-              isNight,
-              isSelected,
-              isStageMatch,
-              isLit,
-            });
-            signTextureCache.set(cacheKey, cached);
-          }
-          const mat = signEntry.sprite.material as THREE.SpriteMaterial;
-          mat.map = cached.texture;
-          mat.needsUpdate = true;
-
+          const key = `${ch.id}_${isSelected}_${isStageMatch}_${isLit}`;
+          const cached = bindSign(signEntry.sprite.material, key, (isNight) =>
+            createBuildingSignTexture(ch.id, ch.zone, ch.stageId, {
+              isNight, isSelected, isStageMatch, isLit,
+            })
+          );
           const baseH = isSelected ? 0.52 : 0.43;
           signEntry.sprite.scale.set(baseH * cached.aspect, baseH, 1);
           signEntry.sprite.position.set(
@@ -1790,19 +1819,13 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
       const mTotal = chapters.reduce((acc, c) => acc + c.episodeIds.length, 0);
       const mLit = monumentLitRef.current;
       const mPreview = monumentPreviewRef.current && mDone < mTotal;
-      const mKey = `monument_${isNight ? 'n' : 'd'}_${mDone}_${mTotal}_${mLit ? 1 : 0}_${mPreview ? 1 : 0}`;
-      let mCached = signTextureCache.get(mKey);
-      if (!mCached) {
-        mCached = createMonumentSignTexture(mDone, mTotal, {
-          isNight,
-          isLit: mLit,
-          isPreviewing: mPreview,
-        });
-        signTextureCache.set(mKey, mCached);
-      }
-      const mMat = monumentSprite.material as THREE.SpriteMaterial;
-      mMat.map = mCached.texture;
-      mMat.needsUpdate = true;
+      const mKey = `monument_${mDone}_${mTotal}_${mLit}_${mPreview}`;
+      const mCached = bindSign(monumentSprite.material, mKey, (isNight) =>
+        createMonumentSignTexture(mDone, mTotal, {
+          isNight, isLit: mLit, isPreviewing: mPreview,
+        })
+      );
+      scheduleSignWarmup();
       const mBaseH = mLit ? 0.48 : 0.41;
       monumentSprite.scale.set(mBaseH * mCached.aspect, mBaseH, 1);
       monumentSprite.renderOrder = mLit ? 22 : 12;
@@ -1815,69 +1838,76 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
     rebuildOverlaysRef.current = rebuildOverlays;
     rebuildOverlays();
 
-    // Apply Day / Night lighting smoothly (sunlit maquette in Day; lit streetlamps, glowing building lamps/signs/windows in Night!)
-    const applyTheme = (mode: WorldThemeMode) => {
-      skyDome.setTheme(mode);
-      bay.setTheme(mode);
-      const isNight = mode === 'night';
-      scene.fog = new THREE.FogExp2(
-        bayHorizon[mode],
-        isNight ? 0.006 : 0.0045
-      );
-      hemiLight.intensity = isNight ? 0.48 : 0.94;
-      hemiLight.color.setHex(isNight ? 0x4b70be : 0xf6fbff);
-      sunLight.intensity = isNight ? 0.46 : 1.88;
-      sunLight.color.setHex(isNight ? 0x86b8ff : 0xfff7ec);
-      rimLight.intensity = isNight ? 0.78 : 0.55;
-      scene.environmentIntensity = isNight ? 0.28 : 0.58;
+    const fog = new THREE.FogExp2(bayHorizon.day, 0.0045);
+    scene.fog = fog;
+    const pointLights = nightLightsGroup.children
+      .filter((light): light is THREE.PointLight => light instanceof THREE.PointLight)
+      .map(light => ({ light, intensity: light.intensity }));
+    const mix = (day: number, night: number) => THREE.MathUtils.lerp(day, night, nightBlend);
+    const applyTheme = () => {
+      skyDome.setNightBlend(nightBlend);
+      bay.setNightBlend(nightBlend);
+      blendColor(fog.color, bayHorizon.day, bayHorizon.night, nightBlend);
+      fog.density = mix(0.0045, 0.006);
+      hemiLight.intensity = mix(0.94, 0.48);
+      blendColor(hemiLight.color, 0xf6fbff, 0x4b70be, nightBlend);
+      sunLight.intensity = mix(1.88, 0.46);
+      blendColor(sunLight.color, 0xfff7ec, 0x86b8ff, nightBlend);
+      rimLight.intensity = mix(0.55, 0.78);
+      scene.environmentIntensity = mix(0.58, 0.28);
       for (const cl of clouds) {
-        cl.mesh.visible = !isNight;
+        cl.mesh.visible = nightBlend < 1;
+        for (const puff of cl.mesh.children) {
+          if (puff instanceof THREE.Mesh) puff.material.opacity = 0.88 * (1 - nightBlend);
+        }
       }
-      nightLightsGroup.visible = isNight;
-      for (const buoy of buoys) buoy.halo.visible = isNight;
-      if (lawnMaterial) {
-        lawnMaterial.color.setHex(isNight ? 0xb4cec0 : 0xffffff);
-      }
-      livingGrass?.setNightMode(isNight);
-      citySurfaces?.setNightMode(isNight);
+      for (const { light, intensity } of pointLights) light.intensity = intensity * nightBlend;
+      nightDecorGroup.visible = nightBlend > 0;
+      for (const [mat, opacity] of nightDecor) mat.opacity = opacity * nightBlend;
+      if (lawnMaterial) blendColor(lawnMaterial.color, 0xffffff, 0xb4cec0, nightBlend);
+      livingGrass?.setNightBlend(nightBlend);
+      citySurfaces?.setNightBlend(nightBlend);
       for (const tp of trafficPods) {
-        tp.underglowMat.color.setHex(isNight ? 0xffe082 : 0x1a202c);
-        tp.underglowMat.opacity = isNight ? 0.34 : 0.22;
-        tp.headlights.visible = isNight;
+        blendColor(tp.underglowMat.color, 0x1a202c, 0xffe082, nightBlend);
+        tp.underglowMat.opacity = mix(0.22, 0.34);
+        tp.headlights.visible = nightBlend > 0;
       }
-
-      // Toggle all GLB streetlamp bulbs, 24h convenience signboard, building lamps, LED screens & beacons!
+      if (activeHalo) {
+        blendColor(activeHalo.material.color, 0x0ec5b8, 0x4ef5bc, nightBlend);
+      }
+      if (signsNight !== (nightBlend >= 0.5)) {
+        signsNight = nightBlend >= 0.5;
+        monumentCelebration.setNightMode(signsNight);
+        for (const [mat, maps] of signMaps) {
+          const map = signsNight ? maps.night : maps.day;
+          if (map) mat.map = map;
+        }
+      }
       for (const rec of nightEmissives) {
         if (rec.kind === 'lamp') {
-          rec.mat.emissiveIntensity = isNight ? 4.8 : 0.06;
+          rec.mat.emissiveIntensity = mix(0.06, 4.8);
         } else if (rec.kind === 'cabin') {
-          rec.mat.emissiveIntensity = isNight ? 0.68 : 0;
+          rec.mat.emissiveIntensity = mix(0, 0.68);
         } else if (rec.kind === 'lampAccent') {
-          rec.mat.emissiveIntensity = isNight ? 2.4 : 0.12;
+          rec.mat.emissiveIntensity = mix(0.12, 2.4);
         } else if (rec.kind === 'sign24Bg') {
-          rec.mat.emissiveIntensity = isNight ? 1.05 : 0.0;
+          rec.mat.emissiveIntensity = mix(0.0, 1.05);
         } else if (rec.kind === 'sign24Logo') {
-          rec.mat.emissiveIntensity = isNight ? 0.55 : 0.0;
+          rec.mat.emissiveIntensity = mix(0.0, 0.55);
         } else if (rec.kind === 'fountain' || rec.kind === 'compass') {
-          rec.mat.emissiveIntensity = isNight ? 2.8 : Math.min(0.4, rec.baseIntensity * 0.3);
+          rec.mat.emissiveIntensity = mix(Math.min(0.4, rec.baseIntensity * 0.3), 2.8);
         } else {
-          rec.mat.emissiveIntensity = isNight
-            ? Math.max(2.6, rec.baseIntensity * 2.4)
-            : Math.min(1.1, rec.baseIntensity * 0.48);
+          rec.mat.emissiveIntensity = mix(
+            Math.min(1.1, rec.baseIntensity * 0.48), Math.max(2.6, rec.baseIntensity * 2.4)
+          );
         }
       }
       for (const g of nightGlasses) {
-        if (isNight) {
-          g.mat.emissive.setHex(g.warm ? 0xffcb70 : 0x9be7ff);
-          g.mat.emissiveIntensity = g.warm ? 0.78 : 0.62;
-        } else {
-          g.mat.emissive.setHex(0x000000);
-          g.mat.emissiveIntensity = 0;
-        }
+        g.mat.emissive.setHex(g.warm ? 0xffcb70 : 0x9be7ff);
+        g.mat.emissiveIntensity = nightBlend * (g.warm ? 0.78 : 0.62);
       }
     };
-    applyThemeRef.current = applyTheme;
-    applyTheme(themeRef.current);
+    applyTheme();
 
     // Playable Human-Scale Hovering Blender Ceramic Capsule Robot (~0.52m tall = realistic human scale!)
     const robotRoot = new THREE.Group();
@@ -1886,7 +1916,7 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
     const initStand = getBuildingFrontStand(initSpec, 0.78);
     robotRoot.position.set(initStand.x, 0, initStand.z);
 
-    navigateRobotToRef.current = (gx: number, gz: number) => {
+    const navigateRobotTo = (gx: number, gz: number) => {
       robotPathRef.current = findCityPath(
         robotRoot.position.x,
         robotRoot.position.z,
@@ -1939,6 +1969,7 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
       if (tag === 'INPUT' || tag === 'TEXTAREA' || document.querySelector('dialog[open]')) {
         return;
       }
+      if (e.ctrlKey || e.metaKey || e.altKey || (e.target as HTMLElement)?.isContentEditable) return;
       const k = e.key.toLowerCase();
       if (e.code === 'Space' || e.key === ' ') {
         e.preventDefault();
@@ -1948,7 +1979,7 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
       }
       if (['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(k)) {
         pressedKeys.add(k);
-        robotPathRef.current = [];
+        e.preventDefault();
         cameraGoalRef.current = null;
       } else if (k === 'e' || k === 'enter') {
         onEnterRef.current(selectedRef.current);
@@ -1962,6 +1993,8 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
       }
       pressedKeys.delete(e.key.toLowerCase());
     };
+    const clearKeys = () => pressedKeys.clear();
+    window.addEventListener('blur', clearKeys);
     window.addEventListener('keydown', onKeyDown);
     window.addEventListener('keyup', onKeyUp);
 
@@ -2028,11 +2061,16 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
             MONUMENT_3D.z + 1.25,
             ROBOT_COLLISION_RADIUS + 0.14
           );
-          navigateRobotToRef.current?.(stand.x, stand.z);
+          navigateRobotTo(stand.x, stand.z);
           return;
         }
         const chId = hitData.chapterId as number;
         setMonumentCardOpen(false);
+        const spec = BUILDINGS_3D.find(b => b.chapterId === chId);
+        if (spec) {
+          const stand = getBuildingFrontStand(spec, 0.85);
+          navigateRobotTo(stand.x, stand.z);
+        }
         onSelectRef.current(chId);
         return;
       }
@@ -2046,12 +2084,7 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
           pt.z,
           ROBOT_COLLISION_RADIUS + 0.06
         );
-        robotPathRef.current = findCityPath(
-          robotRoot.position.x,
-          robotRoot.position.z,
-          safeDest.x,
-          safeDest.z
-        );
+        navigateRobotTo(safeDest.x, safeDest.z);
         destRing.position.set(safeDest.x, 0.09, safeDest.z);
         (destRing.material as THREE.MeshBasicMaterial).opacity = 0.9;
       }
@@ -2073,31 +2106,44 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
     ro.observe(el);
 
     let animId = 0;
-    const clock = new THREE.Clock();
-    const moveVec = new THREE.Vector3();
-    const forward = new THREE.Vector3();
+    const clock = new THREE.Timer();
+    clock.connect(document);
+    const offset = new THREE.Vector3();
     const right = new THREE.Vector3();
     const podPos = new THREE.Vector3();
     const podAhead = new THREE.Vector3();
 
     const animate = () => {
       animId = window.requestAnimationFrame(animate);
+      clock.update();
       const dt = Math.min(0.05, clock.getDelta());
-      const t = clock.getElapsedTime();
+      const t = clock.getElapsed();
 
-      // 1. Robot WASD / Click-to-Glide Movement relative to current camera yaw
+      const targetBlend = Number(themeRef.current === 'night');
+      if (themeProgress !== targetBlend) {
+        const step = dt / 0.38;
+        themeProgress += THREE.MathUtils.clamp(targetBlend - themeProgress, -step, step);
+        nightBlend = smoothstep01(themeProgress);
+        applyTheme();
+      }
+
+      if (pressedKeys.size) {
+        cameraGoalRef.current = null;
+        const zoom = Number(pressedKeys.has('s') || pressedKeys.has('arrowdown'))
+          - Number(pressedKeys.has('w') || pressedKeys.has('arrowup'));
+        const pan = Number(pressedKeys.has('d') || pressedKeys.has('arrowright'))
+          - Number(pressedKeys.has('a') || pressedKeys.has('arrowleft'));
+        offset.subVectors(camera.position, controls.target);
+        const distance = THREE.MathUtils.clamp(
+          offset.length() * Math.exp(zoom * dt), controls.minDistance, controls.maxDistance
+        );
+        right.crossVectors(camera.up, offset).normalize();
+        controls.target.addScaledVector(right, pan * distance * 0.48 * dt);
+        camera.position.copy(controls.target).add(offset.setLength(distance));
+      }
+
+      // Only pointer destinations drive the robot.
       let isGliding = false;
-      moveVec.set(0, 0, 0);
-      camera.getWorldDirection(forward);
-      forward.y = 0;
-      forward.normalize();
-      right.crossVectors(forward, THREE.Object3D.DEFAULT_UP).normalize();
-
-      if (pressedKeys.has('w') || pressedKeys.has('arrowup')) moveVec.add(forward);
-      if (pressedKeys.has('s') || pressedKeys.has('arrowdown')) moveVec.sub(forward);
-      if (pressedKeys.has('d') || pressedKeys.has('arrowright')) moveVec.add(right);
-      if (pressedKeys.has('a') || pressedKeys.has('arrowleft')) moveVec.sub(right);
-
       const steerTowards = (targetYaw: number) => {
         let diff = targetYaw - robotRoot.rotation.y;
         while (diff > Math.PI) diff -= Math.PI * 2;
@@ -2105,56 +2151,9 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
         robotRoot.rotation.y += diff * 0.12;
       };
 
-      const WASD_SPEED = 2.1; // Calm, controllable human-scale hovering pace
       const CLICK_GLIDE_SPEED = 2.35;
 
-      if (moveVec.lengthSq() > 0.001) {
-        moveVec.normalize().multiplyScalar(WASD_SPEED * dt);
-        const prevX = robotRoot.position.x;
-        const prevZ = robotRoot.position.z;
-        const resolved = moveRobotWithCollision(
-          prevX,
-          prevZ,
-          prevX + moveVec.x,
-          prevZ + moveVec.z,
-          ROBOT_COLLISION_RADIUS
-        );
-        robotRoot.position.x = resolved.x;
-        robotRoot.position.z = resolved.z;
-
-        const movedX = resolved.x - prevX;
-        const movedZ = resolved.z - prevZ;
-        const movedDist = Math.hypot(movedX, movedZ);
-        if (movedDist > 0.002) {
-          isGliding = true;
-          steerTowards(Math.atan2(movedX, movedZ));
-        } else {
-          // Blocked straight-on by a building: face desired direction without leaning forward
-          steerTowards(Math.atan2(moveVec.x, moveVec.z));
-        }
-
-        controls.target.lerp(
-          new THREE.Vector3(robotRoot.position.x, 0.55, robotRoot.position.z),
-          0.075
-        );
-
-        let nearest: BuildingSpec3D | null = null;
-        let minDist = 2.4;
-        for (const b of BUILDINGS_3D) {
-          const d = Math.hypot(
-            b.x - robotRoot.position.x,
-            b.z - robotRoot.position.z
-          );
-          if (d < minDist) {
-            minDist = d;
-            nearest = b;
-          }
-        }
-        if (nearest && nearest.chapterId !== selectedRef.current) {
-          selectionFromWalkRef.current = true;
-          onSelectRef.current(nearest.chapterId);
-        }
-      } else if (robotPathRef.current.length > 0) {
+      if (robotPathRef.current.length > 0) {
         const nextWp = robotPathRef.current[0];
         const dx = nextWp.x - robotRoot.position.x;
         const dz = nextWp.z - robotRoot.position.z;
@@ -2288,19 +2287,19 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
         eastYachtNode.rotation.z = Math.sin(t * 1.05 + 0.6) * 0.014;
         eastYachtNode.rotation.x = Math.cos(t * 0.9) * 0.008;
       }
-      for (const { float, phase, rings, beacon, halo } of buoys) {
-        float.position.y = 0.009 * Math.sin(t * 2.1 + phase);
-        float.rotation.z = 0.065 * Math.sin(t * 1.7 + phase);
-        float.rotation.x = 0.04 * Math.cos(t * 1.4 + phase);
-        const pulse = 0.5 + 0.5 * Math.sin(t * 3 + phase);
-        beacon.emissiveIntensity = halo.visible ? 1.5 + 2 * pulse : 0.12;
-        halo.material.opacity = 0.60 + 0.38 * pulse;
-        rings.forEach((ring, i) => {
-          const age = (t * 0.52 + phase + i * 0.5) % 1;
-          ring.scale.setScalar(0.09 + age * 0.3);
-          ring.material.opacity = 0.62 * (1 - age);
-        });
-      }
+      const buoyZ = Math.sin(t * 0.42) * 0.9;
+      buoy.root.position.set(riverCenterXThree(buoyZ), -0.091, buoyZ);
+      buoy.float.position.y = 0.009 * Math.sin(t * 2.1);
+      buoy.float.rotation.z = 0.065 * Math.sin(t * 1.7);
+      buoy.float.rotation.x = 0.04 * Math.cos(t * 1.4);
+      const pulse = 0.5 + 0.5 * Math.sin(t * 3);
+      buoy.beacon.emissiveIntensity = mix(0.12, 1.5 + 2 * pulse);
+      buoyHalo.material.opacity = nightBlend * (0.60 + 0.38 * pulse);
+      buoy.rings.forEach((ring, i) => {
+        const age = (t * 0.52 + i * 0.5) % 1;
+        ring.scale.setScalar(0.09 + age * 0.3);
+        ring.material.opacity = 0.42 * (1 - age);
+      });
 
       // Gently hover & patrol 2 low-altitude mini delivery drones above Delivery Hub & Market
       for (const d of drones) {
@@ -2358,7 +2357,10 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
     return () => {
       disposed = true;
       window.cancelAnimationFrame(animId);
+      clock.dispose();
       ro.disconnect();
+      window.clearTimeout(warmTimer);
+      window.removeEventListener('blur', clearKeys);
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('keyup', onKeyUp);
       controls.removeEventListener('start', stopFly);
@@ -2386,17 +2388,16 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
       motes.mesh.dispose();
       motes.mesh.geometry.dispose();
       motes.mesh.material.dispose();
-      for (const buoy of buoys) {
-        buoy.halo.material.dispose();
-        buoy.dispose();
-      }
-      pierLight.dispose();
+      buoyHalo.material.dispose();
+      buoy.dispose();
+      for (const { light } of pointLights) light.dispose();
+      monumentBasePoolMat.dispose();
       nightPoolGeo.dispose();
       glowTexWarm.dispose();
       glowTexCyan.dispose();
       glowTexIndigo.dispose();
       glowTexCoral.dispose();
-      for (const m of nightPoolMats) {
+      for (const m of nightDecor.keys()) {
         m.dispose();
       }
       monumentCelebration.dispose();

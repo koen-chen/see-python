@@ -1,3 +1,4 @@
+import { blendColor } from './threeHelpers';
 import * as THREE from 'three';
 import cityColliders from '../data/cityColliders.json';
 
@@ -485,7 +486,7 @@ function pointInExpandedPolygon(
 export interface LivingGrassField {
   group: THREE.Group;
   windUniform: { value: number };
-  setNightMode: (isNight: boolean) => void;
+  setNightBlend: (blend: number) => void;
   dispose: () => void;
 }
 
@@ -845,9 +846,9 @@ export function createLivingGrassField(
   return {
     group,
     windUniform,
-    setNightMode: (isNight: boolean) => {
-      tuftMat.color.setHex(isNight ? 0x7ea696 : 0xffffff);
-      flowerMat.color.setHex(isNight ? 0xb7cde6 : 0xffffff);
+    setNightBlend: (blend: number) => {
+      blendColor(tuftMat.color, 0xffffff, 0x7ea696, blend);
+      blendColor(flowerMat.color, 0xffffff, 0xb7cde6, blend);
     },
     dispose: () => {
       tuftGeo.dispose();

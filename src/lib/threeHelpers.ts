@@ -29,7 +29,7 @@ export function setupCinemaRenderer(
   renderer.toneMappingExposure = 1.08;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.type = THREE.PCFShadowMap;
 
   const pmrem = new THREE.PMREMGenerator(renderer);
   const envTex = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
@@ -41,7 +41,12 @@ export function setupCinemaRenderer(
 export const bayHorizon = { day: 0xc1e8fc, night: 0x293f63 };
 export const moonDirection = new THREE.Vector3(.29,.115,-1).normalize();
 
-export function createBaySky(mode: WorldThemeMode) {
+const blendTarget = new THREE.Color();
+export function blendColor(out: THREE.Color, day: number, night: number, blend: number) {
+  return out.setHex(day).lerp(blendTarget.setHex(night), blend);
+}
+
+export function createBaySky() {
   const sky = new THREE.Mesh(new THREE.SphereGeometry(355, 48, 32), new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false,
     uniforms: {
@@ -81,6 +86,7 @@ export function createBaySky(mode: WorldThemeMode) {
   geo.setAttribute('position',new THREE.Float32BufferAttribute(points,3));
   const stars = new THREE.Points(geo, new THREE.ShaderMaterial({
     depthWrite: false,
+    uniforms: { night: sky.material.uniforms.night },
     vertexShader: `
       varying float intensity;
       void main(){
@@ -89,21 +95,20 @@ export function createBaySky(mode: WorldThemeMode) {
         gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.);
       }`,
     fragmentShader: `
+      uniform float night;
       varying float intensity;
       void main(){
-        gl_FragColor = vec4(.8,.91,1.,intensity*(1.-smoothstep(.08,.5,length(gl_PointCoord-.5))));
+        gl_FragColor = vec4(.8,.91,1.,night*intensity*(1.-smoothstep(.08,.5,length(gl_PointCoord-.5))));
       }`,
     transparent: true,
   }));
   stars.renderOrder = -2;
   sky.add(stars);
-  function setTheme(theme: WorldThemeMode) {
-    stars.visible = theme === 'night';
-    sky.material.uniforms.night.value = Number(stars.visible);
-    sky.material.uniforms.horizon.value.setHex(bayHorizon[theme]);
+  function setNightBlend(blend: number) {
+    sky.material.uniforms.night.value = blend;
+    blendColor(sky.material.uniforms.horizon.value, bayHorizon.day, bayHorizon.night, blend);
   }
-  setTheme(mode);
-  return { sky, setTheme, dispose() {
+  return { sky, setNightBlend, dispose() {
     sky.removeFromParent();
     geo.dispose();
     stars.material.dispose();

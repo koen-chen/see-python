@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { bayHorizon, moonDirection, type WorldThemeMode } from './threeHelpers';
+import { bayHorizon, moonDirection, blendColor } from './threeHelpers';
 
 // Blender's river(y) is evaluated at y = -z. Keep the canal mesh in charge
 // inside the rim and flatten the swell to its exact level at both outlets.
@@ -174,7 +174,7 @@ function sailboat() {
   return boat;
 }
 
-export function createBayOceanEnvironment(mode: WorldThemeMode) {
+export function createBayOceanEnvironment() {
   const group = new THREE.Group();
   group.name = 'Coastal bay';
   const uniforms = {
@@ -201,17 +201,16 @@ export function createBayOceanEnvironment(mode: WorldThemeMode) {
   const pins = new THREE.BufferGeometry();
   pins.setAttribute('position', new THREE.Float32BufferAttribute(lights,3));
   const harbor = new THREE.Points(pins, new THREE.PointsMaterial({
-    color: 0xffdb91, size: 1.6, sizeAttenuation: false, fog: false, toneMapped: false,
+    transparent: true, depthWrite: false, color: 0xffdb91, size: 1.6, sizeAttenuation: false, fog: false, toneMapped: false,
   }));
   group.add(sea, far, near, harbor, ...boats);
 
-  function setTheme(theme: WorldThemeMode) {
-    const night = theme === 'night';
-    uniforms.uNight.value = Number(night);
-    uniforms.uHorizonColor.value.setHex(bayHorizon[theme]);
-    near.material.color.setHex(night ? 0x142741 : 0x80b4bf);
-    far.material.color.setHex(night ? 0x223956 : 0xa8cde1);
-    harbor.visible = night;
+  function setNightBlend(blend: number) {
+    uniforms.uNight.value = blend;
+    blendColor(uniforms.uHorizonColor.value, bayHorizon.day, bayHorizon.night, blend);
+    blendColor(near.material.color, 0x80b4bf, 0x142741, blend);
+    blendColor(far.material.color, 0xa8cde1, 0x223956, blend);
+    harbor.material.opacity = blend;
   }
   function update(t: number) {
     uniforms.uTime.value = t;
@@ -222,9 +221,8 @@ export function createBayOceanEnvironment(mode: WorldThemeMode) {
       boat.rotation.set(.055*Math.sin(t+i), -a, .035*Math.sin(t*1.3+i));
     });
   }
-  setTheme(mode);
   update(0);
-  return { group, update, setTheme, dispose() {
+  return { group, update, setNightBlend, dispose() {
     group.removeFromParent();
     group.traverse(obj => {
       if (obj instanceof THREE.Mesh || obj instanceof THREE.Points) {
