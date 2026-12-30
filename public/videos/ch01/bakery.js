@@ -1,5 +1,6 @@
 // Bakery stage, SVG/GSAP adaptation of Bang Tutorial's panggung starter (MIT).
 // Standalone previews have no site shell to supply a tab icon.
+const assetQ = window.__VIDEO_VER__ || ''
 const icon = document.createElement('link')
 icon.rel = 'icon'
 icon.href =
@@ -357,7 +358,7 @@ const hostAvatar = g(
     '<circle id="hostPulse" cx="0" cy="0" r="76" fill="none" stroke="#ffbd59" stroke-width="5" opacity="0"/>' +
     '<circle id="hostRing" cx="0" cy="0" r="72" fill="#102733" stroke="#ffbd59" stroke-width="3.5"/>' +
     '<circle cx="0" cy="0" r="66" fill="#faf6ee" stroke="#fffaf0" stroke-width="3.5"/>' +
-    '<image href="../shared/host-avatar.jpg" x="-64" y="-64" width="128" height="128" clip-path="url(#hostClip)" preserveAspectRatio="xMidYMid slice"/>' +
+    `<image href="../shared/host-avatar.jpg${assetQ}" x="-64" y="-64" width="128" height="128" clip-path="url(#hostClip)" preserveAspectRatio="xMidYMid slice"/>` +
     g(
       'hostEqBadge',
       '<circle cx="48" cy="48" r="18" fill="#102733" stroke="#fffaf0" stroke-width="2.5"/>' +
@@ -422,7 +423,7 @@ const url = g(
   r(-357, -33, 714, 66, 33, ink) + txt(0, 0, 'koen-chen.github.io/see-python', 32, mint, '', true),
 )
 const city =
-  g('city', '<image width="1920" height="1200" href="../shared/city-day.jpg"/>') +
+  g('city', `<image width="1920" height="1200" href="../shared/city-day.jpg${assetQ}"/>`) +
   g(
     'pin',
     e(0, 0, 26, 8, '#173d4644') +
