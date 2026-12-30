@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-29T12:45:23.499Z",
+  "generatedAt": "2026-12-30T11:13:26.320Z",
   "totalChapters": 18,
   "totalEpisodes": 90,
   "stages": [
@@ -55,8 +55,8 @@
         4,
         5
       ],
-      "workCode": "# 1. 记录商品基础信息\nname = \"菠萝包\"\nprice = 10\nstock = 6\n\n# 2. 上午卖出 2 个，下午补货 3 个，逐步更新 stock\nsold = 2\nstock = stock - sold\n\nrestocked = 3\nstock = stock + restocked\n\n# 3. 计算并打印交班结果\ntotal = price * stock\nprint(\"商品:\", name)\nprint(\"剩余库存:\", stock)\nprint(\"剩余货值:\", total)",
-      "conceptsSummary": "第一行代码 · 数字、文字与 type() · 变量 · 修改变量与“即时求值” · 本章综合实战"
+      "workCode": "# 面包店下午特价电子牌（电脑会跳过这一行）\nname = \"菠萝包\"       # 今日招牌商品\nprice = 10            # 早班原价\nold_price = price     # 先给原价 10 贴上留底标签\nprice = 8             # 下午特价改为 8 元\n\nstock = 6             # 早上出炉数量\n# stock = 5           # 这行被注释掉了，调试时不会执行\nstock = 4             # 当前剩余数量\n\nprint(\"今日特价:\", name)\nprint(\"早班原价:\", old_price)\nprint(\"下午现价:\", price)\nprint(\"剩余库存:\", stock)",
+      "conceptsSummary": "第一行代码 · 文字与数字 · 变量 · 重新赋值与独立留底 · 注释 # 与本章综合实战"
     },
     {
       "id": 2,
@@ -97,8 +97,8 @@
         14,
         15
       ],
-      "workCode": "raw_note = \"  Iced Latte, less sugar  \"\n\nclean = raw_note.strip()                      # 去掉首尾多余空格（和换行）\nlower_text = clean.lower()                    # 全部变小写\nupper_text = clean.upper()                    # 全部变大写\ncn_text = lower_text.replace(\"less sugar\", \"少糖\")  # 替换指定片段\n\nprint(\"原样:\", f\"[{raw_note}]\")\nprint(\"去空格:\", f\"[{clean}]\")\nprint(\"全小写:\", lower_text)\nprint(\"全大写:\", upper_text)\nprint(\"替换后:\", cn_text)",
-      "conceptsSummary": "字符串拼接 +、重复 * 与转义 \\n \\t · input() 输入与 int() / float() / str() 转换 · f-string 漂亮排版（含 · 字符串索引与切片 [start · 常用方法（strip/lower/upper/replace/split/join）与点单小票实战"
+      "workCode": "raw_note = \"  Iced Coffee, less sugar  \"\n\nclean = raw_note.strip()                       # 去掉首尾多余空格（和换行）\nleft_clean = raw_note.lstrip()                 # 只去开头空格\nright_clean = raw_note.rstrip()                # 只去结尾空格\nlower_text = clean.lower()                     # 全部变小写\nupper_text = clean.upper()                     # 全部变大写\ncn_text = lower_text.replace(\"less sugar\", \"少糖\")  # 替换指定片段\n\nprint(\"原样:\", f\"[{raw_note}]\")\nprint(\"去空格:\", f\"[{clean}]\")\nprint(\"全小写:\", lower_text)\nprint(\"全大写:\", upper_text)\nprint(\"替换后:\", cn_text)",
+      "conceptsSummary": "字符串拼接 +、重复 * 与转义 \\n \\t · input() 输入与 int() / float() / str() 转换 · f-string 漂亮排版（含 · 字符串索引与切片 [start · 常用方法（strip/lower/upper/replace/find/count）与点单小票实战"
     },
     {
       "id": 4,
@@ -118,7 +118,7 @@
         19,
         20
       ],
-      "workCode": "# 订单原始信息\ndessert = \"芒果千层\"\norigin_price = 50.0\nis_member = True\nis_cold = True\noutdoor_temp = 29\nraw_note = \"  请放门口鞋柜上  \"\n\n# 1. 计算会员折后商品价\nif is_member:\n    goods_pay = origin_price * 0.9\n    member_label = \"会员 9 折\"\nelse:\n    goods_pay = origin_price\n    member_label = \"非会员原价\"\n\n# 2. 按规则计算运费（顺序从优惠最高档往下排）\nif is_member or goods_pay >= 60:\n    delivery_fee = 0.0\nelif goods_pay >= 30:\n    delivery_fee = 3.0\nelse:\n    delivery_fee = 6.0\n\n# 3. 决定保鲜包装方案\nif is_cold and outdoor_temp >= 26:\n    pack_plan = \"双倍冰袋 + 保温箱\"\nelif is_cold:\n    pack_plan = \"单冰袋\"\nelse:\n    pack_plan = \"常温手提袋\"\n\n# 4. 清洗并判断顾客备注\nclean_note = raw_note.strip()\nif clean_note:\n    note_display = clean_note\nelse:\n    note_display = \"无\"\n\n# 5. 汇总打印外送小票\nfinal_total = goods_pay + delivery_fee\nline = \"=\" * 24\nprint(line)\nprint(\"      甜品外送屋\")\nprint(line)\nprint(f\"甜品：{dessert}（{member_label}）\")\nprint(f\"商品折后：¥{goods_pay:.2f}\")\nprint(f\"配送运费：¥{delivery_fee:.2f}\")\nprint(f\"合计实付：¥{final_total:.2f}\")\nprint(f\"打包方案：{pack_plan}\")\nprint(f\"顾客备注：{note_display}\")\nprint(line)",
+      "workCode": "# 订单原始信息\ndessert = \"草莓蛋糕\"\norigin_price = 50.0\nis_member = True\nis_cold = True\noutdoor_temp = 29\nraw_note = \"  请放门口鞋柜上  \"\n\n# 1. 计算会员折后商品价\nif is_member:\n    goods_pay = origin_price * 0.9\n    member_label = \"会员 9 折\"\nelse:\n    goods_pay = origin_price\n    member_label = \"非会员原价\"\n\n# 2. 按规则计算运费（顺序从优惠最高档往下排）\nif is_member or goods_pay >= 60:\n    delivery_fee = 0.0\nelif goods_pay >= 30:\n    delivery_fee = 3.0\nelse:\n    delivery_fee = 6.0\n\n# 3. 决定保鲜包装方案\nif is_cold and outdoor_temp >= 26:\n    pack_plan = \"双倍冰袋 + 保温箱\"\nelif is_cold:\n    pack_plan = \"单冰袋\"\nelse:\n    pack_plan = \"常温手提袋\"\n\n# 4. 清洗并判断顾客备注\nclean_note = raw_note.strip()\nif clean_note:\n    note_display = clean_note\nelse:\n    note_display = \"无\"\n\n# 5. 汇总打印外送小票\nfinal_total = goods_pay + delivery_fee\nline = \"=\" * 24\nprint(line)\nprint(\"      甜品外送屋\")\nprint(line)\nprint(f\"甜品：{dessert}（{member_label}）\")\nprint(f\"商品折后：¥{goods_pay:.2f}\")\nprint(f\"配送运费：¥{delivery_fee:.2f}\")\nprint(f\"合计实付：¥{final_total:.2f}\")\nprint(f\"打包方案：{pack_plan}\")\nprint(f\"顾客备注：{note_display}\")\nprint(line)",
       "conceptsSummary": "布尔值与 6 种比较运算符 · if / if...else 与 4 空格缩进 · if...elif...else 多档分级与顺序 · 逻辑运算 and / or / not 与真假值 · 本章综合实战"
     },
     {
@@ -181,7 +181,7 @@
         34,
         35
       ],
-      "workCode": "queue = [\"小明\", \"小红\", \"阿强\"]\n\nprint(\"--- 直接点名 ---\")\nfor person in queue:\n    print(\"请登车：\", person)\n\nprint(\"--- 带站台号点名 ---\")\nfor seat_no, person in enumerate(queue, start=1):\n    print(f\"第 {seat_no} 位乘客：{person}\")",
+      "workCode": "queue = [\"小明\", \"小红\", \"小亮\"]\n\nprint(\"--- 直接点名 ---\")\nfor person in queue:\n    print(\"请登车：\", person)\n\nprint(\"--- 带站台号点名 ---\")\nfor seat_no, person in enumerate(queue, start=1):\n    print(f\"第 {seat_no} 位乘客：{person}\")",
       "conceptsSummary": "创建列表、正负索引与修改元素 · 增删查常用方法 · 列表切片、反转与排序 · 直接赋值共享引用 vs .copy() 独立副本 · for + enumerate() 遍历与候车登车实战"
     },
     {
@@ -202,7 +202,7 @@
         39,
         40
       ],
-      "workCode": "cats = [\n    {\"名字\": \"橘座\", \"年龄\": 3, \"爱吃\": \"小鱼干\", \"特长\": \"会握手\"},\n    {\"名字\": \"奶牛\", \"年龄\": 2, \"爱吃\": \"猫条\"},\n    {\"名字\": \"布丁\", \"年龄\": 4, \"爱吃\": \"小鱼干\", \"特长\": \"踩奶\"},\n]\n\n# 先用下标 [0] 取出第 1 只猫的字典，再按键 [\"名字\"] 取值\nprint(\"第 1 只猫：\", cats[0][\"名字\"])\nprint(\"第 3 只猫爱吃：\", cats[2][\"爱吃\"])",
+      "workCode": "cats = [\n    {\"名字\": \"小橘\", \"年龄\": 3, \"爱吃\": \"小鱼干\", \"特长\": \"会握手\"},\n    {\"名字\": \"豆豆\", \"年龄\": 2, \"爱吃\": \"猫条\"},\n    {\"名字\": \"布丁\", \"年龄\": 4, \"爱吃\": \"小鱼干\", \"特长\": \"踩奶\"},\n]\n\n# 先用下标 [0] 取出第 1 只猫的字典，再按键 [\"名字\"] 取值\nprint(\"第 1 只猫：\", cats[0][\"名字\"])\nprint(\"第 3 只猫爱吃：\", cats[2][\"爱吃\"])",
       "conceptsSummary": "什么是键值对 · 用 in 和 .get() 避免 KeyError · 添加、修改与删除 · 遍历字典 · 列表套字典与猫咪档案查询实战"
     },
     {
@@ -223,7 +223,7 @@
         44,
         45
       ],
-      "workCode": "# 1. 用集合比较两位影迷想看的片单\nxiao_lin = {\"星际漫游\", \"夏日猫镇\", \"深海探秘\"}\na_le = {\"夏日猫镇\", \"云端列车\", \"深海探秘\"}\ncommon = sorted(xiao_lin & a_le)\n\n# 2. 用元组锁定出票后的连座坐标，避免误改\nseats = [(3, 5), (3, 6)]\nguests = [\"小林\", \"阿乐\"]\n\nprint(\"共同想看的影片：\", common)\nchosen_movie = common[0]\nprint(f\"最终选定：《{chosen_movie}》\")\n\n# 3. 用 zip() + 元组解包逐张打印电影票\nfor guest, (row, col) in zip(guests, seats):\n    print(f\"影票 · {guest} -> 第 {row} 排第 {col} 座\")",
+      "workCode": "# 1. 用集合比较两位影迷想看的片单\nxiao_lin = {\"太空猫\", \"夏日猫镇\", \"深海探秘\"}\na_le = {\"夏日猫镇\", \"小小飞船\", \"深海探秘\"}\ncommon = sorted(xiao_lin & a_le)\n\n# 2. 用元组锁定出票后的连座坐标，避免误改\nseats = [(3, 5), (3, 6)]\nguests = [\"小林\", \"阿乐\"]\n\nprint(\"共同想看的影片：\", common)\nchosen_movie = common[0]\nprint(f\"最终选定：《{chosen_movie}》\")\n\n# 3. 用 zip() + 元组解包逐张打印电影票\nfor guest, (row, col) in zip(guests, seats):\n    print(f\"影票 · {guest} -> 第 {row} 排第 {col} 座\")",
       "conceptsSummary": "元组（tuple） · 解包赋值、a, b = b, a 与 zip() 并行配对 · 集合（set） · 集合运算 · 四大容器选型指南与影院片单筛选实战"
     },
     {
@@ -287,7 +287,7 @@
         60
       ],
       "workCode": "def calc_service_fee(hours):\n    \"\"\"检修站计费：首小时 50 元，超出部分每小时 30 元。\"\"\"\n    if hours <= 0:\n        raise ValueError(\"时长必须大于 0\")\n    if hours == 1:\n        return 50\n    return 50 + (hours - 1) * 30\n\n# 快速自检：所有断言通过时安静无声，说明全部符合预期！\nassert calc_service_fee(1) == 50, \"1 小时应为 50 元\"\nassert calc_service_fee(3) == 110, \"3 小时应为 110 元\"\nassert calc_service_fee(5) == 170, \"5 小时应为 170 元\"\nprint(\"3 项 assert 快速自检全部通过！\")",
-      "conceptsSummary": "读懂 Traceback 与 7 种常见报错 · try / except · else 与 finally 的分工 · 用 raise 主动拦住非法数据 · assert 断言与 unittest 自动化测试"
+      "conceptsSummary": "读懂 Traceback 与 7 种常见报错 · try / except · else 与 finally 的分工 · 用 raise 主动拦住非法数据 · assert 断言与函数式自动化测试"
     },
     {
       "id": 13,
@@ -424,23 +424,22 @@
       "chapterSlug": "01-bakery",
       "stageId": 1,
       "isCapstone": false,
-      "title": "第一行代码：`print()` 与注释 `#`",
-      "conceptsRaw": "print(\"欢迎光临面包店！\")、print(\"今日招牌：\", \"菠萝包\", 10, \"元\")、#",
+      "title": "第一行代码：`print()` 逐行执行与英文符号",
+      "conceptsRaw": "print(\"欢迎光临面包店！\")、print(\"菠萝包\", 10)",
       "concepts": [
         "print(\"欢迎光临面包店！\")",
-        "print(\"今日招牌：\", \"菠萝包\", 10, \"元\")",
-        "#"
+        "print(\"菠萝包\", 10)"
       ],
-      "task": "清晨 7 点，面包店刚拉起卷帘门，门口的电子欢迎屏还一片漆黑。想让电脑在屏幕上打出今天的第一句欢迎语，在 Python 里只需要一个最直白的单词：`print`（打印）。",
-      "introText": "清晨 7 点，面包店刚拉起卷帘门，门口的电子欢迎屏还一片漆黑。想让电脑在屏幕上打出今天的第一句欢迎语，在 Python 里只需要一个最直白的单词：`print`（打印）。",
-      "keyTakeaway": "清晨 7 点，面包店刚拉起卷帘门，门口的电子欢迎屏还一片漆黑。想让电脑在屏幕上打出今天的第一句欢迎语，在 Python 里只需要一个最直白的单词：`print`（打印）。",
+      "task": "清晨 7 点，面包店刚拉起卷帘门，门口的电子欢迎屏还是一片漆黑。想让电脑在屏幕上打出今天的第一句欢迎语和价格，在 Python 里只需要一个最直白的命令：`print`（打印）。",
+      "introText": "清晨 7 点，面包店刚拉起卷帘门，门口的电子欢迎屏还是一片漆黑。想让电脑在屏幕上打出今天的第一句欢迎语和价格，在 Python 里只需要一个最直白的命令：`print`（打印）。",
+      "keyTakeaway": "清晨 7 点，面包店刚拉起卷帘门，门口的电子欢迎屏还是一片漆黑。想让电脑在屏幕上打出今天的第一句欢迎语和价格，在 Python 里只需要一个最直白的命令：`print`（打印）。",
       "lessonSections": [],
       "practiceSection": null,
       "summarySection": null,
       "practiceSteps": [
         {
-          "title": "动手小练习 · 第一行代码：`print()` 与注释 `#`",
-          "desc": "写一段面包店早安播报：最上面加一行注释 `# 面包店早安播报`，第 1 行打印 `\"早安，今日特惠可颂\"`，第 2 行打印 `8 + 8` 的结果。",
+          "title": "动手小练习 · 第一行代码：`print()` 逐行执行与英文符号",
+          "desc": "给面包店写一段早安电子牌：第 1 行打印 `\"早安，欢迎光临\"`，第 2 行在同一行用英文逗号隔开打印 `\"今日特惠\"`、`\"可颂\"`、`8`、`\"元\"`。",
           "code": "# 请根据左侧题目要求编写 Python 代码，并点击「运行代码」验证输出\n",
           "actionLabel": "载入练习模板"
         }
@@ -450,23 +449,17 @@
           "index": 0,
           "sectionNum": 1,
           "sectionTitle": "1. 让屏幕亮出第一行字",
-          "code": "print(\"欢迎光临面包店！\")\nprint(7)"
+          "code": "print(\"欢迎光临面包店！\")\nprint(10)"
         },
         {
           "index": 1,
           "sectionNum": 2,
           "sectionTitle": "2. 一行同时打印好几样东西",
-          "code": "print(\"今日招牌：\", \"菠萝包\", 10, \"元\")\nprint(\"买 2 个一共：\", 10 + 10, \"元\")"
-        },
-        {
-          "index": 2,
-          "sectionNum": 3,
-          "sectionTitle": "3. 给代码贴“便签条”：注释 `#`",
-          "code": "# 这是面包店的开店提示，电脑运行时会自动忽略这一行\nprint(\"菠萝包刚刚出炉！\")  # 注释也可以跟在代码后面"
+          "code": "print(\"菠萝包\", 10)\nprint(\"今日招牌:\", \"菠萝包\", 10, \"元\")"
         }
       ],
       "review": {
-        "output": "运行练习参考代码后预期输出：\n早安，今日特惠可颂\n16",
+        "output": "运行练习参考代码后预期输出：\n早安，欢迎光临\n今日特惠 可颂 8 元",
         "boundary": "中文括号 （"
       }
     },
@@ -477,21 +470,21 @@
       "chapterSlug": "01-bakery",
       "stageId": 1,
       "isCapstone": false,
-      "title": "数字、文字与 `type()`：电脑如何分辨数据？",
+      "title": "文字与数字：`str`、`int` 与 `type()` 探测",
       "conceptsRaw": "type()",
       "concepts": [
         "type()"
       ],
-      "task": "在 3D 面包店的柜台上，摆着 3 种完全不同的信息：品名 `\"菠萝包\"`、托盘里的个数 `6`、电子秤上显示的克重 `85.5`。人一眼就能分清它们，但电脑必须给每个值贴上**数据类型（Data Type）**标签，才知道哪些能拿来算账、哪些只能拿来显示。",
-      "introText": "在 3D 面包店的柜台上，摆着 3 种完全不同的信息：品名 `\"菠萝包\"`、托盘里的个数 `6`、电子秤上显示的克重 `85.5`。人一眼就能分清它们，但电脑必须给每个值贴上**数据类型（Data Type）**标签，才知道哪些能拿来算账、哪些只能拿来显示。",
-      "keyTakeaway": "在 3D 面包店的柜台上，摆着 3 种完全不同的信息：品名 `\"菠萝包\"`、托盘里的个数 `6`、电子秤上显示的克重 `85.5`。人一眼就能分清它们，但电脑必须给每个值贴上**数据类型（Data Type）**标签，才知道哪些能拿来算账、哪些只能拿来显示。",
+      "task": "上一节我们写出了 `print(\"菠萝包\", 10)`，屏幕整齐地打出了品名和价格。你可能会好奇：为什么 `\"菠萝包\"` 要穿一对英文引号，而 `10` 不用穿？因为对电脑来说，文字和数字是两种不同的**数据类型（Data Type）**。这一节我们先认识最常用的两种基础类型（小数和算术运算会在第 02 章正式登场）。",
+      "introText": "上一节我们写出了 `print(\"菠萝包\", 10)`，屏幕整齐地打出了品名和价格。你可能会好奇：为什么 `\"菠萝包\"` 要穿一对英文引号，而 `10` 不用穿？因为对电脑来说，文字和数字是两种不同的**数据类型（Data Type）**。这一节我们先认识最常用的两种基础类型（小数和算术运算会在第 02 章正式登场）。",
+      "keyTakeaway": "上一节我们写出了 `print(\"菠萝包\", 10)`，屏幕整齐地打出了品名和价格。你可能会好奇：为什么 `\"菠萝包\"` 要穿一对英文引号，而 `10` 不用穿？因为对电脑来说，文字和数字是两种不同的**数据类型（Data Type）**。这一节我们先认识最常用的两种基础类型（小数和算术运算会在第 02 章正式登场）。",
       "lessonSections": [],
       "practiceSection": null,
       "summarySection": null,
       "practiceSteps": [
         {
-          "title": "动手小练习 · 数字、文字与 `type()`：电脑如何分辨数据？",
-          "desc": "用 `print(type(...))` 分别查看 `\"牛角包\"`、`12`、`9.5`、`\"12\"` 这 4 个值的数据类型。",
+          "title": "动手小练习 · 文字与数字：`str`、`int` 与 `type()` 探测",
+          "desc": "用 `print(type(...))` 分别查看 `\"蛋挞\"`、`8`、`0`、`\"8\"` 这 4 个值的数据类型。",
           "code": "# 请根据左侧题目要求编写 Python 代码，并点击「运行代码」验证输出\n",
           "actionLabel": "载入练习模板"
         }
@@ -501,12 +494,12 @@
           "index": 0,
           "sectionNum": 2,
           "sectionTitle": "2. 用 `type()` 让电脑亲口报出类型",
-          "code": "print(type(\"菠萝包\"))  # 文字 str\nprint(type(6))         # 整数 int\nprint(type(85.5))      # 小数 float\nprint(type(\"6\"))       # 套上引号的 \"6\" 是文字，不是数字！"
+          "code": "print(type(\"菠萝包\"))  # 文字 str\nprint(type(10))        # 整数 int\nprint(type(\"10\"))      # 套上引号的 \"10\" 是文字，不是数字！"
         }
       ],
       "review": {
-        "output": "运行练习参考代码后预期输出：\n<class 'str'>\n<class 'int'>\n<class 'float'>\n<class 'str'>",
-        "boundary": "文字和数字混加，Python 不知道你想算账还是拼字，直接报错 TypeError"
+        "output": "运行练习参考代码后预期输出：\n<class 'str'>\n<class 'int'>\n<class 'int'>\n<class 'str'>",
+        "boundary": "引号没配对闭合，触发 SyntaxError"
       }
     },
     {
@@ -516,23 +509,23 @@
       "chapterSlug": "01-bakery",
       "stageId": 1,
       "isCapstone": false,
-      "title": "变量：给货架上的数据贴名字标签",
-      "conceptsRaw": "=、price, stock = 10, 6",
+      "title": "变量：给电子牌的数据贴名字标签",
+      "conceptsRaw": "=、name, price = \"可颂\", 8",
       "concepts": [
         "=",
-        "price, stock = 10, 6"
+        "name, price = \"可颂\", 8"
       ],
-      "task": "如果账本上只孤零零写着 `10 * 6`，换班的店员根本分不清哪个数是单价、哪个数是库存；而且下午打折降到 8 元时，所有写死 `10` 的地方都得挨个找出来改。在 3D 面包店里，我们给每个数据插上一块绿色电子名牌——这就是**变量（Variable）**。",
-      "introText": "如果账本上只孤零零写着 `10 * 6`，换班的店员根本分不清哪个数是单价、哪个数是库存；而且下午打折降到 8 元时，所有写死 `10` 的地方都得挨个找出来改。在 3D 面包店里，我们给每个数据插上一块绿色电子名牌——这就是**变量（Variable）**。",
-      "keyTakeaway": "如果账本上只孤零零写着 `10 * 6`，换班的店员根本分不清哪个数是单价、哪个数是库存；而且下午打折降到 8 元时，所有写死 `10` 的地方都得挨个找出来改。在 3D 面包店里，我们给每个数据插上一块绿色电子名牌——这就是**变量（Variable）**。",
+      "task": "学会了 `print()` 和文字/数字，我们把面包店的门口牌和柜台牌都写出来了： `print(\"门口:\", \"菠萝包\", 10)` 和 `print(\"柜台:\", \"菠萝包\", 10)`。 可下午店里把招牌换成 `\"可颂\"`、降价到 `8` 元时，如果改了第一行却忘了改第二行，门口写着 `可颂 8`，柜台还写着 `菠萝包 10`，两块牌子就对不上了！怎么做到“只改一次，处处同步”？答案就是给数据贴上**变量（Variable）名字标签**。",
+      "introText": "学会了 `print()` 和文字/数字，我们把面包店的门口牌和柜台牌都写出来了： `print(\"门口:\", \"菠萝包\", 10)` 和 `print(\"柜台:\", \"菠萝包\", 10)`。 可下午店里把招牌换成 `\"可颂\"`、降价到 `8` 元时，如果改了第一行却忘了改第二行，门口写着 `可颂 8`，柜台还写着 `菠萝包 10`，两块牌子就对不上了！怎么做到“只改一次，处处同步”？答案就是给数据贴上**变量（Variable）名字标签**。",
+      "keyTakeaway": "学会了 `print()` 和文字/数字，我们把面包店的门口牌和柜台牌都写出来了： `print(\"门口:\", \"菠萝包\", 10)` 和 `print(\"柜台:\", \"菠萝包\", 10)`。 可下午店里把招牌换成 `\"可颂\"`、降价到 `8` 元时，如果改了第一行却忘了改第二行，门口写着 `可颂 8`，柜台还写着 `菠萝包 10`，两块牌子就对不上了！怎么做到“只改一次，处处同步”？答案就是给数据贴上**变量（Variable）名字标签**。",
       "lessonSections": [],
       "practiceSection": null,
       "summarySection": null,
       "practiceSteps": [
         {
-          "title": "动手小练习 · 变量：给货架上的数据贴名字标签",
-          "desc": "用变量记录新品蛋挞：`price = 8`、`stock = 9`，打印蛋挞的总货值（预期输出 `72`）。",
-          "code": "price = 8\nstock = 9\n# 请在下方补全你的代码，并点击「运行代码」验证输出\n",
+          "title": "动手小练习 · 变量：给电子牌的数据贴名字标签",
+          "desc": "用变量记录新品蛋挞：`name = \"蛋挞\"`、`price = 6`，在两行里分别打印 `\"门口:\"` 和 `\"柜台:\"` 配上商品名和价格。",
+          "code": "name = \"蛋挞\"\nprice = 6\n# 请在下方补全你的代码，并点击「运行代码」验证输出\n",
           "actionLabel": "载入练习模板"
         }
       ],
@@ -540,19 +533,19 @@
         {
           "index": 0,
           "sectionNum": 1,
-          "sectionTitle": "1. 用等号 `=` 给数据起名字",
-          "code": "name = \"菠萝包\"\nprice = 10\nstock = 6\n\nprint(name)\nprint(price * stock)"
+          "sectionTitle": "1. 用等号 `=` 给数据贴标签",
+          "code": "name = \"菠萝包\"\nprice = 10\nstock = 6\n\nprint(\"门口:\", name, price)\nprint(\"柜台:\", name, price)"
         },
         {
           "index": 1,
           "sectionNum": 2,
           "sectionTitle": "2. 一行给多个变量贴标签",
-          "code": "price, stock = 10, 6\nprint(price, stock)"
+          "code": "name, price = \"可颂\", 8\nprint(\"门口:\", name, price)\nprint(\"柜台:\", name, price)"
         }
       ],
       "review": {
-        "output": "运行练习参考代码后预期输出：\n72",
-        "boundary": "都会触发 SyntaxError"
+        "output": "运行练习参考代码后预期输出：\n门口: 蛋挞 6\n柜台: 蛋挞 6",
+        "boundary": "少拼了字母 e，电脑找不到标签，报 NameError"
       }
     },
     {
@@ -562,23 +555,22 @@
       "chapterSlug": "01-bakery",
       "stageId": 1,
       "isCapstone": false,
-      "title": "修改变量与“即时求值”：账本怎么真正更新？",
-      "conceptsRaw": "stock = 6、price = 10",
+      "title": "重新赋值与独立留底：为什么原价还是 `10`？",
+      "conceptsRaw": "price = 10",
       "concepts": [
-        "stock = 6",
         "price = 10"
       ],
-      "task": "上午卖出 2 个菠萝包，托盘里只剩 4 个了。如果在代码里只写 `print(stock - 2)`，就像只在计算器上按出了 `4`，却没改货架的电子库存牌——账本上的 `stock` 依然指着 `6`！",
-      "introText": "上午卖出 2 个菠萝包，托盘里只剩 4 个了。如果在代码里只写 `print(stock - 2)`，就像只在计算器上按出了 `4`，却没改货架的电子库存牌——账本上的 `stock` 依然指着 `6`！",
-      "keyTakeaway": "上午卖出 2 个菠萝包，托盘里只剩 4 个了。如果在代码里只写 `print(stock - 2)`，就像只在计算器上按出了 `4`，却没改货架的电子库存牌——账本上的 `stock` 依然指着 `6`！",
+      "task": "上一节我们贴好了 `price = 10`。现在到了下午，菠萝包要搞特价降成 `8` 元。如果我在下一行再写一次 `price = 8`，原来的 `10` 还会留着吗？如果想在电子牌上同时保留「早班原价 `10`」和「下午现价 `8`」，又该怎么写？这一节把“标签怎么换指向”一次讲透。",
+      "introText": "上一节我们贴好了 `price = 10`。现在到了下午，菠萝包要搞特价降成 `8` 元。如果我在下一行再写一次 `price = 8`，原来的 `10` 还会留着吗？如果想在电子牌上同时保留「早班原价 `10`」和「下午现价 `8`」，又该怎么写？这一节把“标签怎么换指向”一次讲透。",
+      "keyTakeaway": "上一节我们贴好了 `price = 10`。现在到了下午，菠萝包要搞特价降成 `8` 元。如果我在下一行再写一次 `price = 8`，原来的 `10` 还会留着吗？如果想在电子牌上同时保留「早班原价 `10`」和「下午现价 `8`」，又该怎么写？这一节把“标签怎么换指向”一次讲透。",
       "lessonSections": [],
       "practiceSection": null,
       "summarySection": null,
       "practiceSteps": [
         {
-          "title": "动手小练习 · 修改变量与“即时求值”：账本怎么真正更新？",
-          "desc": "面包店早上有 `stock = 8` 个吐司，第一单卖出 `3` 个，第二单卖出 `2` 个。请用两次重新赋值更新 `stock`，最后打印剩余数量（预期输出 `3`）。",
-          "code": "stock = 8\nstock = stock - 3\nstock = stock - 2\n# 请在下方补全你的代码，并点击「运行代码」验证输出\n",
+          "title": "动手小练习 · 重新赋值与独立留底：为什么原价还是 `10`？",
+          "desc": "面包店早上出炉了 `stock = 6` 个菠萝包，后来货架上只剩 `4` 个。请先用 `morning_stock = stock` 留住早上数量，再把 `stock` 改贴为 `4`，最后分别打印 `morning_stock` 和 `stock`（预期输出 `6` 和 `4`）。",
+          "code": "stock = 6\nmorning_stock = stock\nstock = 4\n# 请在下方补全你的代码，并点击「运行代码」验证输出\n",
           "actionLabel": "载入练习模板"
         }
       ],
@@ -586,25 +578,25 @@
         {
           "index": 0,
           "sectionNum": 1,
-          "sectionTitle": "1. 只计算表达式 vs 重新赋值",
-          "code": "# 情况 A：只算了一下，没写回 stock\nstock = 6\nprint(stock - 2)   # 临时算出 4 并显示\nprint(stock)       # 电子牌 stock 依然指着 6！\n\n# 情况 B：重新赋值，让光束真正改指到 4\nstock = stock - 2  # 先算右边 6 - 2 = 4，再把 stock 指向 4\nprint(stock)       # 现在 stock 真正变成了 4"
+          "sectionTitle": "1. 重新赋值：同一个标签改贴新值",
+          "code": "price = 10\nprice = 8\nprint(\"当前价格:\", price)"
         },
         {
           "index": 1,
           "sectionNum": 2,
-          "sectionTitle": "2. 即时求值：变量记住的是“当下算好的结果”",
-          "code": "price = 10\nstock = 6\nmorning_value = price * stock   # 早上立刻算出 60，贴给 morning_value\n\nprice = 8                       # 下午降价到 8 元\nprint(morning_value)            # 早上记下的数会自己变成 48 吗？\nprint(price * stock)            # 按新价现算一遍是多少？"
+          "sectionTitle": "2. 变量赋值给变量：独立留底，互不联动",
+          "code": "price = 10\nold_price = price   # 看一眼 price 当前指着谁，给数字 10 多贴一张留底标签\nprice = 8           # 再把 price 改贴到新值 8\n\nprint(\"早班原价:\", old_price)\nprint(\"下午现价:\", price)"
         },
         {
           "index": 2,
-          "sectionNum": 2,
-          "sectionTitle": "2. 即时求值：变量记住的是“当下算好的结果”",
-          "code": "price = 10\nstock = 6\nmorning_value = price * stock    # 锁定早上原价 60\n\nprice = 8\ndiscount_value = price * stock   # 按下午特惠价重算 48\nprint(\"原价货值:\", morning_value)\nprint(\"特惠货值:\", discount_value)"
+          "sectionNum": 3,
+          "sectionTitle": "3. 顺序很关键：先留底，再改价",
+          "code": "# ❌ 顺序写反：先改成了 8，再留底，记到的就只剩 8 了！\nprice = 10\nprice = 8\nold_price = price\nprint(\"错误顺序原价:\", old_price)\n\n# ✅ 正确顺序：先留底，再改新价\nprice = 10\nold_price = price\nprice = 8\nprint(\"正确顺序原价:\", old_price)"
         }
       ],
       "review": {
-        "output": "运行练习参考代码后预期输出：\n3",
-        "boundary": "没有用 = 写回原变量"
+        "output": "运行练习参考代码后预期输出：\n早班库存: 6\n当前库存: 4",
+        "boundary": "以为把 price 改成 8，old_price 也会变成 8"
       }
     },
     {
@@ -614,36 +606,36 @@
       "chapterSlug": "01-bakery",
       "stageId": 1,
       "isCapstone": true,
-      "title": "本章综合实战：面包店的一笔完整库存小账",
-      "conceptsRaw": "name = \"菠萝包\"",
+      "title": "注释 `#` 与本章综合实战：面包店下午特价电子牌",
+      "conceptsRaw": "name = \"菠萝包\"       # 今日招牌商品",
       "concepts": [
-        "name = \"菠萝包\""
+        "name = \"菠萝包\"       # 今日招牌商品"
       ],
-      "task": "把第 01 章学到的 **输出、数据类型、变量命名、重新赋值** 串起来，给面包店写一份清晰的交班账单：",
-      "introText": "把第 01 章学到的 **输出、数据类型、变量命名、重新赋值** 串起来，给面包店写一份清晰的交班账单：",
-      "keyTakeaway": "`print(...)` 输出结果到屏幕，多项用英文逗号 `,` 分隔；`#` 写给人看的注释。；数字不加引号（`int` 整数、`float` 小数），文字必须加英文引号（`str`）；用 `type()` 随时查类型。；变量用 `=` 给值贴上名字标签，推荐 `snake_case`（全小写加下划线），牢记 4 条命名规矩。；重新赋值永远“先算等号右边，再改左边指向”；变量存的是当下算好的值，不会自动重算。",
+      "task": "到现在为止，我们的电子牌程序已经长到了 7 行。怕明天换班的店员看不懂每行是干嘛的，我们在代码里加上**注释（Comment）**——只要写下井号 **`#`**，这一行里 `#` 后面的所有字都会被 Python 直接跳过，专门留给人看。 最后把整章学到的 **输出、文字/数字、变量标签、重新赋值、独立留底和注释** 合起来，点亮完整的面包店下午特价电子牌！",
+      "introText": "到现在为止，我们的电子牌程序已经长到了 7 行。怕明天换班的店员看不懂每行是干嘛的，我们在代码里加上**注释（Comment）**——只要写下井号 **`#`**，这一行里 `#` 后面的所有字都会被 Python 直接跳过，专门留给人看。 最后把整章学到的 **输出、文字/数字、变量标签、重新赋值、独立留底和注释** 合起来，点亮完整的面包店下午特价电子牌！",
+      "keyTakeaway": "`print(...)` 从上往下逐行输出，多项用英文逗号 `,` 分隔；所有括号、引号、逗号必须用英文半角。；文字必须套英文引号（`str`），整数直接裸写（`int`）；用 `type()` 随时查看数据类型。；变量用 `=` 给值贴上挂绳名字标签，改开头一处处处同步；推荐 `snake_case`（全小写加下划线），牢记 4 条命名规矩，拼错触发 `NameError`。；重新赋值会把标签改贴到新值；`old_price = price` 让两个标签独立指向同一个值，互不联动，先留底再改值。；`#` 注释专门写给人看，电脑运行时会自动跳过。",
       "lessonSections": [],
       "practiceSection": null,
       "summarySection": null,
       "practiceSteps": [
         {
-          "title": "动手小练习 · 本章综合实战：面包店的一笔完整库存小账",
-          "desc": "帮面包店算一笔新品可颂的账：商品名 `\"可颂\"`、单价 `12` 元、早上出炉 `5` 个，卖出 `3` 个后又补货 `4` 个。请依次打印 `商品: 可颂`、`剩余库存: 6`、`剩余货值: 72`。",
-          "code": "name = \"可颂\"\nprice = 12\nstock = 5\n# 请在下方补全你的代码，并点击「运行代码」验证输出\n",
+          "title": "动手小练习 · 注释 `#` 与本章综合实战：面包店下午特价电子牌",
+          "desc": "给面包店写一张「吐司特价电子牌」：顶部加一行注释 `# 吐司特价牌`，商品名 `\"吐司\"`，早班原价 `15`（用 `old_price` 留底），下午现价改为 `12`，当前库存 `3`。依次打印 `\"品名:\"`、`old_price`、`price` 和 `stock`。",
+          "code": "# 请根据左侧题目要求编写 Python 代码，并点击「运行代码」验证输出\n",
           "actionLabel": "载入练习模板"
         }
       ],
       "codeBlocks": [
         {
           "index": 0,
-          "sectionNum": 1,
-          "sectionTitle": "1. 完整参考代码",
-          "code": "# 1. 记录商品基础信息\nname = \"菠萝包\"\nprice = 10\nstock = 6\n\n# 2. 上午卖出 2 个，下午补货 3 个，逐步更新 stock\nsold = 2\nstock = stock - sold\n\nrestocked = 3\nstock = stock + restocked\n\n# 3. 计算并打印交班结果\ntotal = price * stock\nprint(\"商品:\", name)\nprint(\"剩余库存:\", stock)\nprint(\"剩余货值:\", total)"
+          "sectionNum": 2,
+          "sectionTitle": "2. 完整参考代码（0 运算符）",
+          "code": "# 面包店下午特价电子牌（电脑会跳过这一行）\nname = \"菠萝包\"       # 今日招牌商品\nprice = 10            # 早班原价\nold_price = price     # 先给原价 10 贴上留底标签\nprice = 8             # 下午特价改为 8 元\n\nstock = 6             # 早上出炉数量\n# stock = 5           # 这行被注释掉了，调试时不会执行\nstock = 4             # 当前剩余数量\n\nprint(\"今日特价:\", name)\nprint(\"早班原价:\", old_price)\nprint(\"下午现价:\", price)\nprint(\"剩余库存:\", stock)"
         }
       ],
       "review": {
-        "output": "运行练习参考代码后预期输出：\n商品: 可颂\n剩余库存: 6\n剩余货值: 72",
-        "boundary": "还没扣掉卖出数量就先算总货值，后面改了 stock，total 不会自己重算！"
+        "output": "运行练习参考代码后预期输出：\n品名: 吐司\n原价: 15\n现价: 12\n库存: 3",
+        "boundary": "以为这行还会输出文字"
       }
     },
     {
@@ -654,14 +646,14 @@
       "stageId": 1,
       "isCapstone": false,
       "title": "四则运算：`+`、`-`、`*`、`/`",
-      "conceptsRaw": "rice_ball_price = 7、/ / float",
+      "conceptsRaw": "rice_price = 7、float / /",
       "concepts": [
-        "rice_ball_price = 7",
-        "/ / float"
+        "rice_price = 7",
+        "float / /"
       ],
-      "task": "凌晨一点，24 小时便利店依然亮着暖灯。一位加班回家的顾客把 3 瓶气泡水、2 个饭团放上收银台，扫码枪“嘀嘀”响过之后，收银机要把总价、找零和单瓶均价一秒算清楚——这正是 Python 最常用的四则运算符：`+`（加）、`-`（减）、`*`（乘）、`/`（除）。",
-      "introText": "凌晨一点，24 小时便利店依然亮着暖灯。一位加班回家的顾客把 3 瓶气泡水、2 个饭团放上收银台，扫码枪“嘀嘀”响过之后，收银机要把总价、找零和单瓶均价一秒算清楚——这正是 Python 最常用的四则运算符：`+`（加）、`-`（减）、`*`（乘）、`/`（除）。",
-      "keyTakeaway": "凌晨一点，24 小时便利店依然亮着暖灯。一位加班回家的顾客把 3 瓶气泡水、2 个饭团放上收银台，扫码枪“嘀嘀”响过之后，收银机要把总价、找零和单瓶均价一秒算清楚——这正是 Python 最常用的四则运算符：`+`（加）、`-`（减）、`*`（乘）、`/`（除）。",
+      "task": "第 01 章我们学会了给面包店的商品贴标签、显示价格，但还没让电脑自己算账。现在来到凌晨一点亮着暖灯的 24 小时便利店——一位顾客把 `2` 个 `7` 元饭团和 `3` 瓶 `3` 元可乐放上收银台，扫码枪“嘀嘀”响过后，收银机要把总价、找零和单瓶均价一秒算清楚。这一节正式请出 Python 的四则运算符：`+`（加）、`-`（减）、`*`（乘）、`/`（除）。",
+      "introText": "第 01 章我们学会了给面包店的商品贴标签、显示价格，但还没让电脑自己算账。现在来到凌晨一点亮着暖灯的 24 小时便利店——一位顾客把 `2` 个 `7` 元饭团和 `3` 瓶 `3` 元可乐放上收银台，扫码枪“嘀嘀”响过后，收银机要把总价、找零和单瓶均价一秒算清楚。这一节正式请出 Python 的四则运算符：`+`（加）、`-`（减）、`*`（乘）、`/`（除）。",
+      "keyTakeaway": "第 01 章我们学会了给面包店的商品贴标签、显示价格，但还没让电脑自己算账。现在来到凌晨一点亮着暖灯的 24 小时便利店——一位顾客把 `2` 个 `7` 元饭团和 `3` 瓶 `3` 元可乐放上收银台，扫码枪“嘀嘀”响过后，收银机要把总价、找零和单瓶均价一秒算清楚。这一节正式请出 Python 的四则运算符：`+`（加）、`-`（减）、`*`（乘）、`/`（除）。",
       "lessonSections": [],
       "practiceSection": null,
       "summarySection": null,
@@ -678,18 +670,18 @@
           "index": 0,
           "sectionNum": 1,
           "sectionTitle": "1. 加减乘除的基础写法",
-          "code": "rice_ball_price = 7\nwater_price = 4\n\nsubtotal = rice_ball_price * 2 + water_price * 3\nchange = 50 - subtotal\n\nprint(\"消费总额:\", subtotal)\nprint(\"付 50 元找零:\", change)"
+          "code": "rice_price = 7\ncola_price = 3\n\nsubtotal = rice_price * 2 + cola_price * 3\nchange = 50 - subtotal\n\nprint(\"消费总额:\", subtotal)\nprint(\"付 50 元找零:\", change)"
         },
         {
           "index": 1,
           "sectionNum": 2,
-          "sectionTitle": "2. 除法 `/` 的特别脾气：结果永远是小数 `float`",
-          "code": "pack_price = 12\nbottles = 4\nunit_price = pack_price / bottles\n\nprint(\"单瓶价格:\", unit_price)\nprint(\"结果类型:\", type(unit_price))\n\n# 整数和小数一起运算，结果也会自动升级成小数\ntotal = 10 + 3.5\nprint(\"整数加小数:\", total, type(total))"
+          "sectionTitle": "2. 小数 `float` 与除法 `/` 的特别脾气",
+          "code": "pack_price = 12\nbottles = 4\nunit_price = pack_price / bottles\n\nprint(\"单瓶价格:\", unit_price)\nprint(\"结果类型:\", type(unit_price))\n\n# 只要带小数点，哪怕是 10.0，也是 float\nprint(\"10.0 的类型:\", type(10.0))\n\n# 整数和小数一起运算，结果也会自动升级成小数\ntotal = 10 + 3.5\nprint(\"整数加小数:\", total, type(total))"
         }
       ],
       "review": {
         "output": "运行练习参考代码后预期输出：\n总价: 45\n找零: 55",
-        "boundary": "数学和 Python 里都不能除以 0，会报 ZeroDivisionError"
+        "boundary": "套上引号的 \"7\" 是文字纸条，和数字混加会报 TypeError"
       }
     },
     {
@@ -705,9 +697,9 @@
         "// / %",
         "**"
       ],
-      "task": "收银台旁边的打包台上堆着 17 件零食，店员拿出便利店的中号购物袋——每个袋子最多装 5 件。如果用普通除法算 `17 / 5`，会得到 `3.4` 个袋子，但现实里你没法撕出 0.4 个塑料袋！店员真正想知道的是两个整数问题：**能装满几整袋？打包台上还剩几件零头？**",
-      "introText": "收银台旁边的打包台上堆着 17 件零食，店员拿出便利店的中号购物袋——每个袋子最多装 5 件。如果用普通除法算 `17 / 5`，会得到 `3.4` 个袋子，但现实里你没法撕出 0.4 个塑料袋！店员真正想知道的是两个整数问题：**能装满几整袋？打包台上还剩几件零头？**",
-      "keyTakeaway": "收银台旁边的打包台上堆着 17 件零食，店员拿出便利店的中号购物袋——每个袋子最多装 5 件。如果用普通除法算 `17 / 5`，会得到 `3.4` 个袋子，但现实里你没法撕出 0.4 个塑料袋！店员真正想知道的是两个整数问题：**能装满几整袋？打包台上还剩几件零头？**",
+      "task": "上一节刚学会用 `/` 算单瓶均价，可收银台旁边的打包台上堆着 17 件零食，店员拿出便利店的中号购物袋——每个袋子最多装 5 件。如果用普通除法算 `17 / 5`，会得到 `3.4` 个袋子，但现实里你没法撕出 0.4 个塑料袋！店员真正想知道的是两个整数问题：**能装满几整袋？打包台上还剩几件零头？**",
+      "introText": "上一节刚学会用 `/` 算单瓶均价，可收银台旁边的打包台上堆着 17 件零食，店员拿出便利店的中号购物袋——每个袋子最多装 5 件。如果用普通除法算 `17 / 5`，会得到 `3.4` 个袋子，但现实里你没法撕出 0.4 个塑料袋！店员真正想知道的是两个整数问题：**能装满几整袋？打包台上还剩几件零头？**",
+      "keyTakeaway": "上一节刚学会用 `/` 算单瓶均价，可收银台旁边的打包台上堆着 17 件零食，店员拿出便利店的中号购物袋——每个袋子最多装 5 件。如果用普通除法算 `17 / 5`，会得到 `3.4` 个袋子，但现实里你没法撕出 0.4 个塑料袋！店员真正想知道的是两个整数问题：**能装满几整袋？打包台上还剩几件零头？**",
       "lessonSections": [],
       "practiceSection": null,
       "summarySection": null,
@@ -757,9 +749,9 @@
         "bill = 0",
         "points = 100"
       ],
-      "task": "顾客在便利店一路逛、一路往购物篮里添东西，收银机屏幕上的小计金额也在原地滚雪球：先是 `0` 元，加一瓶豆浆变成 `5` 元，加一个三明治变成 `17` 元，刷一张 3 元优惠券减成 `14` 元。每次都写 `total = total + 5` 显得啰嗦，Python 为这种“在自己身上加减乘除”准备了顺手的快捷写法：**复合赋值运算符**。",
-      "introText": "顾客在便利店一路逛、一路往购物篮里添东西，收银机屏幕上的小计金额也在原地滚雪球：先是 `0` 元，加一瓶豆浆变成 `5` 元，加一个三明治变成 `17` 元，刷一张 3 元优惠券减成 `14` 元。每次都写 `total = total + 5` 显得啰嗦，Python 为这种“在自己身上加减乘除”准备了顺手的快捷写法：**复合赋值运算符**。",
-      "keyTakeaway": "顾客在便利店一路逛、一路往购物篮里添东西，收银机屏幕上的小计金额也在原地滚雪球：先是 `0` 元，加一瓶豆浆变成 `5` 元，加一个三明治变成 `17` 元，刷一张 3 元优惠券减成 `14` 元。每次都写 `total = total + 5` 显得啰嗦，Python 为这种“在自己身上加减乘除”准备了顺手的快捷写法：**复合赋值运算符**。",
+      "task": "算完整袋和零头，结账时顾客一边往购物篮里添东西，收银机屏幕上的小计金额也在原地滚动：先是 `0` 元，加一瓶豆浆变成 `5` 元，加一个三明治变成 `17` 元，刷一张 3 元优惠券减成 `14` 元。每次都写 `total = total + 5` 显得啰嗦，Python 为这种“在自己身上加减乘除”准备了顺手的快捷写法：**复合赋值运算符**。",
+      "introText": "算完整袋和零头，结账时顾客一边往购物篮里添东西，收银机屏幕上的小计金额也在原地滚动：先是 `0` 元，加一瓶豆浆变成 `5` 元，加一个三明治变成 `17` 元，刷一张 3 元优惠券减成 `14` 元。每次都写 `total = total + 5` 显得啰嗦，Python 为这种“在自己身上加减乘除”准备了顺手的快捷写法：**复合赋值运算符**。",
+      "keyTakeaway": "算完整袋和零头，结账时顾客一边往购物篮里添东西，收银机屏幕上的小计金额也在原地滚动：先是 `0` 元，加一瓶豆浆变成 `5` 元，加一个三明治变成 `17` 元，刷一张 3 元优惠券减成 `14` 元。每次都写 `total = total + 5` 显得啰嗦，Python 为这种“在自己身上加减乘除”准备了顺手的快捷写法：**复合赋值运算符**。",
       "lessonSections": [],
       "practiceSection": null,
       "summarySection": null,
@@ -803,9 +795,9 @@
         "bento = 14",
         "avg_price = (12 + 8 + 10) / 3"
       ],
-      "task": "便利店搞深夜促销：买一个 14 元便当和一瓶 6 元果汁，**总价打 8 折**。如果粗心在代码里直接敲 `14 + 6 * 0.8`，收银机会先给 6 元果汁打 8 折，再加回 14 元原价便当，多收了顾客 2.8 元！和小学数学一样，Python 算长算式时也有严格的先后规矩，这就是**运算优先级**。",
-      "introText": "便利店搞深夜促销：买一个 14 元便当和一瓶 6 元果汁，**总价打 8 折**。如果粗心在代码里直接敲 `14 + 6 * 0.8`，收银机会先给 6 元果汁打 8 折，再加回 14 元原价便当，多收了顾客 2.8 元！和小学数学一样，Python 算长算式时也有严格的先后规矩，这就是**运算优先级**。",
-      "keyTakeaway": "便利店搞深夜促销：买一个 14 元便当和一瓶 6 元果汁，**总价打 8 折**。如果粗心在代码里直接敲 `14 + 6 * 0.8`，收银机会先给 6 元果汁打 8 折，再加回 14 元原价便当，多收了顾客 2.8 元！和小学数学一样，Python 算长算式时也有严格的先后规矩，这就是**运算优先级**。",
+      "task": "用 `+=`、`*=` 算得越来越顺手，可便利店搞深夜促销时却出了个小差错：买一个 14 元便当和一瓶 6 元果汁，**总价打 8 折**。如果粗心在代码里直接敲 `14 + 6 * 0.8`，收银机会先给 6 元果汁打 8 折，再加回 14 元原价便当，多收了顾客 2.8 元！和小学数学一样，Python 算长算式时也有严格的先后规矩，这就是**运算优先级**。",
+      "introText": "用 `+=`、`*=` 算得越来越顺手，可便利店搞深夜促销时却出了个小差错：买一个 14 元便当和一瓶 6 元果汁，**总价打 8 折**。如果粗心在代码里直接敲 `14 + 6 * 0.8`，收银机会先给 6 元果汁打 8 折，再加回 14 元原价便当，多收了顾客 2.8 元！和小学数学一样，Python 算长算式时也有严格的先后规矩，这就是**运算优先级**。",
+      "keyTakeaway": "用 `+=`、`*=` 算得越来越顺手，可便利店搞深夜促销时却出了个小差错：买一个 14 元便当和一瓶 6 元果汁，**总价打 8 折**。如果粗心在代码里直接敲 `14 + 6 * 0.8`，收银机会先给 6 元果汁打 8 折，再加回 14 元原价便当，多收了顾客 2.8 元！和小学数学一样，Python 算长算式时也有严格的先后规矩，这就是**运算优先级**。",
       "lessonSections": [],
       "practiceSection": null,
       "summarySection": null,
@@ -857,7 +849,7 @@
       "practiceSteps": [
         {
           "title": "动手小练习 · 本章综合实战：便利店满袋组合优惠结算",
-          "desc": "便利店新上线“饮料箱满赠”核算：每瓶矿泉水 `3` 元，每 `6` 瓶打成 1 提，每满 1 提立减 `2` 元（不收袋子费）。顾客买了 `20` 瓶矿泉水，请计算满提数 `packs`、零散瓶数 `loose` 和最终实付金额 `pay`，依次打印出来（预期输出：`3`、`2`、`54`）。",
+          "desc": "便利店新上线“可乐整提满赠”核算：每瓶可乐 `3` 元，每 `6` 瓶打成 1 提，每满 1 提立减 `2` 元（不收袋子费）。顾客买了 `20` 瓶可乐，请计算满提数 `packs`、零散瓶数 `loose` 和最终实付金额 `pay`，依次打印出来（预期输出：`3`、`2`、`54`）。",
           "code": "bottles = 20\nprice = 3\npacks = bottles // 6\n# 请在下方补全你的代码，并点击「运行代码」验证输出\n",
           "actionLabel": "载入练习模板"
         }
@@ -888,17 +880,17 @@
         "+ / *",
         "\\n / \\t"
       ],
-      "task": "清晨的咖啡厅飘出烘焙香气，窗口旁的小票打印机正准备打出今天第一张取餐单。小票上既要把“冰”和“美式”拼在一起，又要打出一整行 `--------------------` 分割线，还要让不同项目自动换行、对齐——这些全靠字符串自带的几个小机关。",
-      "introText": "清晨的咖啡厅飘出烘焙香气，窗口旁的小票打印机正准备打出今天第一张取餐单。小票上既要把“冰”和“美式”拼在一起，又要打出一整行 `--------------------` 分割线，还要让不同项目自动换行、对齐——这些全靠字符串自带的几个小机关。",
-      "keyTakeaway": "清晨的咖啡厅飘出烘焙香气，窗口旁的小票打印机正准备打出今天第一张取餐单。小票上既要把“冰”和“美式”拼在一起，又要打出一整行 `--------------------` 分割线，还要让不同项目自动换行、对齐——这些全靠字符串自带的几个小机关。",
+      "task": "第 02 章我们把 `+` 和 `*` 用在数字上做加法和乘法；这一节来到咖啡厅窗口，小票打印机正准备打出今天第一张取餐单——当 `+` 和 `*` 遇上文字时，既能把“冰”和“美式”拼在一起，又能打出一整行 `------------------` 分割线。",
+      "introText": "第 02 章我们把 `+` 和 `*` 用在数字上做加法和乘法；这一节来到咖啡厅窗口，小票打印机正准备打出今天第一张取餐单——当 `+` 和 `*` 遇上文字时，既能把“冰”和“美式”拼在一起，又能打出一整行 `------------------` 分割线。",
+      "keyTakeaway": "第 02 章我们把 `+` 和 `*` 用在数字上做加法和乘法；这一节来到咖啡厅窗口，小票打印机正准备打出今天第一张取餐单——当 `+` 和 `*` 遇上文字时，既能把“冰”和“美式”拼在一起，又能打出一整行 `------------------` 分割线。",
       "lessonSections": [],
       "practiceSection": null,
       "summarySection": null,
       "practiceSteps": [
         {
           "title": "动手小练习 · 字符串拼接 `+`、重复 `*` 与转义 `\\n \\t`",
-          "desc": "用 `*` 生成一条由 `12` 个 `=` 组成的横线 `line`，再用 `+` 和 `\\n` 把 `\"咖啡厅开业\"` 与 `\"拿铁\\t22元\"` 拼成一张简短告示并打印（上下各一条横线）。",
-          "code": "line = \"=\" * 12\nnotice = line + \"\\n咖啡厅开业\\n拿铁\\t22元\\n\" + line\n# 请在下方补全你的代码，并点击「运行代码」验证输出\n",
+          "desc": "用 `*` 生成一条由 `12` 个 `=` 组成的横线 `line`，再用 `+` 和 `\\n` 把 `\"咖啡厅开业\"` 与 `\"冰美式\\t18元\"` 拼成一张简短告示并打印（上下各一条横线）。",
+          "code": "line = \"=\" * 12\nnotice = line + \"\\n咖啡厅开业\\n冰美式\\t18元\\n\" + line\n# 请在下方补全你的代码，并点击「运行代码」验证输出\n",
           "actionLabel": "载入练习模板"
         }
       ],
@@ -907,17 +899,17 @@
           "index": 0,
           "sectionNum": 1,
           "sectionTitle": "1. 用 `+` 拼接文字，用 `*` 重复文字",
-          "code": "temp = \"冰\"\ndrink = \"燕麦拿铁\"\nfull_name = temp + drink      # 字符串 + 字符串：首尾粘在一起\n\ndivider = \"-\" * 18            # 字符串 * 整数：把 \"-\" 重复印 18 次\n\nprint(divider)\nprint(\"饮品: \" + full_name)\nprint(divider)"
+          "code": "temp = \"冰\"\ndrink = \"美式\"\nfull_name = temp + drink      # 字符串 + 字符串：首尾粘在一起\n\ndivider = \"-\" * 18            # 字符串 * 整数：把 \"-\" 重复印 18 次\n\nprint(divider)\nprint(\"饮品: \" + full_name)\nprint(divider)"
         },
         {
           "index": 1,
           "sectionNum": 2,
           "sectionTitle": "2. 转义字符 `\\n` 换行与 `\\t` 制表对齐",
-          "code": "receipt = \"咖啡厅\\n品名\\t价格\\n冰美式\\t18元\\n生椰拿铁\\t22元\"\nprint(receipt)\nprint(\"招牌提示：\\\"少冰不减浓缩\\\"\")"
+          "code": "receipt = \"咖啡厅\\n品名\\t价格\\n冰美式\\t18元\\n热美式\\t20元\"\nprint(receipt)\nprint(\"招牌提示：\\\"少冰不减浓缩\\\"\")"
         }
       ],
       "review": {
-        "output": "运行练习参考代码后预期输出：\n============\n咖啡厅开业\n拿铁\t22元\n============",
+        "output": "运行练习参考代码后预期输出：\n============\n咖啡厅开业\n冰美式\t18元\n============",
         "boundary": "str 和 int 不能直接相加，报 TypeError"
       }
     },
@@ -999,7 +991,7 @@
           "index": 0,
           "sectionNum": 1,
           "sectionTitle": "1. 在引号前加一个 `f`，用 `{}` 直接填空",
-          "code": "drink = \"生椰拿铁\"\ncups = 2\nunit_price = 22.5\n\nprint(f\"饮品：{drink}，数量：{cups}杯\")\nprint(f\"小计：{unit_price * cups}元\")"
+          "code": "drink = \"冰美式\"\ncups = 2\nunit_price = 22.5\n\nprint(f\"饮品：{drink}，数量：{cups}杯\")\nprint(f\"小计：{unit_price * cups}元\")"
         },
         {
           "index": 1,
@@ -1066,23 +1058,23 @@
       "chapterSlug": "03-kiosk",
       "stageId": 1,
       "isCapstone": true,
-      "title": "常用方法（`strip/lower/upper/replace/split/join`）与点单小票实战",
-      "conceptsRaw": "strip / lower / upper / replace、split / join、raw_ticket = \"  a08-生椰拿铁  \"",
+      "title": "常用方法（`strip/lower/upper/replace/find/count`）与点单小票实战",
+      "conceptsRaw": "strip / lstrip / rstrip / lower / upper / replace、find / count、raw_ticket = \"  a08-冰美式  \"",
       "concepts": [
-        "strip / lower / upper / replace",
-        "split / join",
-        "raw_ticket = \"  a08-生椰拿铁  \""
+        "strip / lstrip / rstrip / lower / upper / replace",
+        "find / count",
+        "raw_ticket = \"  a08-冰美式  \""
       ],
-      "task": "顾客在咖啡厅的触摸屏上备注口味，敲出来的文字往往五花八门：开头末尾多按了空格 `\"  iced latte  \"`，大小写乱七八糟 `\"oAt MiLk\"`，还夹着杂乱的分隔符。打印正式取餐小票前，我们要给这条文字纸带做一次“美颜清洗”——这就是**字符串方法（String Methods）**，用“字符串 + 点 `.` + 方法名 `()`”来调用。",
-      "introText": "顾客在咖啡厅的触摸屏上备注口味，敲出来的文字往往五花八门：开头末尾多按了空格 `\"  iced latte  \"`，大小写乱七八糟 `\"oAt MiLk\"`，还夹着杂乱的分隔符。打印正式取餐小票前，我们要给这条文字纸带做一次“美颜清洗”——这就是**字符串方法（String Methods）**，用“字符串 + 点 `.` + 方法名 `()`”来调用。",
-      "keyTakeaway": "拼接、重复与转义：`+` 拼文字、`*` 重复文字；`\\n` 换行、`\\t` 制表对齐。；输入与转换：`input()` 拿到的永远是字符串 `str`；算账前用 `int()` / `float()` 转成数字，需要拼字时用 `str()` 或 `f-string`。；f-string 排版：引号前加 `f`，用 `{变量}` 直接填空，金额统一用 `{amount:.2f}` 保留两位小数。；索引与切片：正索引从 `0` 开始、负索引从 `-1` 倒数；切片 `[start:stop]` 永远含头不含尾，字符串本身不可原地修改。；常用方法：`strip()` 去首尾空白、`lower()/upper()` 变大小写、`replace()` 替换、`split()` 切开、`胶水.join()` 粘回；调用后记得用变量接住新结果。",
+      "task": "上一节我们已经能用切片拆开规整的 `\"A08-冰美式\"` 了。可真实顾客在点单屏上敲的备注往往五花八门：开头末尾多按了空格 `\"  iced coffee  \"`，大小写乱七八糟 `\"iCeD cOfFeE\"`。打印正式小票前，我们要给这条文字纸带做一次“美颜清洗”——这就是**字符串方法（String Methods）**，用“字符串 + 点 `.` + 方法名 `()`”来调用。",
+      "introText": "上一节我们已经能用切片拆开规整的 `\"A08-冰美式\"` 了。可真实顾客在点单屏上敲的备注往往五花八门：开头末尾多按了空格 `\"  iced coffee  \"`，大小写乱七八糟 `\"iCeD cOfFeE\"`。打印正式小票前，我们要给这条文字纸带做一次“美颜清洗”——这就是**字符串方法（String Methods）**，用“字符串 + 点 `.` + 方法名 `()`”来调用。",
+      "keyTakeaway": "拼接、重复与转义：`+` 拼文字、`*` 重复文字；`\\n` 换行、`\\t` 制表对齐。；输入与转换：`input()` 拿到的永远是字符串 `str`；算账前用 `int()` / `float()` 转成数字，需要拼字时用 `str()` 或 `f-string`。；f-string 排版：引号前加 `f`，用 `{变量}` 直接填空，金额统一用 `{amount:.2f}` 保留两位小数。；索引与切片：正索引从 `0` 开始、负索引从 `-1` 倒数；切片 `[start:stop]` 永远含头不含尾，字符串本身不可原地修改。；常用方法：`strip() / lstrip() / rstrip()` 去空白、`lower() / upper()` 变大小写、`replace()` 替换、`find()` 查找、`count()` 计数；调用后记得用变量接住新结果（`.split()` / `.join()` 将在第 07 章学完列表后解锁）。",
       "lessonSections": [],
       "practiceSection": null,
       "summarySection": null,
       "practiceSteps": [
         {
-          "title": "动手小练习 · 常用方法（`strip/lower/upper/replace/split/join`）与点单小票实战",
-          "desc": "咖啡厅收到一条乱糟糟的取餐备注：`raw = \"  b15:冰美式|去冰|加浓  \"`。请完成以下操作： 1. 先用 `.strip()` 去首尾空格、`.upper()` 统一大写，存入 `clean`； 2. 用切片从 `clean` 取出取餐号 `no`（前 3 位 `\"B15\"`）和后面的内容 `detail`（从索引 4 到末尾）； 3. 把 `detail` 按 `\"|\"` 切开，再用 `\" · \"` 重新粘成 `pretty_detail`； 4. 用 `f-string` 打印 `\"取餐号 B15 -> 冰美式 · 去冰 · 加浓\"`。",
+          "title": "动手小练习 · 常用方法（`strip/lower/upper/replace/find/count`）与点单小票实战",
+          "desc": "咖啡厅收到一条乱糟糟的取餐备注：`raw = \"  b15:冰美式|去冰|加浓  \"`。请完成以下操作： 1. 先用 `.strip()` 去首尾空格、`.upper()` 统一大写，存入 `clean`； 2. 用切片从 `clean` 取出取餐号 `no`（前 3 位 `\"B15\"`）和后面的内容 `detail`（从索引 4 到末尾）； 3. 用 `.replace(\"|\", \" · \")` 把 `detail` 里的竖线换成 `\" · \"`，存入 `pretty_detail`； 4. 用 `f-string` 打印 `\"取餐号 B15 -> 冰美式 · 去冰 · 加浓\"`。",
           "code": "raw = \"  b15:冰美式|去冰|加浓  \"\nclean = raw.strip().upper()\nno = clean[:3]\n# 请在下方补全你的代码，并点击「运行代码」验证输出\n",
           "actionLabel": "载入练习模板"
         }
@@ -1091,20 +1083,20 @@
         {
           "index": 0,
           "sectionNum": 1,
-          "sectionTitle": "1. 清洗与变形四招：`strip`、`lower`、`upper`、`replace`",
-          "code": "raw_note = \"  Iced Latte, less sugar  \"\n\nclean = raw_note.strip()                      # 去掉首尾多余空格（和换行）\nlower_text = clean.lower()                    # 全部变小写\nupper_text = clean.upper()                    # 全部变大写\ncn_text = lower_text.replace(\"less sugar\", \"少糖\")  # 替换指定片段\n\nprint(\"原样:\", f\"[{raw_note}]\")\nprint(\"去空格:\", f\"[{clean}]\")\nprint(\"全小写:\", lower_text)\nprint(\"全大写:\", upper_text)\nprint(\"替换后:\", cn_text)"
+          "sectionTitle": "1. 清洗与变形：`strip`、`lstrip`、`rstrip`、`lower`、`upper`、`replace`",
+          "code": "raw_note = \"  Iced Coffee, less sugar  \"\n\nclean = raw_note.strip()                       # 去掉首尾多余空格（和换行）\nleft_clean = raw_note.lstrip()                 # 只去开头空格\nright_clean = raw_note.rstrip()                # 只去结尾空格\nlower_text = clean.lower()                     # 全部变小写\nupper_text = clean.upper()                     # 全部变大写\ncn_text = lower_text.replace(\"less sugar\", \"少糖\")  # 替换指定片段\n\nprint(\"原样:\", f\"[{raw_note}]\")\nprint(\"去空格:\", f\"[{clean}]\")\nprint(\"全小写:\", lower_text)\nprint(\"全大写:\", upper_text)\nprint(\"替换后:\", cn_text)"
         },
         {
           "index": 1,
           "sectionNum": 2,
-          "sectionTitle": "2. 切开与粘回一对宝：`split` 与 `join`",
-          "code": "raw_tags = \"  燕麦奶,少冰,半糖  \"\nparts = raw_tags.strip().split(\",\")     # 先去首尾空格，再按 \",\" 切开\npretty_tags = \" / \".join(parts)         # 用 \" / \" 把切开的几段重新粘回一条文字\n\nprint(\"切开后:\", parts)\nprint(\"粘回后:\", pretty_tags)"
+          "sectionTitle": "2. 查找与计数：`find` 和 `count`",
+          "code": "ticket = \"A08-冰美式-少冰-少糖\"\ndash_pos = ticket.find(\"-\")       # 找第一个 \"-\" 的索引（找不到返回 -1）\nless_cnt = ticket.count(\"少\")     # 数 \"少\" 一共出现了几次\n\nprint(\"第一个横杠位置:\", dash_pos)\nprint(\"提到“少”的次数:\", less_cnt)"
         },
         {
           "index": 2,
           "sectionNum": 3,
           "sectionTitle": "3. 综合实战：打印一张完整的咖啡厅小票",
-          "code": "# 模拟点单屏传来的原始订单文字\nraw_ticket = \"  a08-生椰拿铁  \"\nraw_tags = \"  燕麦奶,少冰,不加糖  \"\nraw_price = \"22.5\"\nraw_cups = \"2\"\n\n# 1. 清洗与拆解单号、饮品名\nclean_ticket = raw_ticket.strip().upper()   # \"A08-生椰拿铁\"\norder_no = clean_ticket[:3]                 # \"A08\"\ndrink_name = clean_ticket[4:]               # \"生椰拿铁\"\n\n# 2. 清洗并重排定制标签\ntags_text = \" / \".join(raw_tags.strip().replace(\"不加糖\", \"无糖\").split(\",\"))\n\n# 3. 转换数字并算总价\nunit_price = float(raw_price)\ncups = int(raw_cups)\ntotal = unit_price * cups\n\n# 4. 打印漂亮小票\nline = \"-\" * 24\nprint(line)\nprint(\"      咖啡厅\")\nprint(line)\nprint(f\"取餐号：{order_no}\")\nprint(f\"饮品：{drink_name} x {cups}\")\nprint(f\"定制：{tags_text}\")\nprint(f\"单价：¥{unit_price:.2f}\")\nprint(f\"实付：¥{total:.2f}\")\nprint(line)"
+          "code": "# 模拟点单屏传来的原始订单文字\nraw_ticket = \"  a08-冰美式  \"\nraw_tags = \"  少冰,不加糖  \"\nraw_price = \"22.5\"\nraw_cups = \"2\"\n\n# 1. 清洗与拆解单号、饮品名\nclean_ticket = raw_ticket.strip().upper()   # \"A08-冰美式\"\norder_no = clean_ticket[:3]                 # \"A08\"\ndrink_name = clean_ticket[4:]               # \"冰美式\"\n\n# 2. 清洗并重排定制标签（全程返回新字符串）\ntags_text = raw_tags.strip().replace(\"不加糖\", \"无糖\").replace(\",\", \" / \")\n\n# 3. 转换数字并算总价\nunit_price = float(raw_price)\ncups = int(raw_cups)\ntotal = unit_price * cups\n\n# 4. 打印漂亮小票\nline = \"-\" * 24\nprint(line)\nprint(\"      咖啡厅\")\nprint(line)\nprint(f\"取餐号：{order_no}\")\nprint(f\"饮品：{drink_name} x {cups}\")\nprint(f\"定制：{tags_text}\")\nprint(f\"单价：¥{unit_price:.2f}\")\nprint(f\"实付：¥{total:.2f}\")\nprint(line)"
         }
       ],
       "review": {
@@ -1125,9 +1117,9 @@
         "True / False",
         "order_amount = 35"
       ],
-      "task": "甜品外送屋刚刚上线自动分单闸机。每当一笔订单滑上传送带，闸机顶上的感应灯只会亮两种颜色：**绿灯 `True`（条件成立）** 或 **红灯 `False`（条件不成立）**。在 Python 里，专门用来表示“成立 / 不成立”的数据类型，就叫**布尔值（Boolean，简写 `bool`）**。",
-      "introText": "甜品外送屋刚刚上线自动分单闸机。每当一笔订单滑上传送带，闸机顶上的感应灯只会亮两种颜色：**绿灯 `True`（条件成立）** 或 **红灯 `False`（条件不成立）**。在 Python 里，专门用来表示“成立 / 不成立”的数据类型，就叫**布尔值（Boolean，简写 `bool`）**。",
-      "keyTakeaway": "甜品外送屋刚刚上线自动分单闸机。每当一笔订单滑上传送带，闸机顶上的感应灯只会亮两种颜色：**绿灯 `True`（条件成立）** 或 **红灯 `False`（条件不成立）**。在 Python 里，专门用来表示“成立 / 不成立”的数据类型，就叫**布尔值（Boolean，简写 `bool`）**。",
+      "task": "前三章已经能算账、处理点单文字并打印小票了。现在来到甜品外送屋，门口刚刚上线自动分单闸机——每当一笔订单滑上传送带，闸机顶上的感应灯会自己判断满没满 30 元，只亮两种颜色：**绿灯 `True`（条件成立）** 或 **红灯 `False`（条件不成立）**。在 Python 里，专门用来表示“成立 / 不成立”的数据类型，就叫**布尔值（Boolean，简写 `bool`）**。",
+      "introText": "前三章已经能算账、处理点单文字并打印小票了。现在来到甜品外送屋，门口刚刚上线自动分单闸机——每当一笔订单滑上传送带，闸机顶上的感应灯会自己判断满没满 30 元，只亮两种颜色：**绿灯 `True`（条件成立）** 或 **红灯 `False`（条件不成立）**。在 Python 里，专门用来表示“成立 / 不成立”的数据类型，就叫**布尔值（Boolean，简写 `bool`）**。",
+      "keyTakeaway": "前三章已经能算账、处理点单文字并打印小票了。现在来到甜品外送屋，门口刚刚上线自动分单闸机——每当一笔订单滑上传送带，闸机顶上的感应灯会自己判断满没满 30 元，只亮两种颜色：**绿灯 `True`（条件成立）** 或 **红灯 `False`（条件不成立）**。在 Python 里，专门用来表示“成立 / 不成立”的数据类型，就叫**布尔值（Boolean，简写 `bool`）**。",
       "lessonSections": [],
       "practiceSection": null,
       "summarySection": null,
@@ -1150,7 +1142,7 @@
           "index": 1,
           "sectionNum": 2,
           "sectionTitle": "2. 用 6 种比较运算符让电脑自动亮灯",
-          "code": "order_amount = 35\noutdoor_temp = 28\ndessert = \"芒果班戟\"\n\nprint(\"满 30 元免运费吗？\", order_amount >= 30)\nprint(\"刚好 35 元吗？\", order_amount == 35)\nprint(\"不是提拉米苏吗？\", dessert != \"提拉米苏\")\nprint(\"室外低于 25 度吗？\", outdoor_temp < 25)"
+          "code": "order_amount = 35\noutdoor_temp = 28\ndessert = \"草莓蛋糕\"\n\nprint(\"满 30 元免运费吗？\", order_amount >= 30)\nprint(\"刚好 35 元吗？\", order_amount == 35)\nprint(\"不是巧克力蛋糕吗？\", dessert != \"巧克力蛋糕\")\nprint(\"室外低于 25 度吗？\", outdoor_temp < 25)"
         }
       ],
       "review": {
@@ -1171,9 +1163,9 @@
         "if",
         "if...else"
       ],
-      "task": "有了红绿灯（`True / False`），闸机还必须会**分流动作**：如果订单里含冰淇淋，就拐进支路“多塞一个冰袋”；如果订单满 30 元，走“免运费通道”，否则走“加收 5 元运费通道”。这就是编程里最重要的转折点——`if` 条件判断。",
-      "introText": "有了红绿灯（`True / False`），闸机还必须会**分流动作**：如果订单里含冰淇淋，就拐进支路“多塞一个冰袋”；如果订单满 30 元，走“免运费通道”，否则走“加收 5 元运费通道”。这就是编程里最重要的转折点——`if` 条件判断。",
-      "keyTakeaway": "有了红绿灯（`True / False`），闸机还必须会**分流动作**：如果订单里含冰淇淋，就拐进支路“多塞一个冰袋”；如果订单满 30 元，走“免运费通道”，否则走“加收 5 元运费通道”。这就是编程里最重要的转折点——`if` 条件判断。",
+      "task": "上一节我们已经让闸机学会亮红绿灯（`True / False`），接下来还要让它真正**分流动作**：如果订单里含冰淇淋，就拐进支路“多塞一个冰袋”；如果订单满 30 元，走“免运费通道”，否则走“加收 5 元运费通道”。这就是编程里最重要的转折点——`if` 条件判断。",
+      "introText": "上一节我们已经让闸机学会亮红绿灯（`True / False`），接下来还要让它真正**分流动作**：如果订单里含冰淇淋，就拐进支路“多塞一个冰袋”；如果订单满 30 元，走“免运费通道”，否则走“加收 5 元运费通道”。这就是编程里最重要的转折点——`if` 条件判断。",
+      "keyTakeaway": "上一节我们已经让闸机学会亮红绿灯（`True / False`），接下来还要让它真正**分流动作**：如果订单里含冰淇淋，就拐进支路“多塞一个冰袋”；如果订单满 30 元，走“免运费通道”，否则走“加收 5 元运费通道”。这就是编程里最重要的转折点——`if` 条件判断。",
       "lessonSections": [],
       "practiceSection": null,
       "summarySection": null,
@@ -1217,9 +1209,9 @@
         "if...elif...else",
         "amount = 120"
       ],
-      "task": "如果甜品外送屋不止“免运费”和“收运费”两档，而是按实付金额分了 4 档赠礼： 面对“三选一、四选一”的多通道分流，Python 用 **`elif`**（`else if` 的缩写，意思是“否则如果”）把多道闸机串在一起！",
-      "introText": "如果甜品外送屋不止“免运费”和“收运费”两档，而是按实付金额分了 4 档赠礼： 面对“三选一、四选一”的多通道分流，Python 用 **`elif`**（`else if` 的缩写，意思是“否则如果”）把多道闸机串在一起！",
-      "keyTakeaway": "如果甜品外送屋不止“免运费”和“收运费”两档，而是按实付金额分了 4 档赠礼： 面对“三选一、四选一”的多通道分流，Python 用 **`elif`**（`else if` 的缩写，意思是“否则如果”）把多道闸机串在一起！",
+      "task": "上一节的 `if...else` 只处理了二选一。如果甜品外送屋按实付金额分了 4 档赠礼： 面对“三选一、四选一”的多通道分流，Python 用 **`elif`**（`else if` 的缩写，意思是“否则如果”）把多道闸机串在一起！",
+      "introText": "上一节的 `if...else` 只处理了二选一。如果甜品外送屋按实付金额分了 4 档赠礼： 面对“三选一、四选一”的多通道分流，Python 用 **`elif`**（`else if` 的缩写，意思是“否则如果”）把多道闸机串在一起！",
+      "keyTakeaway": "上一节的 `if...else` 只处理了二选一。如果甜品外送屋按实付金额分了 4 档赠礼： 面对“三选一、四选一”的多通道分流，Python 用 **`elif`**（`else if` 的缩写，意思是“否则如果”）把多道闸机串在一起！",
       "lessonSections": [],
       "practiceSection": null,
       "summarySection": null,
@@ -1263,9 +1255,9 @@
         "and / or / not",
         "note = \"\""
       ],
-      "task": "现实中的外送规则往往不只看一个条件： Python 直接借用了三个最常见的英文词 `and`、`or`、`not` 来组合条件，读起来就像自然语言一样顺口。",
-      "introText": "现实中的外送规则往往不只看一个条件： Python 直接借用了三个最常见的英文词 `and`、`or`、`not` 来组合条件，读起来就像自然语言一样顺口。",
-      "keyTakeaway": "现实中的外送规则往往不只看一个条件： Python 直接借用了三个最常见的英文词 `and`、`or`、`not` 来组合条件，读起来就像自然语言一样顺口。",
+      "task": "学会了单条件和多档分流，但现实中的外送规则往往不只看一个条件： Python 直接借用了三个最常见的英文词 `and`、`or`、`not` 来组合条件，读起来就像自然语言一样顺口。",
+      "introText": "学会了单条件和多档分流，但现实中的外送规则往往不只看一个条件： Python 直接借用了三个最常见的英文词 `and`、`or`、`not` 来组合条件，读起来就像自然语言一样顺口。",
+      "keyTakeaway": "学会了单条件和多档分流，但现实中的外送规则往往不只看一个条件： Python 直接借用了三个最常见的英文词 `and`、`or`、`not` 来组合条件，读起来就像自然语言一样顺口。",
       "lessonSections": [],
       "practiceSection": null,
       "summarySection": null,
@@ -1304,9 +1296,9 @@
       "stageId": 1,
       "isCapstone": true,
       "title": "本章综合实战：甜品外送运费与会员规则",
-      "conceptsRaw": "dessert = \"芒果千层\"",
+      "conceptsRaw": "dessert = \"草莓蛋糕\"",
       "concepts": [
-        "dessert = \"芒果千层\""
+        "dessert = \"草莓蛋糕\""
       ],
       "task": "现在把甜品外送屋门前的所有红绿灯闸机连成一条完整的自动分单流水线！每笔订单进来后，系统会自动检查 **会员折扣、多档运费、冷链保鲜方案、顾客备注清洗**，最后吐出一张清晰准确的外送小票。",
       "introText": "现在把甜品外送屋门前的所有红绿灯闸机连成一条完整的自动分单流水线！每笔订单进来后，系统会自动检查 **会员折扣、多档运费、冷链保鲜方案、顾客备注清洗**，最后吐出一张清晰准确的外送小票。",
@@ -1327,7 +1319,7 @@
           "index": 0,
           "sectionNum": 2,
           "sectionTitle": "2. 完整分单代码与运行结果",
-          "code": "# 订单原始信息\ndessert = \"芒果千层\"\norigin_price = 50.0\nis_member = True\nis_cold = True\noutdoor_temp = 29\nraw_note = \"  请放门口鞋柜上  \"\n\n# 1. 计算会员折后商品价\nif is_member:\n    goods_pay = origin_price * 0.9\n    member_label = \"会员 9 折\"\nelse:\n    goods_pay = origin_price\n    member_label = \"非会员原价\"\n\n# 2. 按规则计算运费（顺序从优惠最高档往下排）\nif is_member or goods_pay >= 60:\n    delivery_fee = 0.0\nelif goods_pay >= 30:\n    delivery_fee = 3.0\nelse:\n    delivery_fee = 6.0\n\n# 3. 决定保鲜包装方案\nif is_cold and outdoor_temp >= 26:\n    pack_plan = \"双倍冰袋 + 保温箱\"\nelif is_cold:\n    pack_plan = \"单冰袋\"\nelse:\n    pack_plan = \"常温手提袋\"\n\n# 4. 清洗并判断顾客备注\nclean_note = raw_note.strip()\nif clean_note:\n    note_display = clean_note\nelse:\n    note_display = \"无\"\n\n# 5. 汇总打印外送小票\nfinal_total = goods_pay + delivery_fee\nline = \"=\" * 24\nprint(line)\nprint(\"      甜品外送屋\")\nprint(line)\nprint(f\"甜品：{dessert}（{member_label}）\")\nprint(f\"商品折后：¥{goods_pay:.2f}\")\nprint(f\"配送运费：¥{delivery_fee:.2f}\")\nprint(f\"合计实付：¥{final_total:.2f}\")\nprint(f\"打包方案：{pack_plan}\")\nprint(f\"顾客备注：{note_display}\")\nprint(line)"
+          "code": "# 订单原始信息\ndessert = \"草莓蛋糕\"\norigin_price = 50.0\nis_member = True\nis_cold = True\noutdoor_temp = 29\nraw_note = \"  请放门口鞋柜上  \"\n\n# 1. 计算会员折后商品价\nif is_member:\n    goods_pay = origin_price * 0.9\n    member_label = \"会员 9 折\"\nelse:\n    goods_pay = origin_price\n    member_label = \"非会员原价\"\n\n# 2. 按规则计算运费（顺序从优惠最高档往下排）\nif is_member or goods_pay >= 60:\n    delivery_fee = 0.0\nelif goods_pay >= 30:\n    delivery_fee = 3.0\nelse:\n    delivery_fee = 6.0\n\n# 3. 决定保鲜包装方案\nif is_cold and outdoor_temp >= 26:\n    pack_plan = \"双倍冰袋 + 保温箱\"\nelif is_cold:\n    pack_plan = \"单冰袋\"\nelse:\n    pack_plan = \"常温手提袋\"\n\n# 4. 清洗并判断顾客备注\nclean_note = raw_note.strip()\nif clean_note:\n    note_display = clean_note\nelse:\n    note_display = \"无\"\n\n# 5. 汇总打印外送小票\nfinal_total = goods_pay + delivery_fee\nline = \"=\" * 24\nprint(line)\nprint(\"      甜品外送屋\")\nprint(line)\nprint(f\"甜品：{dessert}（{member_label}）\")\nprint(f\"商品折后：¥{goods_pay:.2f}\")\nprint(f\"配送运费：¥{delivery_fee:.2f}\")\nprint(f\"合计实付：¥{final_total:.2f}\")\nprint(f\"打包方案：{pack_plan}\")\nprint(f\"顾客备注：{note_display}\")\nprint(line)"
         }
       ],
       "review": {
@@ -1349,16 +1341,16 @@
         "range(stop)",
         "for lamp in range(3):"
       ],
-      "task": "傍晚 6 点，河畔大道天色暗了下来。整条路上有 5 盏路灯要一盏一盏点亮，如果每盏都手写一行 `print(...)`，5 盏还能忍，要是有 100 盏灯，手指头都得敲酸。把“重复做同一件事”交给 Python，只需要一个单词：`for`。",
-      "introText": "傍晚 6 点，河畔大道天色暗了下来。整条路上有 5 盏路灯要一盏一盏点亮，如果每盏都手写一行 `print(...)`，5 盏还能忍，要是有 100 盏灯，手指头都得敲酸。把“重复做同一件事”交给 Python，只需要一个单词：`for`。",
-      "keyTakeaway": "傍晚 6 点，河畔大道天色暗了下来。整条路上有 5 盏路灯要一盏一盏点亮，如果每盏都手写一行 `print(...)`，5 盏还能忍，要是有 100 盏灯，手指头都得敲酸。把“重复做同一件事”交给 Python，只需要一个单词：`for`。",
+      "task": "上一章我们学会了用 `if / elif / else` 让程序做一次判断；这一章来到傍晚 6 点的河边大道，整条路上有 5 盏路灯要一盏一盏点亮。如果每盏都手写一行 `print(...)`，5 盏还能忍，要是有 100 盏灯，手指头都得敲酸。把“重复做同一件事”交给 Python，只需要一个单词：`for`。",
+      "introText": "上一章我们学会了用 `if / elif / else` 让程序做一次判断；这一章来到傍晚 6 点的河边大道，整条路上有 5 盏路灯要一盏一盏点亮。如果每盏都手写一行 `print(...)`，5 盏还能忍，要是有 100 盏灯，手指头都得敲酸。把“重复做同一件事”交给 Python，只需要一个单词：`for`。",
+      "keyTakeaway": "上一章我们学会了用 `if / elif / else` 让程序做一次判断；这一章来到傍晚 6 点的河边大道，整条路上有 5 盏路灯要一盏一盏点亮。如果每盏都手写一行 `print(...)`，5 盏还能忍，要是有 100 盏灯，手指头都得敲酸。把“重复做同一件事”交给 Python，只需要一个单词：`for`。",
       "lessonSections": [],
       "practiceSection": null,
       "summarySection": null,
       "practiceSteps": [
         {
           "title": "动手小练习 · 初识 `for` 循环：遍历文字与 `range(stop)`",
-          "desc": "用 `for` 和 `range(4)` 点亮 4 盏路灯，依次打印 `\"0 号灯亮\"`、`\"1 号灯亮\"`、`\"2 号灯亮\"`、`\"3 号灯亮\"`，循环结束后顶格打印 `\"河畔照明就绪\"`。",
+          "desc": "用 `for` 和 `range(4)` 点亮 4 盏路灯，依次打印 `\"0 号灯亮\"`、`\"1 号灯亮\"`、`\"2 号灯亮\"`、`\"3 号灯亮\"`，循环结束后顶格打印 `\"河边照明就绪\"`。",
           "code": "# 请根据左侧题目要求编写 Python 代码，并点击「运行代码」验证输出\n",
           "actionLabel": "载入练习模板"
         }
@@ -1368,7 +1360,7 @@
           "index": 0,
           "sectionNum": 1,
           "sectionTitle": "1. 用 `for` 循环逐字巡检一串文字",
-          "code": "for char in \"河畔大道\":\n    print(\"正在点亮灯牌字：\", char)"
+          "code": "for char in \"河边大道\":\n    print(\"正在点亮灯牌字：\", char)"
         },
         {
           "index": 1,
@@ -1380,11 +1372,11 @@
           "index": 2,
           "sectionNum": 3,
           "sectionTitle": "3. 缩进里的代码会重复，缩进外的只执行一次",
-          "code": "for lamp in range(3):\n    print(f\"第 {lamp + 1} 盏河畔路灯亮起\")\n\nprint(\"全部路灯点亮完毕！\")"
+          "code": "for lamp in range(3):\n    print(f\"第 {lamp + 1} 盏河边路灯亮起\")\n\nprint(\"全部路灯点亮完毕！\")"
         }
       ],
       "review": {
-        "output": "运行练习参考代码后预期输出：\n0 号灯亮\n1 号灯亮\n2 号灯亮\n3 号灯亮\n河畔照明就绪",
+        "output": "运行练习参考代码后预期输出：\n0 号灯亮\n1 号灯亮\n2 号灯亮\n3 号灯亮\n河边照明就绪",
         "boundary": "缺少冒号，触发 SyntaxError"
       }
     },
@@ -1401,16 +1393,16 @@
         "range(start, stop)",
         "if"
       ],
-      "task": "现实里河畔大道的路灯杆上印的是 `1 号、2 号、3 号……`，没人把第一盏叫 `0 号`。而且今晚只需要单独测试 `3 号` 到 `6 号` 这一小段路灯，能不能直接告诉 `range` 从几号开始、到几号停？当然可以！",
-      "introText": "现实里河畔大道的路灯杆上印的是 `1 号、2 号、3 号……`，没人把第一盏叫 `0 号`。而且今晚只需要单独测试 `3 号` 到 `6 号` 这一小段路灯，能不能直接告诉 `range` 从几号开始、到几号停？当然可以！",
-      "keyTakeaway": "现实里河畔大道的路灯杆上印的是 `1 号、2 号、3 号……`，没人把第一盏叫 `0 号`。而且今晚只需要单独测试 `3 号` 到 `6 号` 这一小段路灯，能不能直接告诉 `range` 从几号开始、到几号停？当然可以！",
+      "task": "上一节的 `range(5)` 从 `0` 排到了 `4`，可现实里河边大道的路灯杆上印的是 `1 号、2 号、3 号……`，没人把第一盏叫 `0 号`。而且今晚只需要单独测试 `3 号` 到 `6 号` 这一小段路灯，能不能直接告诉 `range` 从几号开始、到几号停？当然可以！",
+      "introText": "上一节的 `range(5)` 从 `0` 排到了 `4`，可现实里河边大道的路灯杆上印的是 `1 号、2 号、3 号……`，没人把第一盏叫 `0 号`。而且今晚只需要单独测试 `3 号` 到 `6 号` 这一小段路灯，能不能直接告诉 `range` 从几号开始、到几号停？当然可以！",
+      "keyTakeaway": "上一节的 `range(5)` 从 `0` 排到了 `4`，可现实里河边大道的路灯杆上印的是 `1 号、2 号、3 号……`，没人把第一盏叫 `0 号`。而且今晚只需要单独测试 `3 号` 到 `6 号` 这一小段路灯，能不能直接告诉 `range` 从几号开始、到几号停？当然可以！",
       "lessonSections": [],
       "practiceSection": null,
       "summarySection": null,
       "practiceSteps": [
         {
           "title": "动手小练习 · `range(start, stop)`：含头不含尾的编号区间",
-          "desc": "巡检河畔 `4 号` 到 `8 号` 路灯（含 4 号和 8 号），偶数编号打印 `\"X 号灯：河岸侧\"`，奇数编号打印 `\"X 号灯：人行道侧\"`（提示：用 `% 2 == 0` 判断偶数）。",
+          "desc": "巡检河边 `4 号` 到 `8 号` 路灯（含 4 号和 8 号），偶数编号打印 `\"X 号灯：河岸侧\"`，奇数编号打印 `\"X 号灯：人行道侧\"`（提示：用 `% 2 == 0` 判断偶数）。",
           "code": "# 请根据左侧题目要求编写 Python 代码，并点击「运行代码」验证输出\n",
           "actionLabel": "载入练习模板"
         }
@@ -1447,16 +1439,16 @@
         "print(\"--- 深夜单号节能模式 ---\")",
         "for lamp in range(5, 0, -1):"
       ],
-      "task": "到了深夜 11 点，河畔散步的居民寥寥无几。为了节能，路灯系统切换成“单双号模式”——每隔一盏亮一盏；等到了凌晨 1 点，巡灯员又要从大道最远端的 `5 号` 灯往回走到 `1 号` 灯，倒序逐盏熄灭。这些花式走法，只要给 `range` 加上第 3 个数字 `step`（步长）就能轻松搞定。",
-      "introText": "到了深夜 11 点，河畔散步的居民寥寥无几。为了节能，路灯系统切换成“单双号模式”——每隔一盏亮一盏；等到了凌晨 1 点，巡灯员又要从大道最远端的 `5 号` 灯往回走到 `1 号` 灯，倒序逐盏熄灭。这些花式走法，只要给 `range` 加上第 3 个数字 `step`（步长）就能轻松搞定。",
-      "keyTakeaway": "到了深夜 11 点，河畔散步的居民寥寥无几。为了节能，路灯系统切换成“单双号模式”——每隔一盏亮一盏；等到了凌晨 1 点，巡灯员又要从大道最远端的 `5 号` 灯往回走到 `1 号` 灯，倒序逐盏熄灭。这些花式走法，只要给 `range` 加上第 3 个数字 `step`（步长）就能轻松搞定。",
+      "task": "学会了指定起点和终点后，到了深夜 11 点，河边散步的居民寥寥无几。为了节能，路灯系统切换成“单双号模式”——每隔一盏亮一盏；等到了凌晨 1 点，巡灯员又要从大道最远端的 `5 号` 灯往回走到 `1 号` 灯，倒序逐盏熄灭。这些花式走法，只要给 `range` 加上第 3 个数字 `step`（步长）就能轻松搞定。",
+      "introText": "学会了指定起点和终点后，到了深夜 11 点，河边散步的居民寥寥无几。为了节能，路灯系统切换成“单双号模式”——每隔一盏亮一盏；等到了凌晨 1 点，巡灯员又要从大道最远端的 `5 号` 灯往回走到 `1 号` 灯，倒序逐盏熄灭。这些花式走法，只要给 `range` 加上第 3 个数字 `step`（步长）就能轻松搞定。",
+      "keyTakeaway": "学会了指定起点和终点后，到了深夜 11 点，河边散步的居民寥寥无几。为了节能，路灯系统切换成“单双号模式”——每隔一盏亮一盏；等到了凌晨 1 点，巡灯员又要从大道最远端的 `5 号` 灯往回走到 `1 号` 灯，倒序逐盏熄灭。这些花式走法，只要给 `range` 加上第 3 个数字 `step`（步长）就能轻松搞定。",
       "lessonSections": [],
       "practiceSection": null,
       "summarySection": null,
       "practiceSteps": [
         {
           "title": "动手小练习 · `range(start, stop, step)`：步长与深夜倒序熄灯",
-          "desc": "模拟河畔大道凌晨关灯：从 `10 号` 开始每隔 2 盏往回熄灭，直到 `2 号`（即依次熄灭 `10, 8, 6, 4, 2` 号灯），每行打印 `\"熄灭 X 号灯\"`。",
+          "desc": "模拟河边大道凌晨关灯：从 `10 号` 开始每隔 2 盏往回熄灭，直到 `2 号`（即依次熄灭 `10, 8, 6, 4, 2` 号灯），每行打印 `\"熄灭 X 号灯\"`。",
           "code": "# 请根据左侧题目要求编写 Python 代码，并点击「运行代码」验证输出\n",
           "actionLabel": "载入练习模板"
         }
@@ -1472,7 +1464,7 @@
           "index": 1,
           "sectionNum": 2,
           "sectionTitle": "2. 负步长：深夜倒序熄灯",
-          "code": "for lamp in range(5, 0, -1):\n    print(f\"熄灭 {lamp} 号路灯...\")\n\nprint(\"河畔大道已进入夜间休眠\")"
+          "code": "for lamp in range(5, 0, -1):\n    print(f\"熄灭 {lamp} 号路灯...\")\n\nprint(\"河边大道已进入夜间休眠\")"
         }
       ],
       "review": {
@@ -1493,16 +1485,16 @@
         "total_watt = 0  # 1. 初值必须写在循环外面",
         "if"
       ],
-      "task": "河畔大道点亮一整排路灯后，物业管理员想知道两笔账： 1. 今晚一共亮了多少盏灯？（**计数器**） 2. 这些灯合起来总功率是多少瓦？（**累加器**） 想要边走边统计，我们需要在进循环之前先准备好一块归零的“记分板”，再在循环里每走一步就往上面加一笔。",
-      "introText": "河畔大道点亮一整排路灯后，物业管理员想知道两笔账： 1. 今晚一共亮了多少盏灯？（**计数器**） 2. 这些灯合起来总功率是多少瓦？（**累加器**） 想要边走边统计，我们需要在进循环之前先准备好一块归零的“记分板”，再在循环里每走一步就往上面加一笔。",
-      "keyTakeaway": "河畔大道点亮一整排路灯后，物业管理员想知道两笔账： 1. 今晚一共亮了多少盏灯？（**计数器**） 2. 这些灯合起来总功率是多少瓦？（**累加器**） 想要边走边统计，我们需要在进循环之前先准备好一块归零的“记分板”，再在循环里每走一步就往上面加一笔。",
+      "task": "把路灯按各种花样点亮之后，物业管理员想知道两笔账： 1. 今晚一共亮了多少盏灯？（**计数器**） 2. 这些灯合起来总功率是多少瓦？（**累加器**） 想要边走边统计，我们需要在进循环之前先准备好一块归零的“记分板”，再在循环里每走一步就往上面加一笔。",
+      "introText": "把路灯按各种花样点亮之后，物业管理员想知道两笔账： 1. 今晚一共亮了多少盏灯？（**计数器**） 2. 这些灯合起来总功率是多少瓦？（**累加器**） 想要边走边统计，我们需要在进循环之前先准备好一块归零的“记分板”，再在循环里每走一步就往上面加一笔。",
+      "keyTakeaway": "把路灯按各种花样点亮之后，物业管理员想知道两笔账： 1. 今晚一共亮了多少盏灯？（**计数器**） 2. 这些灯合起来总功率是多少瓦？（**累加器**） 想要边走边统计，我们需要在进循环之前先准备好一块归零的“记分板”，再在循环里每走一步就往上面加一笔。",
       "lessonSections": [],
       "practiceSection": null,
       "summarySection": null,
       "practiceSteps": [
         {
           "title": "动手小练习 · 循环计数与累加器：初值为什么要放在外面？",
-          "desc": "计算河畔大道 `1` 到 `10` 号路灯里，所有**偶数编号**路灯的编号之和（即 `2 + 4 + 6 + 8 + 10`），最后打印 `\"偶数编号之和：30\"`。",
+          "desc": "计算河边大道 `1` 到 `10` 号路灯里，所有**偶数编号**路灯的编号之和（即 `2 + 4 + 6 + 8 + 10`），最后打印 `\"偶数编号之和：30\"`。",
           "code": "even_sum = 0\n# 请在下方补全你的代码，并点击「运行代码」验证输出\n",
           "actionLabel": "载入练习模板"
         }
@@ -1548,7 +1540,7 @@
       "practiceSteps": [
         {
           "title": "动手小练习 · 嵌套 `for` 循环与整街路灯分组点亮",
-          "desc": "河畔广场有 `2` 排景观地灯（第 1 排、第 2 排），每排有 `3` 盏灯（1~3 号）。用嵌套 `for` 循环依次打印 `\"第 X 排第 Y 盏亮起\"`，最后统计并打印总盏数（预期 `共 6 盏地灯`）。",
+          "desc": "河边广场有 `2` 排景观地灯（第 1 排、第 2 排），每排有 `3` 盏灯（1~3 号）。用嵌套 `for` 循环依次打印 `\"第 X 排第 Y 盏亮起\"`，最后统计并打印总盏数（预期 `共 6 盏地灯`）。",
           "code": "count = 0\n# 请在下方补全你的代码，并点击「运行代码」验证输出\n",
           "actionLabel": "载入练习模板"
         }
@@ -1563,7 +1555,7 @@
         {
           "index": 1,
           "sectionNum": 2,
-          "sectionTitle": "2. 本章综合实战：河畔大道夜间分区亮灯总控",
+          "sectionTitle": "2. 本章综合实战：河边大道夜间分区亮灯总控",
           "code": "total_lamps = 0\ntotal_watt = 0\n\nfor zone in range(1, 3):\n    print(f\"【启动第 {zone} 区照明】\")\n    for lamp in range(1, 5):\n        total_lamps += 1\n        if lamp % 2 == 1:\n            watt = 40\n            mode = \"全亮\"\n        else:\n            watt = 20\n            mode = \"节能\"\n        total_watt += watt\n        print(f\"  {zone}-{lamp} 号灯：{mode}（{watt} 瓦）\")\n\nprint(\"---\")\nprint(f\"巡检完成：共点亮 {total_lamps} 盏灯，总功率 {total_watt} 瓦\")"
         }
       ],
@@ -1585,9 +1577,9 @@
         "while",
         "for / while"
       ],
-      "task": "上一章在河畔点亮路灯，我们一早就知道一共要亮 5 盏还是 10 盏，用 `for` + `range()` 刚刚好。但来到长途汽车站，事情变了：司机不知道今天会来几波人，只认一条铁规矩——**“只要车厢里还有空位，就继续开门让乘客上车；空位归零，立刻关门发车。”** 这种“看条件决定要不要继续”的场景，主角就是 `while`。",
-      "introText": "上一章在河畔点亮路灯，我们一早就知道一共要亮 5 盏还是 10 盏，用 `for` + `range()` 刚刚好。但来到长途汽车站，事情变了：司机不知道今天会来几波人，只认一条铁规矩——**“只要车厢里还有空位，就继续开门让乘客上车；空位归零，立刻关门发车。”** 这种“看条件决定要不要继续”的场景，主角就是 `while`。",
-      "keyTakeaway": "上一章在河畔点亮路灯，我们一早就知道一共要亮 5 盏还是 10 盏，用 `for` + `range()` 刚刚好。但来到长途汽车站，事情变了：司机不知道今天会来几波人，只认一条铁规矩——**“只要车厢里还有空位，就继续开门让乘客上车；空位归零，立刻关门发车。”** 这种“看条件决定要不要继续”的场景，主角就是 `while`。",
+      "task": "上一章在河边点亮路灯，我们一早就知道一共要亮 5 盏还是 10 盏，用 `for` + `range()` 刚刚好。但来到长途汽车站，事情变了：司机不知道今天会来几波人，只认一条铁规矩——**“只要车厢里还有空位，就继续开门让乘客上车；空位归零，立刻关门发车。”** 这种“看条件决定要不要继续”的场景，主角就是 `while`。",
+      "introText": "上一章在河边点亮路灯，我们一早就知道一共要亮 5 盏还是 10 盏，用 `for` + `range()` 刚刚好。但来到长途汽车站，事情变了：司机不知道今天会来几波人，只认一条铁规矩——**“只要车厢里还有空位，就继续开门让乘客上车；空位归零，立刻关门发车。”** 这种“看条件决定要不要继续”的场景，主角就是 `while`。",
+      "keyTakeaway": "上一章在河边点亮路灯，我们一早就知道一共要亮 5 盏还是 10 盏，用 `for` + `range()` 刚刚好。但来到长途汽车站，事情变了：司机不知道今天会来几波人，只认一条铁规矩——**“只要车厢里还有空位，就继续开门让乘客上车；空位归零，立刻关门发车。”** 这种“看条件决定要不要继续”的场景，主角就是 `while`。",
       "lessonSections": [],
       "practiceSection": null,
       "summarySection": null,
@@ -1631,9 +1623,9 @@
         "while",
         "< / > / !="
       ],
-      "task": "想象公交车门前的电子屏写着：“只要空位大于 0，就一直放人上车”。如果车门传感器坏了——人上来了，电子屏上的空位数却一直停在 `4` 不减——那车门就会永远开着，程序就会原地打转停不下来。这就是编程世界最著名的事故：**死循环（Infinite Loop）**。",
-      "introText": "想象公交车门前的电子屏写着：“只要空位大于 0，就一直放人上车”。如果车门传感器坏了——人上来了，电子屏上的空位数却一直停在 `4` 不减——那车门就会永远开着，程序就会原地打转停不下来。这就是编程世界最著名的事故：**死循环（Infinite Loop）**。",
-      "keyTakeaway": "想象公交车门前的电子屏写着：“只要空位大于 0，就一直放人上车”。如果车门传感器坏了——人上来了，电子屏上的空位数却一直停在 `4` 不减——那车门就会永远开着，程序就会原地打转停不下来。这就是编程世界最著名的事故：**死循环（Infinite Loop）**。",
+      "task": "上一节刚学会写 `while` 条件循环。想象公交车门前的电子屏写着：“只要空位大于 0，就一直放人上车”。如果车门传感器坏了——人上来了，电子屏上的空位数却一直停在 `4` 不减——那车门就会永远开着，程序就会原地打转停不下来。这就是编程世界最著名的事故：**死循环（Infinite Loop）**。",
+      "introText": "上一节刚学会写 `while` 条件循环。想象公交车门前的电子屏写着：“只要空位大于 0，就一直放人上车”。如果车门传感器坏了——人上来了，电子屏上的空位数却一直停在 `4` 不减——那车门就会永远开着，程序就会原地打转停不下来。这就是编程世界最著名的事故：**死循环（Infinite Loop）**。",
+      "keyTakeaway": "上一节刚学会写 `while` 条件循环。想象公交车门前的电子屏写着：“只要空位大于 0，就一直放人上车”。如果车门传感器坏了——人上来了，电子屏上的空位数却一直停在 `4` 不减——那车门就会永远开着，程序就会原地打转停不下来。这就是编程世界最著名的事故：**死循环（Infinite Loop）**。",
       "lessonSections": [],
       "practiceSection": null,
       "summarySection": null,
@@ -1677,9 +1669,9 @@
         "while / break",
         "break / for"
       ],
-      "task": "社区 302 路公交原本打算坐满 6 位乘客再发车。可是刚上到第 3 位乘客，总站调度台突然广播：“暴雨预警，提前发车！” 司机不再等剩下 3 个空位，当场拍下关门键——在 Python 里，这个**紧急跳出循环的红色按钮**就是 `break`。",
-      "introText": "社区 302 路公交原本打算坐满 6 位乘客再发车。可是刚上到第 3 位乘客，总站调度台突然广播：“暴雨预警，提前发车！” 司机不再等剩下 3 个空位，当场拍下关门键——在 Python 里，这个**紧急跳出循环的红色按钮**就是 `break`。",
-      "keyTakeaway": "社区 302 路公交原本打算坐满 6 位乘客再发车。可是刚上到第 3 位乘客，总站调度台突然广播：“暴雨预警，提前发车！” 司机不再等剩下 3 个空位，当场拍下关门键——在 Python 里，这个**紧急跳出循环的红色按钮**就是 `break`。",
+      "task": "学会了让 `while` 正常停下来，可真实站台总有突发状况：社区 302 路公交原本打算坐满 6 位乘客再发车。可是刚上到第 3 位乘客，总站调度台突然广播：“暴雨预警，提前发车！” 司机不再等剩下 3 个空位，当场拍下关门键——在 Python 里，这个**紧急跳出循环的红色按钮**就是 `break`。",
+      "introText": "学会了让 `while` 正常停下来，可真实站台总有突发状况：社区 302 路公交原本打算坐满 6 位乘客再发车。可是刚上到第 3 位乘客，总站调度台突然广播：“暴雨预警，提前发车！” 司机不再等剩下 3 个空位，当场拍下关门键——在 Python 里，这个**紧急跳出循环的红色按钮**就是 `break`。",
+      "keyTakeaway": "学会了让 `while` 正常停下来，可真实站台总有突发状况：社区 302 路公交原本打算坐满 6 位乘客再发车。可是刚上到第 3 位乘客，总站调度台突然广播：“暴雨预警，提前发车！” 司机不再等剩下 3 个空位，当场拍下关门键——在 Python 里，这个**紧急跳出循环的红色按钮**就是 `break`。",
       "lessonSections": [],
       "practiceSection": null,
       "summarySection": null,
@@ -1723,9 +1715,9 @@
         "while / continue",
         "break / continue"
       ],
-      "task": "公交车门开着，队伍里一共有 5 个人依次走到车门前。其中第 3 个人不是来坐车的，只是凑过来问一句：“师傅，去菜市场坐几路？” 司机礼貌指完路，**不给他扣空位，也不关门发车**，直接挥手让第 4 个人继续上车！ 这种“跳过当前这一轮剩下的步骤，直接开始下一轮”的动作，就是 `continue`。",
-      "introText": "公交车门开着，队伍里一共有 5 个人依次走到车门前。其中第 3 个人不是来坐车的，只是凑过来问一句：“师傅，去菜市场坐几路？” 司机礼貌指完路，**不给他扣空位，也不关门发车**，直接挥手让第 4 个人继续上车！ 这种“跳过当前这一轮剩下的步骤，直接开始下一轮”的动作，就是 `continue`。",
-      "keyTakeaway": "公交车门开着，队伍里一共有 5 个人依次走到车门前。其中第 3 个人不是来坐车的，只是凑过来问一句：“师傅，去菜市场坐几路？” 司机礼貌指完路，**不给他扣空位，也不关门发车**，直接挥手让第 4 个人继续上车！ 这种“跳过当前这一轮剩下的步骤，直接开始下一轮”的动作，就是 `continue`。",
+      "task": "上一节的 `break` 会直接终止整趟循环；但遇到只想跳过一个人、后面还要继续的情况怎么办？公交车门开着，队伍里一共有 5 个人依次走到车门前。其中第 3 个人不是来坐车的，只是凑过来问一句：“师傅，去菜市场坐几路？” 司机礼貌指完路，**不给他扣空位，也不关门发车**，直接挥手让第 4 个人继续上车！ 这种“跳过当前这一轮剩下的步骤，直接开始下一轮”的动作，就是 `continue`。",
+      "introText": "上一节的 `break` 会直接终止整趟循环；但遇到只想跳过一个人、后面还要继续的情况怎么办？公交车门开着，队伍里一共有 5 个人依次走到车门前。其中第 3 个人不是来坐车的，只是凑过来问一句：“师傅，去菜市场坐几路？” 司机礼貌指完路，**不给他扣空位，也不关门发车**，直接挥手让第 4 个人继续上车！ 这种“跳过当前这一轮剩下的步骤，直接开始下一轮”的动作，就是 `continue`。",
+      "keyTakeaway": "上一节的 `break` 会直接终止整趟循环；但遇到只想跳过一个人、后面还要继续的情况怎么办？公交车门开着，队伍里一共有 5 个人依次走到车门前。其中第 3 个人不是来坐车的，只是凑过来问一句：“师傅，去菜市场坐几路？” 司机礼貌指完路，**不给他扣空位，也不关门发车**，直接挥手让第 4 个人继续上车！ 这种“跳过当前这一轮剩下的步骤，直接开始下一轮”的动作，就是 `continue`。",
       "lessonSections": [],
       "practiceSection": null,
       "summarySection": null,
@@ -1804,15 +1796,15 @@
       "stageId": 2,
       "isCapstone": false,
       "title": "创建列表、正负索引与修改元素",
-      "conceptsRaw": "[]、0 / -1、queue = [\"小明\", \"小红\", \"阿强\", \"小美\"]",
+      "conceptsRaw": "[]、0 / -1、queue = [\"小明\", \"小红\", \"小亮\", \"小美\"]",
       "concepts": [
         "[]",
         "0 / -1",
-        "queue = [\"小明\", \"小红\", \"阿强\", \"小美\"]"
+        "queue = [\"小明\", \"小红\", \"小亮\", \"小美\"]"
       ],
-      "task": "早高峰的社区公交站台排起了队：小明、小红、阿强、小美。如果每个人单独建一个变量 `p1`、`p2`、`p3`、`p4`，队伍里来 20 个人你就得起 20 个名字，根本管不过来！Python 给了我们一只万能“队列收纳箱”——**列表（`list`）**，用一对英文方括号 `[]` 把一排数据按顺序装在一起。",
-      "introText": "早高峰的社区公交站台排起了队：小明、小红、阿强、小美。如果每个人单独建一个变量 `p1`、`p2`、`p3`、`p4`，队伍里来 20 个人你就得起 20 个名字，根本管不过来！Python 给了我们一只万能“队列收纳箱”——**列表（`list`）**，用一对英文方括号 `[]` 把一排数据按顺序装在一起。",
-      "keyTakeaway": "早高峰的社区公交站台排起了队：小明、小红、阿强、小美。如果每个人单独建一个变量 `p1`、`p2`、`p3`、`p4`，队伍里来 20 个人你就得起 20 个名字，根本管不过来！Python 给了我们一只万能“队列收纳箱”——**列表（`list`）**，用一对英文方括号 `[]` 把一排数据按顺序装在一起。",
+      "task": "前两章已经能用 `for` 和 `while` 让动作重复跑起来，但手里一直只管着单个变量。早高峰的社区公交站台排起了队：小明、小红、小亮、小美。如果每个人单独建一个变量 `p1`、`p2`、`p3`、`p4`，队伍里来 20 个人你就得起 20 个名字，根本管不过来！Python 给了我们一只万能“队列收纳箱”——**列表（`list`）**，用一对英文方括号 `[]` 把一排数据按顺序装在一起。",
+      "introText": "前两章已经能用 `for` 和 `while` 让动作重复跑起来，但手里一直只管着单个变量。早高峰的社区公交站台排起了队：小明、小红、小亮、小美。如果每个人单独建一个变量 `p1`、`p2`、`p3`、`p4`，队伍里来 20 个人你就得起 20 个名字，根本管不过来！Python 给了我们一只万能“队列收纳箱”——**列表（`list`）**，用一对英文方括号 `[]` 把一排数据按顺序装在一起。",
+      "keyTakeaway": "前两章已经能用 `for` 和 `while` 让动作重复跑起来，但手里一直只管着单个变量。早高峰的社区公交站台排起了队：小明、小红、小亮、小美。如果每个人单独建一个变量 `p1`、`p2`、`p3`、`p4`，队伍里来 20 个人你就得起 20 个名字，根本管不过来！Python 给了我们一只万能“队列收纳箱”——**列表（`list`）**，用一对英文方括号 `[]` 把一排数据按顺序装在一起。",
       "lessonSections": [],
       "practiceSection": null,
       "summarySection": null,
@@ -1829,19 +1821,19 @@
           "index": 0,
           "sectionNum": 1,
           "sectionTitle": "1. 用方括号 `[]` 创建列表",
-          "code": "queue = [\"小明\", \"小红\", \"阿强\", \"小美\"]\nwait_minutes = [2, 5, 8, 12]\nempty_queue = []  # 站台暂时没人，空列表\n\nprint(queue)\nprint(type(queue))"
+          "code": "queue = [\"小明\", \"小红\", \"小亮\", \"小美\"]\nwait_minutes = [2, 5, 8, 12]\nempty_queue = []  # 站台暂时没人，空列表\n\nprint(queue)\nprint(type(queue))"
         },
         {
           "index": 1,
           "sectionNum": 2,
           "sectionTitle": "2. 正向索引（从 `0` 数）与反向索引（从 `-1` 数）",
-          "code": "queue = [\"小明\", \"小红\", \"阿强\", \"小美\"]\n\nprint(\"队首第一位：\", queue[0])\nprint(\"第三位乘客：\", queue[2])\nprint(\"队尾最后一位：\", queue[-1])\nprint(\"倒数第二位：\", queue[-2])"
+          "code": "queue = [\"小明\", \"小红\", \"小亮\", \"小美\"]\n\nprint(\"队首第一位：\", queue[0])\nprint(\"第三位乘客：\", queue[2])\nprint(\"队尾最后一位：\", queue[-1])\nprint(\"倒数第二位：\", queue[-2])"
         },
         {
           "index": 2,
           "sectionNum": 3,
           "sectionTitle": "3. 列表是可变的：直接替换某个地格里的人",
-          "code": "queue = [\"小明\", \"小红\", \"阿强\", \"小美\"]\nqueue[1] = \"小芳\"  # 1 号地格的小红换成了小芳\nprint(queue)"
+          "code": "queue = [\"小明\", \"小红\", \"小亮\", \"小美\"]\nqueue[1] = \"小芳\"  # 1 号地格的小红换成了小芳\nprint(queue)"
         }
       ],
       "review": {
@@ -1857,23 +1849,24 @@
       "stageId": 2,
       "isCapstone": false,
       "title": "增删查常用方法：`append / insert / pop / remove / in / len`",
-      "conceptsRaw": ".append() / .insert()、.pop() / .remove()、len() / in",
+      "conceptsRaw": ".append() / .insert()、.pop() / .remove()、len() / in、.split() / .join()",
       "concepts": [
         ".append() / .insert()",
         ".pop() / .remove()",
-        "len() / in"
+        "len() / in",
+        ".split() / .join()"
       ],
-      "task": "站台的队列可不是静止的雕像：随时会有新乘客站到队尾、抱小孩的老人被请到队首优先候车、排头的人刷卡上车离开队列、中途有人等不及改骑单车走了……这 6 个高频操作就是管理候车队列的全部日常工具。",
-      "introText": "站台的队列可不是静止的雕像：随时会有新乘客站到队尾、抱小孩的老人被请到队首优先候车、排头的人刷卡上车离开队列、中途有人等不及改骑单车走了……这 6 个高频操作就是管理候车队列的全部日常工具。",
-      "keyTakeaway": "站台的队列可不是静止的雕像：随时会有新乘客站到队尾、抱小孩的老人被请到队首优先候车、排头的人刷卡上车离开队列、中途有人等不及改骑单车走了……这 6 个高频操作就是管理候车队列的全部日常工具。",
+      "task": "上一节已经学会把乘客排进列表并按编号读取。可站台的队列不是静止的雕像：随时会有新乘客站到队尾、抱小孩的老人被请到队首优先候车、排头的人刷卡上车离开队列、中途有人等不及改骑单车走了……这 6 个高频操作就是管理候车队列的全部日常工具。",
+      "introText": "上一节已经学会把乘客排进列表并按编号读取。可站台的队列不是静止的雕像：随时会有新乘客站到队尾、抱小孩的老人被请到队首优先候车、排头的人刷卡上车离开队列、中途有人等不及改骑单车走了……这 6 个高频操作就是管理候车队列的全部日常工具。",
+      "keyTakeaway": "上一节已经学会把乘客排进列表并按编号读取。可站台的队列不是静止的雕像：随时会有新乘客站到队尾、抱小孩的老人被请到队首优先候车、排头的人刷卡上车离开队列、中途有人等不及改骑单车走了……这 6 个高频操作就是管理候车队列的全部日常工具。",
       "lessonSections": [],
       "practiceSection": null,
       "summarySection": null,
       "practiceSteps": [
         {
           "title": "动手小练习 · 增删查常用方法：`append / insert / pop / remove / in / len`",
-          "desc": "初始队列 `queue = [\"小明\", \"小红\", \"阿强\"]`。依次完成 3 个动作：(1) 队尾加入 `\"小美\"`；(2) 用 `pop(0)` 让队首登车并打印 `\"已登车：小明\"`；(3) 打印剩余人数和剩余队列。",
-          "code": "queue = [\"小明\", \"小红\", \"阿强\"]\n# 请在下方补全你的代码，并点击「运行代码」验证输出\n",
+          "desc": "初始队列 `queue = [\"小明\", \"小红\", \"小亮\"]`。依次完成 3 个动作：(1) 队尾加入 `\"小美\"`；(2) 用 `pop(0)` 让队首登车并打印 `\"已登车：小明\"`；(3) 打印剩余人数和剩余队列。",
+          "code": "queue = [\"小明\", \"小红\", \"小亮\"]\n# 请在下方补全你的代码，并点击「运行代码」验证输出\n",
           "actionLabel": "载入练习模板"
         }
       ],
@@ -1882,23 +1875,29 @@
           "index": 0,
           "sectionNum": 1,
           "sectionTitle": "1. 加人：`.append()` 排到队尾，`.insert()` 插入指定位置",
-          "code": "queue = [\"小明\", \"小红\"]\n\nqueue.append(\"阿强\")        # 排到队尾\nprint(\"队尾来新人：\", queue)\n\nqueue.insert(0, \"张奶奶\")   # 插入到 0 号地格（队首），其余人整体后退一格\nprint(\"优先安排到队首：\", queue)"
+          "code": "queue = [\"小明\", \"小红\"]\n\nqueue.append(\"小亮\")        # 排到队尾\nprint(\"队尾来新人：\", queue)\n\nqueue.insert(0, \"张奶奶\")   # 插入到 0 号地格（队首），其余人整体后退一格\nprint(\"优先安排到队首：\", queue)"
         },
         {
           "index": 1,
           "sectionNum": 2,
           "sectionTitle": "2. 减人：`.pop()` 按位置请走，`.remove()` 按名字请走",
-          "code": "queue = [\"张奶奶\", \"小明\", \"小红\", \"阿强\"]\n\nfirst_person = queue.pop(0)   # 请走 0 号地格的人，并把名字接住！\nprint(\"第一位登车的是：\", first_person)\nprint(\"登车后队伍：\", queue)\n\nqueue.remove(\"小红\")          # 直接按名字把小红请出队伍\nprint(\"小红改骑单车后：\", queue)"
+          "code": "queue = [\"张奶奶\", \"小明\", \"小红\", \"小亮\"]\n\nfirst_person = queue.pop(0)   # 请走 0 号地格的人，并把名字接住！\nprint(\"第一位登车的是：\", first_person)\nprint(\"登车后队伍：\", queue)\n\nqueue.remove(\"小红\")          # 直接按名字把小红请出队伍\nprint(\"小红改骑单车后：\", queue)"
         },
         {
           "index": 2,
           "sectionNum": 3,
           "sectionTitle": "3. 查队：`len()` 数人数，`in` 查某人在不在队里",
-          "code": "queue = [\"小明\", \"阿强\", \"小美\"]\n\nprint(\"当前排队人数：\", len(queue))\nprint(\"阿强在队里吗？\", \"阿强\" in queue)\n\nif \"小红\" in queue:\n    queue.remove(\"小红\")\nelse:\n    print(\"小红不在队列里，无需移除\")"
+          "code": "queue = [\"小明\", \"小亮\", \"小美\"]\n\nprint(\"当前排队人数：\", len(queue))\nprint(\"小亮在队里吗？\", \"小亮\" in queue)\n\nif \"小红\" in queue:\n    queue.remove(\"小红\")\nelse:\n    print(\"小红不在队列里，无需移除\")"
+        },
+        {
+          "index": 3,
+          "sectionNum": 4,
+          "sectionTitle": "4. 解锁字符串与列表互转：`.split()` 与 `.join()`",
+          "code": "raw_names = \"  小明,小红,小亮  \"\nqueue = raw_names.strip().split(\",\")    # 先去首尾空格，再按 \",\" 拆成列表\nbanner = \" -> \".join(queue)             # 用 \" -> \" 当胶水重新拼成字符串\n\nprint(\"拆成列表：\", queue)\nprint(\"拼回文字：\", banner)"
         }
       ],
       "review": {
-        "output": "运行练习参考代码后预期输出：\n已登车：小明\n剩余 3 人：['小红', '阿强', '小美']",
+        "output": "运行练习参考代码后预期输出：\n已登车：小明\n剩余 3 人：['小红', '小亮', '小美']",
         "boundary": "append() 是原地修改，它返回的是 None！写回后原列表直接没了！"
       }
     },
@@ -1916,9 +1915,9 @@
         ".reverse() / [::-1]",
         ".sort() / sorted()"
       ],
-      "task": "公交车靠站打开车门，这一趟只剩 **3 个空位**，正好让队伍最前面的 3 个人一齐登车，后面的人留在站台等下一班——这种“按区间切出一小段队列”的动作就是**切片**。有时候我们还需要把排队号从小到大排整齐，那就轮到排序登场了。",
-      "introText": "公交车靠站打开车门，这一趟只剩 **3 个空位**，正好让队伍最前面的 3 个人一齐登车，后面的人留在站台等下一班——这种“按区间切出一小段队列”的动作就是**切片**。有时候我们还需要把排队号从小到大排整齐，那就轮到排序登场了。",
-      "keyTakeaway": "公交车靠站打开车门，这一趟只剩 **3 个空位**，正好让队伍最前面的 3 个人一齐登车，后面的人留在站台等下一班——这种“按区间切出一小段队列”的动作就是**切片**。有时候我们还需要把排队号从小到大排整齐，那就轮到排序登场了。",
+      "task": "能单个增删查之后，公交车靠站打开车门，这一趟只剩 **3 个空位**，正好让队伍最前面的 3 个人一齐登车，后面的人留在站台等下一班——这种“按区间切出一小段队列”的动作就是**切片**。有时候我们还需要把排队号从小到大排整齐，那就轮到排序登场了。",
+      "introText": "能单个增删查之后，公交车靠站打开车门，这一趟只剩 **3 个空位**，正好让队伍最前面的 3 个人一齐登车，后面的人留在站台等下一班——这种“按区间切出一小段队列”的动作就是**切片**。有时候我们还需要把排队号从小到大排整齐，那就轮到排序登场了。",
+      "keyTakeaway": "能单个增删查之后，公交车靠站打开车门，这一趟只剩 **3 个空位**，正好让队伍最前面的 3 个人一齐登车，后面的人留在站台等下一班——这种“按区间切出一小段队列”的动作就是**切片**。有时候我们还需要把排队号从小到大排整齐，那就轮到排序登场了。",
       "lessonSections": [],
       "practiceSection": null,
       "summarySection": null,
@@ -1935,7 +1934,7 @@
           "index": 0,
           "sectionNum": 1,
           "sectionTitle": "1. 列表切片 `[start:stop]`：批量截出一段队列",
-          "code": "queue = [\"小明\", \"小红\", \"阿强\", \"小美\", \"大林\"]\n\nboarding = queue[:3]    # 从头切到索引 3 之前（0, 1, 2 号）\nwaiting = queue[3:]     # 从索引 3 一直切到队尾\nlast_two = queue[-2:]   # 最后 2 个人\n\nprint(\"本趟登车：\", boarding)\nprint(\"继续候车：\", waiting)\nprint(\"队尾两人：\", last_two)\nprint(\"原队列没被破坏：\", queue)"
+          "code": "queue = [\"小明\", \"小红\", \"小亮\", \"小美\", \"大林\"]\n\nboarding = queue[:3]    # 从头切到索引 3 之前（0, 1, 2 号）\nwaiting = queue[3:]     # 从索引 3 一直切到队尾\nlast_two = queue[-2:]   # 最后 2 个人\n\nprint(\"本趟登车：\", boarding)\nprint(\"继续候车：\", waiting)\nprint(\"队尾两人：\", last_two)\nprint(\"原队列没被破坏：\", queue)"
         },
         {
           "index": 1,
@@ -1968,9 +1967,9 @@
         "=",
         ".copy()"
       ],
-      "task": "发车前，站长想把当前候车名单留一份“原始快照”存档，然后再把队伍里登车的人删掉。很多新手会顺手写一行 `backup = queue`，结果发现：**真队列一改，存档快照竟然也跟着被改得面目全非！** 这是列表里最让人摸不着头脑的现象，今天我们一次把它看透。",
-      "introText": "发车前，站长想把当前候车名单留一份“原始快照”存档，然后再把队伍里登车的人删掉。很多新手会顺手写一行 `backup = queue`，结果发现：**真队列一改，存档快照竟然也跟着被改得面目全非！** 这是列表里最让人摸不着头脑的现象，今天我们一次把它看透。",
-      "keyTakeaway": "发车前，站长想把当前候车名单留一份“原始快照”存档，然后再把队伍里登车的人删掉。很多新手会顺手写一行 `backup = queue`，结果发现：**真队列一改，存档快照竟然也跟着被改得面目全非！** 这是列表里最让人摸不着头脑的现象，今天我们一次把它看透。",
+      "task": "学会了切片和排序，发车前站长想把当前候车名单留一份“原始快照”存档，然后再把队伍里登车的人删掉。很多新手会顺手写一行 `backup = queue`，结果发现：**真队列一改，存档快照竟然也跟着被改得面目全非！** 这是列表里最让人摸不着头脑的现象，今天我们一次把它看透。",
+      "introText": "学会了切片和排序，发车前站长想把当前候车名单留一份“原始快照”存档，然后再把队伍里登车的人删掉。很多新手会顺手写一行 `backup = queue`，结果发现：**真队列一改，存档快照竟然也跟着被改得面目全非！** 这是列表里最让人摸不着头脑的现象，今天我们一次把它看透。",
+      "keyTakeaway": "学会了切片和排序，发车前站长想把当前候车名单留一份“原始快照”存档，然后再把队伍里登车的人删掉。很多新手会顺手写一行 `backup = queue`，结果发现：**真队列一改，存档快照竟然也跟着被改得面目全非！** 这是列表里最让人摸不着头脑的现象，今天我们一次把它看透。",
       "lessonSections": [],
       "practiceSection": null,
       "summarySection": null,
@@ -1987,13 +1986,13 @@
           "index": 0,
           "sectionNum": 1,
           "sectionTitle": "1. 直接赋值 `=`：两个标签指向**同一条队列**",
-          "code": "queue = [\"小明\", \"小红\", \"阿强\"]\nbackup = queue  # 注意！这并没有新建列表，只是多贴了一个名牌！\n\nqueue.append(\"小美\")\nqueue.pop(0)\n\nprint(\"当前队列：\", queue)\nprint(\"以为的备份：\", backup)  # 备份也跟着变了！"
+          "code": "queue = [\"小明\", \"小红\", \"小亮\"]\nbackup = queue  # 注意！这并没有新建列表，只是多贴了一个名牌！\n\nqueue.append(\"小美\")\nqueue.pop(0)\n\nprint(\"当前队列：\", queue)\nprint(\"以为的备份：\", backup)  # 备份也跟着变了！"
         },
         {
           "index": 1,
           "sectionNum": 2,
           "sectionTitle": "2. 用 `.copy()` 拍下真正独立的快照副本",
-          "code": "queue = [\"小明\", \"小红\", \"阿强\"]\nsnapshot = queue.copy()  # 拍下独立快照！\n\nqueue.append(\"小美\")\nqueue.pop(0)\n\nprint(\"变动后的队列：\", queue)\nprint(\"完好无损的快照：\", snapshot)"
+          "code": "queue = [\"小明\", \"小红\", \"小亮\"]\nsnapshot = queue.copy()  # 拍下独立快照！\n\nqueue.append(\"小美\")\nqueue.pop(0)\n\nprint(\"变动后的队列：\", queue)\nprint(\"完好无损的快照：\", snapshot)"
         }
       ],
       "review": {
@@ -2009,22 +2008,22 @@
       "stageId": 2,
       "isCapstone": true,
       "title": "`for` + `enumerate()` 遍历与候车登车实战",
-      "conceptsRaw": "for / enumerate()、queue = [\"小明\", \"小红\", \"阿强\", \"小美\"]",
+      "conceptsRaw": "for / enumerate()、queue = [\"小明\", \"小红\", \"小亮\", \"小美\"]",
       "concepts": [
         "for / enumerate()",
-        "queue = [\"小明\", \"小红\", \"阿强\", \"小美\"]"
+        "queue = [\"小明\", \"小红\", \"小亮\", \"小美\"]"
       ],
-      "task": "公交车停稳，站长拿着点名板逐个请乘客登车。如果只喊名字，用 `for person in queue:` 就够了；但如果想一边喊“1 号位小明、2 号位小红、3 号位阿强”，难道还要自己额外维护一个计数器？不用！Python 早就准备好了带编号的点名器：`enumerate()`。",
-      "introText": "公交车停稳，站长拿着点名板逐个请乘客登车。如果只喊名字，用 `for person in queue:` 就够了；但如果想一边喊“1 号位小明、2 号位小红、3 号位阿强”，难道还要自己额外维护一个计数器？不用！Python 早就准备好了带编号的点名器：`enumerate()`。",
-      "keyTakeaway": "列表 `[]` 按顺序存放多个元素，支持正向索引（`0` 起）与反向索引（`-1` 起），并且可以直接按索引修改。；高频增删查：`.append()` 队尾加、`.insert()` 指定位插、`.pop()` 按位弹出并返回值、`.remove()` 按值删；`len()` 查长度，`in` 查存在。；切片与排序：`queue[start:stop]` 含头不含尾且不改原列表；`.sort()` 原地改并返回 `None`，`sorted()` 返回新列表且不改原列表。；引用 vs 副本：`b = a` 共享同一份列表；要独立快照必须用 `a.copy()`。；优雅遍历：`for i, item in enumerate(queue, start=1):` 同时拿到编号与元素；遍历时不要原地删元素，改为建新列表收集。",
+      "task": "公交车停稳，站长拿着点名板逐个请乘客登车。如果只喊名字，用 `for person in queue:` 就够了；但如果想一边喊“1 号位小明、2 号位小红、3 号位小亮”，难道还要自己额外维护一个计数器？不用！Python 早就准备好了带编号的点名器：`enumerate()`。",
+      "introText": "公交车停稳，站长拿着点名板逐个请乘客登车。如果只喊名字，用 `for person in queue:` 就够了；但如果想一边喊“1 号位小明、2 号位小红、3 号位小亮”，难道还要自己额外维护一个计数器？不用！Python 早就准备好了带编号的点名器：`enumerate()`。",
+      "keyTakeaway": "列表 `[]` 按顺序存放多个元素，支持正向索引（`0` 起）与反向索引（`-1` 起），并且可以直接按索引修改。；高频增删查：`.append()` 队尾加、`.insert()` 指定位插、`.pop()` 按位弹出并返回值、`.remove()` 按值删；`len()` 查长度，`in` 查存在。；字符串与列表互转：`.split(\",\")` 把文字拆成列表，`胶水.join(列表)` 把列表拼回文字（第 03 章留下的伏笔在这里正式解锁）。；切片与排序：`queue[start:stop]` 含头不含尾且不改原列表；`.sort()` 原地改并返回 `None`，`sorted()` 返回新列表且不改原列表。；引用 vs 副本：`b = a` 共享同一份列表；要独立快照必须用 `a.copy()`。；优雅遍历：`for i, item in enumerate(queue, start=1):` 同时拿到编号与元素；遍历时不要原地删元素，改为建新列表收集。",
       "lessonSections": [],
       "practiceSection": null,
       "summarySection": null,
       "practiceSteps": [
         {
           "title": "动手小练习 · `for` + `enumerate()` 遍历与候车登车实战",
-          "desc": "站台候车名单里混进了问路的路人：`people = [\"小明\", \"问路\", \"小红\", \"问路\", \"阿强\"]`。请新建一个空列表 `real_passengers`，用 `for` 循环筛出所有不是 `\"问路\"` 的乘客放进去，再用 `enumerate(..., start=1)` 依次打印 `\"第 X 位：姓名\"`。",
-          "code": "people = [\"小明\", \"问路\", \"小红\", \"问路\", \"阿强\"]\nreal_passengers = []\n# 请在下方补全你的代码，并点击「运行代码」验证输出\n",
+          "desc": "站台候车名单里混进了问路的路人：`people = [\"小明\", \"问路\", \"小红\", \"问路\", \"小亮\"]`。请新建一个空列表 `real_passengers`，用 `for` 循环筛出所有不是 `\"问路\"` 的乘客放进去，再用 `enumerate(..., start=1)` 依次打印 `\"第 X 位：姓名\"`。",
+          "code": "people = [\"小明\", \"问路\", \"小红\", \"问路\", \"小亮\"]\nreal_passengers = []\n# 请在下方补全你的代码，并点击「运行代码」验证输出\n",
           "actionLabel": "载入练习模板"
         }
       ],
@@ -2033,17 +2032,17 @@
           "index": 0,
           "sectionNum": 1,
           "sectionTitle": "1. 用 `for` 直接遍历列表，再用 `enumerate()` 同时拿编号和人名",
-          "code": "queue = [\"小明\", \"小红\", \"阿强\"]\n\nprint(\"--- 直接点名 ---\")\nfor person in queue:\n    print(\"请登车：\", person)\n\nprint(\"--- 带站台号点名 ---\")\nfor seat_no, person in enumerate(queue, start=1):\n    print(f\"第 {seat_no} 位乘客：{person}\")"
+          "code": "queue = [\"小明\", \"小红\", \"小亮\"]\n\nprint(\"--- 直接点名 ---\")\nfor person in queue:\n    print(\"请登车：\", person)\n\nprint(\"--- 带站台号点名 ---\")\nfor seat_no, person in enumerate(queue, start=1):\n    print(f\"第 {seat_no} 位乘客：{person}\")"
         },
         {
           "index": 1,
           "sectionNum": 2,
           "sectionTitle": "2. 本章综合实战：公交站台完整候车与登车调度",
-          "code": "queue = [\"小明\", \"小红\", \"阿强\", \"小美\"]\ninitial_snapshot = queue.copy()\n\n# 动态调整队列\nqueue.append(\"大林\")\nqueue.insert(0, \"张奶奶\")\nif \"阿强\" in queue:\n    queue.remove(\"阿强\")\n\n# 切片分批登车（每班车限载 3 人）\nbus_capacity = 3\nboarding = queue[:bus_capacity]\nwaiting = queue[bus_capacity:]\n\nprint(\"原始候车快照：\", initial_snapshot)\nprint(f\"【本班登车名单（共 {len(boarding)} 人）】\")\nfor no, name in enumerate(boarding, start=1):\n    print(f\"  {no} 号座位：{name}\")\n\nprint(f\"【继续候车名单（共 {len(waiting)} 人）】\")\nfor no, name in enumerate(waiting, start=1):\n    print(f\"  下一班第 {no} 位：{name}\")"
+          "code": "queue = [\"小明\", \"小红\", \"小亮\", \"小美\"]\ninitial_snapshot = queue.copy()\n\n# 动态调整队列\nqueue.append(\"大林\")\nqueue.insert(0, \"张奶奶\")\nif \"小亮\" in queue:\n    queue.remove(\"小亮\")\n\n# 切片分批登车（每班车限载 3 人）\nbus_capacity = 3\nboarding = queue[:bus_capacity]\nwaiting = queue[bus_capacity:]\n\nprint(\"原始候车快照：\", initial_snapshot)\nprint(f\"【本班登车名单（共 {len(boarding)} 人）】\")\nfor no, name in enumerate(boarding, start=1):\n    print(f\"  {no} 号座位：{name}\")\n\nprint(f\"【继续候车名单（共 {len(waiting)} 人）】\")\nfor no, name in enumerate(waiting, start=1):\n    print(f\"  下一班第 {no} 位：{name}\")"
         }
       ],
       "review": {
-        "output": "运行练习参考代码后预期输出：\n第 1 位：小明\n第 2 位：小红\n第 3 位：阿强",
+        "output": "运行练习参考代码后预期输出：\n第 1 位：小明\n第 2 位：小红\n第 3 位：小亮",
         "boundary": "边遍历 queue 边 remove，后面元素往前挪导致跳过相邻项！"
       }
     },
@@ -2055,23 +2054,23 @@
       "stageId": 2,
       "isCapstone": false,
       "title": "什么是键值对：创建字典与按键取值",
-      "conceptsRaw": "{}、字典[键]、cat = {\"名字\": \"橘座\", \"年龄\": 2, \"年龄\": 3}",
+      "conceptsRaw": "{}、字典[键]、cat = {\"名字\": \"小橘\", \"年龄\": 2, \"年龄\": 3}",
       "concepts": [
         "{}",
         "字典[键]",
-        "cat = {\"名字\": \"橘座\", \"年龄\": 2, \"年龄\": 3}"
+        "cat = {\"名字\": \"小橘\", \"年龄\": 2, \"年龄\": 3}"
       ],
-      "task": "欢迎来到街角的萌宠驿站！馆里有一只人气店长猫，如果我们用上一章的列表记录它：`[\"橘座\", 3, \"小鱼干\", 5.2]`，几天后新来的店员一看就懵了：`3` 是年龄还是每天吃几顿？`5.2` 是体重还是身长？ 如果给每项信息都配上一个清清楚楚的**字段标签**——`名字 → 橘座`、`年龄 → 3`、`爱吃 → 小鱼干`——任何人一眼就懂。在 Python 里，这种成对出现的“标签 + 内容”就是**字典（`dict`）**。",
-      "introText": "欢迎来到街角的萌宠驿站！馆里有一只人气店长猫，如果我们用上一章的列表记录它：`[\"橘座\", 3, \"小鱼干\", 5.2]`，几天后新来的店员一看就懵了：`3` 是年龄还是每天吃几顿？`5.2` 是体重还是身长？ 如果给每项信息都配上一个清清楚楚的**字段标签**——`名字 → 橘座`、`年龄 → 3`、`爱吃 → 小鱼干`——任何人一眼就懂。在 Python 里，这种成对出现的“标签 + 内容”就是**字典（`dict`）**。",
-      "keyTakeaway": "欢迎来到街角的萌宠驿站！馆里有一只人气店长猫，如果我们用上一章的列表记录它：`[\"橘座\", 3, \"小鱼干\", 5.2]`，几天后新来的店员一看就懵了：`3` 是年龄还是每天吃几顿？`5.2` 是体重还是身长？ 如果给每项信息都配上一个清清楚楚的**字段标签**——`名字 → 橘座`、`年龄 → 3`、`爱吃 → 小鱼干`——任何人一眼就懂。在 Python 里，这种成对出现的“标签 + 内容”就是**字典（`dict`）**。",
+      "task": "欢迎来到街角的萌宠驿站！馆里有一只人气店长猫，如果我们用上一章的列表记录它：`[\"小橘\", 3, \"小鱼干\", 5.2]`，几天后新来的店员一看就懵了：`3` 是年龄还是每天吃几顿？`5.2` 是体重还是身长？ 如果给每项信息都配上一个清清楚楚的**字段标签**——`名字 → 小橘`、`年龄 → 3`、`爱吃 → 小鱼干`——任何人一眼就懂。在 Python 里，这种成对出现的“标签 + 内容”就是**字典（`dict`）**。",
+      "introText": "欢迎来到街角的萌宠驿站！馆里有一只人气店长猫，如果我们用上一章的列表记录它：`[\"小橘\", 3, \"小鱼干\", 5.2]`，几天后新来的店员一看就懵了：`3` 是年龄还是每天吃几顿？`5.2` 是体重还是身长？ 如果给每项信息都配上一个清清楚楚的**字段标签**——`名字 → 小橘`、`年龄 → 3`、`爱吃 → 小鱼干`——任何人一眼就懂。在 Python 里，这种成对出现的“标签 + 内容”就是**字典（`dict`）**。",
+      "keyTakeaway": "欢迎来到街角的萌宠驿站！馆里有一只人气店长猫，如果我们用上一章的列表记录它：`[\"小橘\", 3, \"小鱼干\", 5.2]`，几天后新来的店员一看就懵了：`3` 是年龄还是每天吃几顿？`5.2` 是体重还是身长？ 如果给每项信息都配上一个清清楚楚的**字段标签**——`名字 → 小橘`、`年龄 → 3`、`爱吃 → 小鱼干`——任何人一眼就懂。在 Python 里，这种成对出现的“标签 + 内容”就是**字典（`dict`）**。",
       "lessonSections": [],
       "practiceSection": null,
       "summarySection": null,
       "practiceSteps": [
         {
           "title": "动手小练习 · 什么是键值对：创建字典与按键取值",
-          "desc": "给咖啡馆的新猫建一张字典档案 `new_cat`，包含 3 个键值对：`\"名字\"` 是 `\"煤球\"`，`\"年龄\"` 是 `1`，`\"爱吃\"` 是 `\"猫条\"`。然后用 f-string 打印 `\"煤球今年 1 岁，最爱吃猫条\"`。",
-          "code": "new_cat = {\"名字\": \"煤球\", \"年龄\": 1, \"爱吃\": \"猫条\"}\n# 请在下方补全你的代码，并点击「运行代码」验证输出\n",
+          "desc": "给咖啡馆的新猫建一张字典档案 `new_cat`，包含 3 个键值对：`\"名字\"` 是 `\"团子\"`，`\"年龄\"` 是 `1`，`\"爱吃\"` 是 `\"猫条\"`。然后用 f-string 打印 `\"团子今年 1 岁，最爱吃猫条\"`。",
+          "code": "new_cat = {\"名字\": \"团子\", \"年龄\": 1, \"爱吃\": \"猫条\"}\n# 请在下方补全你的代码，并点击「运行代码」验证输出\n",
           "actionLabel": "载入练习模板"
         }
       ],
@@ -2080,23 +2079,23 @@
           "index": 0,
           "sectionNum": 1,
           "sectionTitle": "1. 用花括号 `{}` 创建键值对字典",
-          "code": "cat = {\n    \"名字\": \"橘座\",\n    \"年龄\": 3,\n    \"爱吃\": \"小鱼干\",\n    \"体重\": 5.2,\n}\n\nprint(cat)\nprint(type(cat))"
+          "code": "cat = {\n    \"名字\": \"小橘\",\n    \"年龄\": 3,\n    \"爱吃\": \"小鱼干\",\n    \"体重\": 5.2,\n}\n\nprint(cat)\nprint(type(cat))"
         },
         {
           "index": 1,
           "sectionNum": 2,
           "sectionTitle": "2. 按键秒查取值：`字典[键]`",
-          "code": "cat = {\"名字\": \"橘座\", \"年龄\": 3, \"爱吃\": \"小鱼干\"}\n\nprint(\"猫名：\", cat[\"名字\"])\nprint(\"年龄：\", cat[\"年龄\"], \"岁\")\nprint(\"最爱零食：\", cat[\"爱吃\"])"
+          "code": "cat = {\"名字\": \"小橘\", \"年龄\": 3, \"爱吃\": \"小鱼干\"}\n\nprint(\"猫名：\", cat[\"名字\"])\nprint(\"年龄：\", cat[\"年龄\"], \"岁\")\nprint(\"最爱零食：\", cat[\"爱吃\"])"
         },
         {
           "index": 2,
           "sectionNum": 3,
           "sectionTitle": "3. 键的规矩：同一个字典里，键名不能重复",
-          "code": "cat = {\"名字\": \"橘座\", \"年龄\": 2, \"年龄\": 3}\nprint(cat)"
+          "code": "cat = {\"名字\": \"小橘\", \"年龄\": 2, \"年龄\": 3}\nprint(cat)"
         }
       ],
       "review": {
-        "output": "运行练习参考代码后预期输出：\n煤球今年 1 岁，最爱吃猫条",
+        "output": "运行练习参考代码后预期输出：\n团子今年 1 岁，最爱吃猫条",
         "boundary": "字典里没有名为 0 的键，直接报 KeyError: 0"
       }
     },
@@ -2113,9 +2112,9 @@
         "in",
         ".get(键, 默认值)"
       ],
-      "task": "新来的小猫 `\"煤球\"` 档案卡还没补全，上面只写了名字和年龄，还没有登记 `\"外号\"` 这个抽屉。如果你直接写 `cat[\"外号\"]`，Python 拉不到这个抽屉就会当场崩溃报错 `KeyError`！咖啡馆的查询系统绝不能因为少填一项就卡死，怎么办？两招安全兜底：`in` 和 `.get()`。",
-      "introText": "新来的小猫 `\"煤球\"` 档案卡还没补全，上面只写了名字和年龄，还没有登记 `\"外号\"` 这个抽屉。如果你直接写 `cat[\"外号\"]`，Python 拉不到这个抽屉就会当场崩溃报错 `KeyError`！咖啡馆的查询系统绝不能因为少填一项就卡死，怎么办？两招安全兜底：`in` 和 `.get()`。",
-      "keyTakeaway": "新来的小猫 `\"煤球\"` 档案卡还没补全，上面只写了名字和年龄，还没有登记 `\"外号\"` 这个抽屉。如果你直接写 `cat[\"外号\"]`，Python 拉不到这个抽屉就会当场崩溃报错 `KeyError`！咖啡馆的查询系统绝不能因为少填一项就卡死，怎么办？两招安全兜底：`in` 和 `.get()`。",
+      "task": "上一节建好了猫咪档案字典，可新来的小猫 `\"团子\"` 档案卡还没补全，上面只写了名字和年龄，还没有登记 `\"外号\"` 这个抽屉。如果你直接写 `cat[\"外号\"]`，Python 拉不到这个抽屉就会当场崩溃报错 `KeyError`！咖啡馆的查询系统绝不能因为少填一项就卡死，怎么办？两招安全兜底：`in` 和 `.get()`。",
+      "introText": "上一节建好了猫咪档案字典，可新来的小猫 `\"团子\"` 档案卡还没补全，上面只写了名字和年龄，还没有登记 `\"外号\"` 这个抽屉。如果你直接写 `cat[\"外号\"]`，Python 拉不到这个抽屉就会当场崩溃报错 `KeyError`！咖啡馆的查询系统绝不能因为少填一项就卡死，怎么办？两招安全兜底：`in` 和 `.get()`。",
+      "keyTakeaway": "上一节建好了猫咪档案字典，可新来的小猫 `\"团子\"` 档案卡还没补全，上面只写了名字和年龄，还没有登记 `\"外号\"` 这个抽屉。如果你直接写 `cat[\"外号\"]`，Python 拉不到这个抽屉就会当场崩溃报错 `KeyError`！咖啡馆的查询系统绝不能因为少填一项就卡死，怎么办？两招安全兜底：`in` 和 `.get()`。",
       "lessonSections": [],
       "practiceSection": null,
       "summarySection": null,
@@ -2132,18 +2131,18 @@
           "index": 0,
           "sectionNum": 1,
           "sectionTitle": "1. 先敲门再拉抽屉：用 `in` 检查键存不存在",
-          "code": "cat = {\"名字\": \"煤球\", \"年龄\": 1}\n\nif \"外号\" in cat:\n    print(\"外号：\", cat[\"外号\"])\nelse:\n    print(\"还没起外号呢！\")"
+          "code": "cat = {\"名字\": \"团子\", \"年龄\": 1}\n\nif \"外号\" in cat:\n    print(\"外号：\", cat[\"外号\"])\nelse:\n    print(\"还没起外号呢！\")"
         },
         {
           "index": 1,
           "sectionNum": 2,
           "sectionTitle": "2. 一行安全兜底神器：`.get(键, 默认值)`",
-          "code": "cat = {\"名字\": \"煤球\", \"年龄\": 1}\n\nprint(\"查存在的键：\", cat.get(\"名字\", \"无名小猫\"))\nprint(\"查不存在的键（不给默认值）：\", cat.get(\"外号\"))\nprint(\"查不存在的键（给默认值）：\", cat.get(\"外号\", \"暂无外号\"))\nprint(\"原字典未被修改：\", cat)"
+          "code": "cat = {\"名字\": \"团子\", \"年龄\": 1}\n\nprint(\"查存在的键：\", cat.get(\"名字\", \"无名小猫\"))\nprint(\"查不存在的键（不给默认值）：\", cat.get(\"外号\"))\nprint(\"查不存在的键（给默认值）：\", cat.get(\"外号\", \"暂无外号\"))\nprint(\"原字典未被修改：\", cat)"
         }
       ],
       "review": {
         "output": "运行练习参考代码后预期输出：\n布丁 · 性格：温顺粘人",
-        "boundary": "\"煤球\" 是值，不是键！所以 \"煤球\" in cat 返回的是 False！"
+        "boundary": "\"团子\" 是值，不是键！所以 \"团子\" in cat 返回的是 False！"
       }
     },
     {
@@ -2160,9 +2159,9 @@
         ".update({...})",
         ".pop() / del"
       ],
-      "task": "转眼到了下个月：橘座过完生日长了 1 岁，新测了体重和性格，原本贴在卡上的 `\"临时寄养\"` 便签也要撕掉了。字典和列表一样是可以随时增删改的动态档案柜。",
-      "introText": "转眼到了下个月：橘座过完生日长了 1 岁，新测了体重和性格，原本贴在卡上的 `\"临时寄养\"` 便签也要撕掉了。字典和列表一样是可以随时增删改的动态档案柜。",
-      "keyTakeaway": "转眼到了下个月：橘座过完生日长了 1 岁，新测了体重和性格，原本贴在卡上的 `\"临时寄养\"` 便签也要撕掉了。字典和列表一样是可以随时增删改的动态档案柜。",
+      "task": "能安全查档案之后，转眼到了下个月：小橘过完生日长了 1 岁，新测了体重和性格，原本贴在卡上的 `\"临时寄养\"` 便签也要撕掉了。字典和列表一样是可以随时增删改的动态档案柜。",
+      "introText": "能安全查档案之后，转眼到了下个月：小橘过完生日长了 1 岁，新测了体重和性格，原本贴在卡上的 `\"临时寄养\"` 便签也要撕掉了。字典和列表一样是可以随时增删改的动态档案柜。",
+      "keyTakeaway": "能安全查档案之后，转眼到了下个月：小橘过完生日长了 1 岁，新测了体重和性格，原本贴在卡上的 `\"临时寄养\"` 便签也要撕掉了。字典和列表一样是可以随时增删改的动态档案柜。",
       "lessonSections": [],
       "practiceSection": null,
       "summarySection": null,
@@ -2179,19 +2178,19 @@
           "index": 0,
           "sectionNum": 1,
           "sectionTitle": "1. 添加新键 & 修改旧键：同一个写法 `字典[键] = 值`",
-          "code": "cat = {\"名字\": \"橘座\", \"年龄\": 3}\n\ncat[\"爱吃\"] = \"小鱼干\"   # \"爱吃\" 原来没有 → 新增一个键值对\ncat[\"年龄\"] = 4          # \"年龄\" 原来已有 → 直接修改它的值\n\nprint(cat)"
+          "code": "cat = {\"名字\": \"小橘\", \"年龄\": 3}\n\ncat[\"爱吃\"] = \"小鱼干\"   # \"爱吃\" 原来没有 → 新增一个键值对\ncat[\"年龄\"] = 4          # \"年龄\" 原来已有 → 直接修改它的值\n\nprint(cat)"
         },
         {
           "index": 1,
           "sectionNum": 2,
           "sectionTitle": "2. 一次改多项：`.update({...})`",
-          "code": "cat = {\"名字\": \"橘座\", \"年龄\": 4}\ncat.update({\"年龄\": 5, \"体重\": 5.6, \"性格\": \"贪吃亲人\"})\nprint(cat)"
+          "code": "cat = {\"名字\": \"小橘\", \"年龄\": 4}\ncat.update({\"年龄\": 5, \"体重\": 5.6, \"性格\": \"贪吃亲人\"})\nprint(cat)"
         },
         {
           "index": 2,
           "sectionNum": 3,
           "sectionTitle": "3. 删除键值对：`.pop()` 与 `del`",
-          "code": "cat = {\"名字\": \"橘座\", \"年龄\": 5, \"临时备注\": \"下午剪指甲\", \"旧编号\": \"A01\"}\n\n# 方式 A：.pop(键) 删掉并拿回被删的值（给第 2 个参数作为默认值，键不存在也不报错！）\nnote = cat.pop(\"临时备注\")\nmissing = cat.pop(\"不存在的键\", \"没有这一项\")\nprint(\"已处理的备注：\", note)\nprint(\"安全弹出结果：\", missing)\n\n# 方式 B：del 直接彻底删掉，不返回值\ndel cat[\"旧编号\"]\nprint(\"清理后的档案：\", cat)"
+          "code": "cat = {\"名字\": \"小橘\", \"年龄\": 5, \"临时备注\": \"下午剪指甲\", \"旧编号\": \"A01\"}\n\n# 方式 A：.pop(键) 删掉并拿回被删的值（给第 2 个参数作为默认值，键不存在也不报错！）\nnote = cat.pop(\"临时备注\")\nmissing = cat.pop(\"不存在的键\", \"没有这一项\")\nprint(\"已处理的备注：\", note)\nprint(\"安全弹出结果：\", missing)\n\n# 方式 B：del 直接彻底删掉，不返回值\ndel cat[\"旧编号\"]\nprint(\"清理后的档案：\", cat)"
         }
       ],
       "review": {
@@ -2213,9 +2212,9 @@
         ".values()",
         ".items()"
       ],
-      "task": "咖啡馆要给每只猫打印一张展示铭牌贴在玻璃窗上，也需要盘点柜台里各类猫零食的总库存。怎么把字典里的全部键、全部值，或者成对的“键和值”一次性优雅地读出来？用好这三把钥匙：`.keys()`、`.values()`、`.items()`。",
-      "introText": "咖啡馆要给每只猫打印一张展示铭牌贴在玻璃窗上，也需要盘点柜台里各类猫零食的总库存。怎么把字典里的全部键、全部值，或者成对的“键和值”一次性优雅地读出来？用好这三把钥匙：`.keys()`、`.values()`、`.items()`。",
-      "keyTakeaway": "咖啡馆要给每只猫打印一张展示铭牌贴在玻璃窗上，也需要盘点柜台里各类猫零食的总库存。怎么把字典里的全部键、全部值，或者成对的“键和值”一次性优雅地读出来？用好这三把钥匙：`.keys()`、`.values()`、`.items()`。",
+      "task": "萌宠驿站要给每只猫打印一张展示铭牌贴在玻璃窗上，也需要盘点柜台里各类猫零食的总库存。怎么把字典里的全部键、全部值，或者成对的“键和值”一次性优雅地读出来？用好这三把钥匙：`.keys()`、`.values()`、`.items()`。",
+      "introText": "萌宠驿站要给每只猫打印一张展示铭牌贴在玻璃窗上，也需要盘点柜台里各类猫零食的总库存。怎么把字典里的全部键、全部值，或者成对的“键和值”一次性优雅地读出来？用好这三把钥匙：`.keys()`、`.values()`、`.items()`。",
+      "keyTakeaway": "萌宠驿站要给每只猫打印一张展示铭牌贴在玻璃窗上，也需要盘点柜台里各类猫零食的总库存。怎么把字典里的全部键、全部值，或者成对的“键和值”一次性优雅地读出来？用好这三把钥匙：`.keys()`、`.values()`、`.items()`。",
       "lessonSections": [],
       "practiceSection": null,
       "summarySection": null,
@@ -2232,7 +2231,7 @@
           "index": 0,
           "sectionNum": 1,
           "sectionTitle": "1. 遍历所有键：`for key in cat:` 或 `.keys()`",
-          "code": "cat = {\"名字\": \"橘座\", \"年龄\": 3, \"爱吃\": \"小鱼干\"}\n\nfor key in cat.keys():  # 也可以简写成 for key in cat:\n    print(\"档案栏目：\", key)"
+          "code": "cat = {\"名字\": \"小橘\", \"年龄\": 3, \"爱吃\": \"小鱼干\"}\n\nfor key in cat.keys():  # 也可以简写成 for key in cat:\n    print(\"档案栏目：\", key)"
         },
         {
           "index": 1,
@@ -2244,7 +2243,7 @@
           "index": 2,
           "sectionNum": 3,
           "sectionTitle": "3. 最常用的 `.items()`：同时拿到“键”和“值”",
-          "code": "cat = {\"名字\": \"橘座\", \"年龄\": 3, \"爱吃\": \"小鱼干\"}\n\nprint(\"=== 猫咪展示铭牌 ===\")\nfor key, value in cat.items():\n    print(f\"  {key}：{value}\")"
+          "code": "cat = {\"名字\": \"小橘\", \"年龄\": 3, \"爱吃\": \"小鱼干\"}\n\nprint(\"=== 猫咪展示铭牌 ===\")\nfor key, value in cat.items():\n    print(f\"  {key}：{value}\")"
         }
       ],
       "review": {
@@ -2264,8 +2263,8 @@
       "concepts": [
         "cats = ["
       ],
-      "task": "萌宠驿站里可不止橘座一只猫——还有奶牛、布丁、煤球。怎么把**一整群猫的详细档案**放进同一个变量里管理？把第 07 章的**列表**和第 08 章的**字典**合体： 这就是现实世界里最常见的数据结构：**列表套字典（List of Dicts）**。",
-      "introText": "萌宠驿站里可不止橘座一只猫——还有奶牛、布丁、煤球。怎么把**一整群猫的详细档案**放进同一个变量里管理？把第 07 章的**列表**和第 08 章的**字典**合体： 这就是现实世界里最常见的数据结构：**列表套字典（List of Dicts）**。",
+      "task": "萌宠驿站里可不止小橘一只猫——还有豆豆、布丁、团子。怎么把**一整群猫的详细档案**放进同一个变量里管理？把第 07 章的**列表**和第 08 章的**字典**合体： 这就是现实世界里最常见的数据结构：**列表套字典（List of Dicts）**。",
+      "introText": "萌宠驿站里可不止小橘一只猫——还有豆豆、布丁、团子。怎么把**一整群猫的详细档案**放进同一个变量里管理？把第 07 章的**列表**和第 08 章的**字典**合体： 这就是现实世界里最常见的数据结构：**列表套字典（List of Dicts）**。",
       "keyTakeaway": "字典 `{键: 值}` 靠唯一键名秒查数据，适合描述一个对象的多项属性（如一只猫的档案卡）。；防 `KeyError` 双保险：查前用 `键 in 字典` 判断（注意 `in` 只查键不查值），取值优先用 `字典.get(键, 默认值)`。；增删改：`d[k] = v` 不存在就新增、已存在就修改；`.update()` 批量更新（返回 `None`）；`.pop(k, 默认值)` 安全删除并取值，`del d[k]` 直接删。；遍历三件套：`.keys()` 拿所有键、`.values()` 拿所有值、`.items()` 同时拿键值对。；列表套字典 `[{...}, {...}]` 是管理多条结构化记录的黄金组合，读取可选字段记得用 `.get()`。",
       "lessonSections": [],
       "practiceSection": null,
@@ -2273,7 +2272,7 @@
       "practiceSteps": [
         {
           "title": "动手小练习 · 列表套字典与猫咪档案查询实战",
-          "desc": "给定猫咪列表： 请遍历列表，找出所有体重 `>= 5.0` 的猫咪名字放进列表 `chubby_cats` 中，最后打印 `\"需要控食的猫咪：['橘座', '布丁']\"`。",
+          "desc": "给定猫咪列表： 请遍历列表，找出所有体重 `>= 5.0` 的猫咪名字放进列表 `chubby_cats` 中，最后打印 `\"需要控食的猫咪：['小橘', '布丁']\"`。",
           "code": "cats = [\n# 请在下方补全你的代码，并点击「运行代码」验证输出\n",
           "actionLabel": "载入练习模板"
         }
@@ -2283,17 +2282,17 @@
           "index": 0,
           "sectionNum": 1,
           "sectionTitle": "1. 认识“列表套字典”：先选哪只猫，再看哪个栏目",
-          "code": "cats = [\n    {\"名字\": \"橘座\", \"年龄\": 3, \"爱吃\": \"小鱼干\", \"特长\": \"会握手\"},\n    {\"名字\": \"奶牛\", \"年龄\": 2, \"爱吃\": \"猫条\"},\n    {\"名字\": \"布丁\", \"年龄\": 4, \"爱吃\": \"小鱼干\", \"特长\": \"踩奶\"},\n]\n\n# 先用下标 [0] 取出第 1 只猫的字典，再按键 [\"名字\"] 取值\nprint(\"第 1 只猫：\", cats[0][\"名字\"])\nprint(\"第 3 只猫爱吃：\", cats[2][\"爱吃\"])"
+          "code": "cats = [\n    {\"名字\": \"小橘\", \"年龄\": 3, \"爱吃\": \"小鱼干\", \"特长\": \"会握手\"},\n    {\"名字\": \"豆豆\", \"年龄\": 2, \"爱吃\": \"猫条\"},\n    {\"名字\": \"布丁\", \"年龄\": 4, \"爱吃\": \"小鱼干\", \"特长\": \"踩奶\"},\n]\n\n# 先用下标 [0] 取出第 1 只猫的字典，再按键 [\"名字\"] 取值\nprint(\"第 1 只猫：\", cats[0][\"名字\"])\nprint(\"第 3 只猫爱吃：\", cats[2][\"爱吃\"])"
         },
         {
           "index": 1,
           "sectionNum": 2,
           "sectionTitle": "2. 本章综合实战：萌宠驿站档案检索与统计",
-          "code": "cats = [\n    {\"名字\": \"橘座\", \"年龄\": 3, \"爱吃\": \"小鱼干\", \"特长\": \"会握手\"},\n    {\"名字\": \"奶牛\", \"年龄\": 2, \"爱吃\": \"猫条\"},\n    {\"名字\": \"布丁\", \"年龄\": 4, \"爱吃\": \"小鱼干\", \"特长\": \"踩奶\"},\n    {\"名字\": \"煤球\", \"年龄\": 1, \"爱吃\": \"冻干\"},\n]\n\nfish_lovers = []\ntotal_age = 0\n\nprint(\"=== 萌宠驿站在店名册 ===\")\nfor no, cat in enumerate(cats, start=1):\n    name = cat[\"名字\"]\n    age = cat[\"年龄\"]\n    food = cat[\"爱吃\"]\n    skill = cat.get(\"特长\", \"卖萌打盹\")  # 安全兜底，缺字段也不崩溃！\n\n    print(f\"{no}. {name}（{age}岁）| 爱吃：{food} | 特长：{skill}\")\n\n    total_age += age\n    if food == \"小鱼干\":\n        fish_lovers.append(name)\n\navg_age = total_age / len(cats)\nprint(\"---\")\nprint(\"爱吃小鱼干的猫咪：\", fish_lovers)\nprint(f\"全馆共 {len(cats)} 只猫，平均年龄 {avg_age:.1f} 岁\")"
+          "code": "cats = [\n    {\"名字\": \"小橘\", \"年龄\": 3, \"爱吃\": \"小鱼干\", \"特长\": \"会握手\"},\n    {\"名字\": \"豆豆\", \"年龄\": 2, \"爱吃\": \"猫条\"},\n    {\"名字\": \"布丁\", \"年龄\": 4, \"爱吃\": \"小鱼干\", \"特长\": \"踩奶\"},\n    {\"名字\": \"团子\", \"年龄\": 1, \"爱吃\": \"冻干\"},\n]\n\nfish_lovers = []\ntotal_age = 0\n\nprint(\"=== 萌宠驿站在店名册 ===\")\nfor no, cat in enumerate(cats, start=1):\n    name = cat[\"名字\"]\n    age = cat[\"年龄\"]\n    food = cat[\"爱吃\"]\n    skill = cat.get(\"特长\", \"卖萌打盹\")  # 安全兜底，缺字段也不崩溃！\n\n    print(f\"{no}. {name}（{age}岁）| 爱吃：{food} | 特长：{skill}\")\n\n    total_age += age\n    if food == \"小鱼干\":\n        fish_lovers.append(name)\n\navg_age = total_age / len(cats)\nprint(\"---\")\nprint(\"爱吃小鱼干的猫咪：\", fish_lovers)\nprint(f\"全馆共 {len(cats)} 只猫，平均年龄 {avg_age:.1f} 岁\")"
         }
       ],
       "review": {
-        "boundary": "遍历到 \"奶牛\" 时缺少 \"特长\" 键，直接报 KeyError 中断整段程序"
+        "boundary": "遍历到 \"豆豆\" 时缺少 \"特长\" 键，直接报 KeyError 中断整段程序"
       }
     },
     {
@@ -2309,9 +2308,9 @@
         "()",
         "(1,)"
       ],
-      "task": "站在星光小影院门口，海报灯箱上亮着一张已经出票的锁定座位 `(3, 5)`（3 排 5 座）和开场时间 `(\"19:30\", \"21:20\")`。电影票一旦出票，座位号就不应该在程序运行中途被人手滑改掉！如果用列表存，一不小心写句 `seat[0] = 9` 就会坐错排。Python 专门提供了“锁死版本”的有序容器——**元组（`tuple`）**。",
-      "introText": "站在星光小影院门口，海报灯箱上亮着一张已经出票的锁定座位 `(3, 5)`（3 排 5 座）和开场时间 `(\"19:30\", \"21:20\")`。电影票一旦出票，座位号就不应该在程序运行中途被人手滑改掉！如果用列表存，一不小心写句 `seat[0] = 9` 就会坐错排。Python 专门提供了“锁死版本”的有序容器——**元组（`tuple`）**。",
-      "keyTakeaway": "站在星光小影院门口，海报灯箱上亮着一张已经出票的锁定座位 `(3, 5)`（3 排 5 座）和开场时间 `(\"19:30\", \"21:20\")`。电影票一旦出票，座位号就不应该在程序运行中途被人手滑改掉！如果用列表存，一不小心写句 `seat[0] = 9` 就会坐错排。Python 专门提供了“锁死版本”的有序容器——**元组（`tuple`）**。",
+      "task": "前两章学会了可自由增删的列表和按键查找的字典。站在星光小影院门口，海报灯箱上亮着一张已经出票的锁定座位 `(3, 5)`（3 排 5 座）和开场时间 `(\"19:30\", \"21:20\")`。电影票一旦出票，座位号就不应该在程序运行中途被人手滑改掉！如果用列表存，一不小心写句 `seat[0] = 9` 就会坐错排。Python 专门提供了“锁死版本”的有序容器——**元组（`tuple`）**。",
+      "introText": "前两章学会了可自由增删的列表和按键查找的字典。站在星光小影院门口，海报灯箱上亮着一张已经出票的锁定座位 `(3, 5)`（3 排 5 座）和开场时间 `(\"19:30\", \"21:20\")`。电影票一旦出票，座位号就不应该在程序运行中途被人手滑改掉！如果用列表存，一不小心写句 `seat[0] = 9` 就会坐错排。Python 专门提供了“锁死版本”的有序容器——**元组（`tuple`）**。",
+      "keyTakeaway": "前两章学会了可自由增删的列表和按键查找的字典。站在星光小影院门口，海报灯箱上亮着一张已经出票的锁定座位 `(3, 5)`（3 排 5 座）和开场时间 `(\"19:30\", \"21:20\")`。电影票一旦出票，座位号就不应该在程序运行中途被人手滑改掉！如果用列表存，一不小心写句 `seat[0] = 9` 就会坐错排。Python 专门提供了“锁死版本”的有序容器——**元组（`tuple`）**。",
       "lessonSections": [],
       "practiceSection": null,
       "summarySection": null,
@@ -2334,7 +2333,7 @@
           "index": 1,
           "sectionNum": 3,
           "sectionTitle": "3. 单元素元组的神秘逗号 `(1,)`",
-          "code": "not_a_tuple = (\"星际漫游\")    # 没写逗号，圆括号只是普通分组括号！\nreal_tuple = (\"星际漫游\",)    # 加上尾逗号，才是真正的单元素元组！\n\nprint(type(not_a_tuple), not_a_tuple)\nprint(type(real_tuple), real_tuple)"
+          "code": "not_a_tuple = (\"太空猫\")    # 没写逗号，圆括号只是普通分组括号！\nreal_tuple = (\"太空猫\",)    # 加上尾逗号，才是真正的单元素元组！\n\nprint(type(not_a_tuple), not_a_tuple)\nprint(type(real_tuple), real_tuple)"
         }
       ],
       "review": {
@@ -2355,9 +2354,9 @@
         "seat = (3, 5)",
         "zip()"
       ],
-      "task": "拿到影院座位元组 `(3, 5)` 时，总写 `seat[0]` 和 `seat[1]` 既不直观又容易记混。如果能一口气把括号拆开，直接起名 `row` 和 `col`，代码瞬间像说人话一样清楚！而且影院排片表常常有两条等长清单（片名列表 + 场次列表），用 `zip()` 像拉链一样一拉，就能一对一对整齐排出来。",
-      "introText": "拿到影院座位元组 `(3, 5)` 时，总写 `seat[0]` 和 `seat[1]` 既不直观又容易记混。如果能一口气把括号拆开，直接起名 `row` 和 `col`，代码瞬间像说人话一样清楚！而且影院排片表常常有两条等长清单（片名列表 + 场次列表），用 `zip()` 像拉链一样一拉，就能一对一对整齐排出来。",
-      "keyTakeaway": "拿到影院座位元组 `(3, 5)` 时，总写 `seat[0]` 和 `seat[1]` 既不直观又容易记混。如果能一口气把括号拆开，直接起名 `row` 和 `col`，代码瞬间像说人话一样清楚！而且影院排片表常常有两条等长清单（片名列表 + 场次列表），用 `zip()` 像拉链一样一拉，就能一对一对整齐排出来。",
+      "task": "锁好了座位元组，可平时拿到 `(3, 5)` 时，总写 `seat[0]` 和 `seat[1]` 既不直观又容易记混。如果能一口气把括号拆开，直接起名 `row` 和 `col`，代码瞬间像说人话一样清楚！而且影院排片表常常有两条等长清单（片名列表 + 场次列表），用 `zip()` 像拉链一样一拉，就能一对一对整齐排出来。",
+      "introText": "锁好了座位元组，可平时拿到 `(3, 5)` 时，总写 `seat[0]` 和 `seat[1]` 既不直观又容易记混。如果能一口气把括号拆开，直接起名 `row` 和 `col`，代码瞬间像说人话一样清楚！而且影院排片表常常有两条等长清单（片名列表 + 场次列表），用 `zip()` 像拉链一样一拉，就能一对一对整齐排出来。",
+      "keyTakeaway": "锁好了座位元组，可平时拿到 `(3, 5)` 时，总写 `seat[0]` 和 `seat[1]` 既不直观又容易记混。如果能一口气把括号拆开，直接起名 `row` 和 `col`，代码瞬间像说人话一样清楚！而且影院排片表常常有两条等长清单（片名列表 + 场次列表），用 `zip()` 像拉链一样一拉，就能一对一对整齐排出来。",
       "lessonSections": [],
       "practiceSection": null,
       "summarySection": null,
@@ -2380,7 +2379,7 @@
           "index": 1,
           "sectionNum": 2,
           "sectionTitle": "2. `zip()`：像拉链一样并行遍历多条列表",
-          "code": "movies = [\"星际漫游\", \"夏日猫镇\", \"云端列车\"]\ntimes = [\"18:30\", \"19:45\", \"21:00\"]\n\nfor title, start in zip(movies, times):\n    print(f\"{start} 放映《{title}》\")"
+          "code": "movies = [\"太空猫\", \"夏日猫镇\", \"小小飞船\"]\ntimes = [\"18:30\", \"19:45\", \"21:00\"]\n\nfor title, start in zip(movies, times):\n    print(f\"{start} 放映《{title}》\")"
         }
       ],
       "review": {
@@ -2396,22 +2395,22 @@
       "stageId": 2,
       "isCapstone": false,
       "title": "集合（`set`）：自动去重与增删（`set()` vs `{}`）",
-      "conceptsRaw": "votes = [\"星际漫游\", \"夏日猫镇\", \"星际漫游\", \"云端列车\", \"、add() / discard() / remove()",
+      "conceptsRaw": "votes = [\"太空猫\", \"夏日猫镇\", \"太空猫\", \"小小飞船\", \"夏日、add() / discard() / remove()",
       "concepts": [
-        "votes = [\"星际漫游\", \"夏日猫镇\", \"星际漫游\", \"云端列车\", \"",
+        "votes = [\"太空猫\", \"夏日猫镇\", \"太空猫\", \"小小飞船\", \"夏日",
         "add() / discard() / remove()"
       ],
-      "task": "星光小影院门口放着一只“周末想看片单”投票箱，热心观众投了 6 张票，里面好几张写的是同一部电影。想知道**到底有几部不重复的候选电影**，只要把列表倒进**集合（`set`）**里，重复项瞬间自动消失！",
-      "introText": "星光小影院门口放着一只“周末想看片单”投票箱，热心观众投了 6 张票，里面好几张写的是同一部电影。想知道**到底有几部不重复的候选电影**，只要把列表倒进**集合（`set`）**里，重复项瞬间自动消失！",
-      "keyTakeaway": "星光小影院门口放着一只“周末想看片单”投票箱，热心观众投了 6 张票，里面好几张写的是同一部电影。想知道**到底有几部不重复的候选电影**，只要把列表倒进**集合（`set`）**里，重复项瞬间自动消失！",
+      "task": "学完锁死不改的元组，星光小影院门口还有一只“周末想看片单”投票箱，热心观众投了 6 张票，里面好几张写的是同一部电影。想知道**到底有几部不重复的候选电影**，只要把列表倒进**集合（`set`）**里，重复项瞬间自动消失！",
+      "introText": "学完锁死不改的元组，星光小影院门口还有一只“周末想看片单”投票箱，热心观众投了 6 张票，里面好几张写的是同一部电影。想知道**到底有几部不重复的候选电影**，只要把列表倒进**集合（`set`）**里，重复项瞬间自动消失！",
+      "keyTakeaway": "学完锁死不改的元组，星光小影院门口还有一只“周末想看片单”投票箱，热心观众投了 6 张票，里面好几张写的是同一部电影。想知道**到底有几部不重复的候选电影**，只要把列表倒进**集合（`set`）**里，重复项瞬间自动消失！",
       "lessonSections": [],
       "practiceSection": null,
       "summarySection": null,
       "practiceSteps": [
         {
           "title": "动手小练习 · 集合（`set`）：自动去重与增删（`set()` vs `{}`）",
-          "desc": "已知观众点播列表 `requests = [\"风之谷\", \"机器人之梦\", \"风之谷\", \"星际漫游\", \"风之谷\"]`，请转成集合去重后，再加入 `\"云端列车\"`，删除可能不存在的 `\"无名片\"`，最后打印不重复总数以及 `sorted(...)` 排序结果。",
-          "code": "requests = [\"风之谷\", \"机器人之梦\", \"风之谷\", \"星际漫游\", \"风之谷\"]\nmovies = set(requests)\n# 请在下方补全你的代码，并点击「运行代码」验证输出\n",
+          "desc": "已知观众点播列表 `requests = [\"森林奇遇\", \"机器人之梦\", \"森林奇遇\", \"太空猫\", \"森林奇遇\"]`，请转成集合去重后，再加入 `\"小小飞船\"`，删除可能不存在的 `\"无名片\"`，最后打印不重复总数以及 `sorted(...)` 排序结果。",
+          "code": "requests = [\"森林奇遇\", \"机器人之梦\", \"森林奇遇\", \"太空猫\", \"森林奇遇\"]\nmovies = set(requests)\n# 请在下方补全你的代码，并点击「运行代码」验证输出\n",
           "actionLabel": "载入练习模板"
         }
       ],
@@ -2420,17 +2419,17 @@
           "index": 0,
           "sectionNum": 1,
           "sectionTitle": "1. 创建集合与一键去重",
-          "code": "votes = [\"星际漫游\", \"夏日猫镇\", \"星际漫游\", \"云端列车\", \"夏日猫镇\"]\nunique_movies = set(votes)\n\nprint(\"共收到几张票：\", len(votes))\nprint(\"不重复影片数：\", len(unique_movies))\nprint(\"整理后的候选：\", sorted(unique_movies))"
+          "code": "votes = [\"太空猫\", \"夏日猫镇\", \"太空猫\", \"小小飞船\", \"夏日猫镇\"]\nunique_movies = set(votes)\n\nprint(\"共收到几张票：\", len(votes))\nprint(\"不重复影片数：\", len(unique_movies))\nprint(\"整理后的候选：\", sorted(unique_movies))"
         },
         {
           "index": 1,
           "sectionNum": 2,
           "sectionTitle": "2. 集合的增删：`add()`、`discard()` 与 `remove()`",
-          "code": "picked = {\"星际漫游\", \"云端列车\"}\npicked.add(\"夏日猫镇\")\npicked.add(\"星际漫游\")      # 已经存在，不会重复加入\npicked.discard(\"老电影\")    # 删除不存在的元素：安全，不报错！\n\nprint(sorted(picked))\nprint(\"星际漫游\" in picked)"
+          "code": "picked = {\"太空猫\", \"小小飞船\"}\npicked.add(\"夏日猫镇\")\npicked.add(\"太空猫\")      # 已经存在，不会重复加入\npicked.discard(\"老电影\")    # 删除不存在的元素：安全，不报错！\n\nprint(sorted(picked))\nprint(\"太空猫\" in picked)"
         }
       ],
       "review": {
-        "output": "运行练习参考代码后预期输出：\n总数： 4\n片单： ['云端列车', '星际漫游', '机器人之梦', '风之谷']",
+        "output": "运行练习参考代码后预期输出：\n总数： 4\n片单： ['小小飞船', '太空猫', '机器人之梦', '森林奇遇']",
         "boundary": "{} 在 Python 里是空字典 dict，不是空集合！"
       }
     },
@@ -2442,9 +2441,9 @@
       "stageId": 2,
       "isCapstone": false,
       "title": "集合运算：交集 `&`、并集 `|` 与差集 `-`",
-      "conceptsRaw": "mine = {\"星际漫游\", \"夏日猫镇\", \"云端列车\"}",
+      "conceptsRaw": "mine = {\"太空猫\", \"夏日猫镇\", \"小小飞船\"}",
       "concepts": [
-        "mine = {\"星际漫游\", \"夏日猫镇\", \"云端列车\"}"
+        "mine = {\"太空猫\", \"夏日猫镇\", \"小小飞船\"}"
       ],
       "task": "抬头看星光小影院门头上那枚发光的**红绿双环交汇韦恩图**！周末你和好朋友约着看电影，你有一份想看的片单 `mine`，朋友也有一份片单 `friend`。想知道**两人都想看哪几部**、**两人一共收藏了多少部**、**哪些只有你想看**——集合的三大符号 `&`、`|`、`-` 每一项只需一行！",
       "introText": "抬头看星光小影院门头上那枚发光的**红绿双环交汇韦恩图**！周末你和好朋友约着看电影，你有一份想看的片单 `mine`，朋友也有一份片单 `friend`。想知道**两人都想看哪几部**、**两人一共收藏了多少部**、**哪些只有你想看**——集合的三大符号 `&`、`|`、`-` 每一项只需一行！",
@@ -2455,8 +2454,8 @@
       "practiceSteps": [
         {
           "title": "动手小练习 · 集合运算：交集 `&`、并集 `|` 与差集 `-`",
-          "desc": "已知本周排片 `this_week = {\"星际漫游\", \"夏日猫镇\", \"云端列车\"}`、下周排片 `next_week = {\"云端列车\", \"深海探秘\", \"魔法烘焙\"}`。请用 `&`、`|`、`-` 分别求出并打印（用 `sorted`）：连续两周都在映的影片、两周合计总片单、以及本周即将下映（下周不再排片）的影片。",
-          "code": "this_week = {\"星际漫游\", \"夏日猫镇\", \"云端列车\"}\nnext_week = {\"云端列车\", \"深海探秘\", \"魔法烘焙\"}\n# 请在下方补全你的代码，并点击「运行代码」验证输出\n",
+          "desc": "已知本周排片 `this_week = {\"太空猫\", \"夏日猫镇\", \"小小飞船\"}`、下周排片 `next_week = {\"小小飞船\", \"深海探秘\", \"魔法烘焙\"}`。请用 `&`、`|`、`-` 分别求出并打印（用 `sorted`）：连续两周都在映的影片、两周合计总片单、以及本周即将下映（下周不再排片）的影片。",
+          "code": "this_week = {\"太空猫\", \"夏日猫镇\", \"小小飞船\"}\nnext_week = {\"小小飞船\", \"深海探秘\", \"魔法烘焙\"}\n# 请在下方补全你的代码，并点击「运行代码」验证输出\n",
           "actionLabel": "载入练习模板"
         }
       ],
@@ -2465,11 +2464,11 @@
           "index": 0,
           "sectionNum": 1,
           "sectionTitle": "1. 一眼看懂三大集合运算符",
-          "code": "mine = {\"星际漫游\", \"夏日猫镇\", \"云端列车\"}\nfriend = {\"夏日猫镇\", \"云端列车\", \"深海探秘\"}\n\nboth = mine & friend         # 交集：两人都想看\nall_movies = mine | friend   # 并集：两人合起来所有想看的\nonly_mine = mine - friend    # 差集：只有我想看、朋友没选的\n\nprint(\"共同想看 (&)：\", sorted(both))\nprint(\"全部片单 (|)：\", sorted(all_movies))\nprint(\"仅我想看 (-)：\", sorted(only_mine))"
+          "code": "mine = {\"太空猫\", \"夏日猫镇\", \"小小飞船\"}\nfriend = {\"夏日猫镇\", \"小小飞船\", \"深海探秘\"}\n\nboth = mine & friend         # 交集：两人都想看\nall_movies = mine | friend   # 并集：两人合起来所有想看的\nonly_mine = mine - friend    # 差集：只有我想看、朋友没选的\n\nprint(\"共同想看 (&)：\", sorted(both))\nprint(\"全部片单 (|)：\", sorted(all_movies))\nprint(\"仅我想看 (-)：\", sorted(only_mine))"
         }
       ],
       "review": {
-        "output": "运行练习参考代码后预期输出：\n两周连映： ['云端列车']\n两周合计： ['云端列车', '夏日猫镇', '星际漫游', '深海探秘', '魔法烘焙']\n本周下映： ['夏日猫镇', '星际漫游']",
+        "output": "运行练习参考代码后预期输出：\n两周连映： ['小小飞船']\n两周合计： ['夏日猫镇', '太空猫', '小小飞船', '深海探秘', '魔法烘焙']\n本周下映： ['夏日猫镇', '太空猫']",
         "boundary": "用英文直觉记死它： • **`&`（and）**：两边**都**有 → **交集**（越筛越少）； • **`|`（or）**：任意一边有**就**收进来 → **并集**（越合越多）。"
       }
     },
@@ -2481,9 +2480,9 @@
       "stageId": 2,
       "isCapstone": true,
       "title": "四大容器选型指南与影院片单筛选实战",
-      "conceptsRaw": "xiao_lin = {\"星际漫游\", \"夏日猫镇\", \"深海探秘\"}",
+      "conceptsRaw": "xiao_lin = {\"太空猫\", \"夏日猫镇\", \"深海探秘\"}",
       "concepts": [
-        "xiao_lin = {\"星际漫游\", \"夏日猫镇\", \"深海探秘\"}"
+        "xiao_lin = {\"太空猫\", \"夏日猫镇\", \"深海探秘\"}"
       ],
       "task": "学完第 07–09 章，你已经集齐了 Python 的全部四大核心容器：**列表 `list`、字典 `dict`、元组 `tuple`、集合 `set`**。写程序时到底该选哪一个？一张速查表就能让你终身不迷路，再用星光小影院的“好友选片 + 锁定座位”实战把它们串起来！",
       "introText": "学完第 07–09 章，你已经集齐了 Python 的全部四大核心容器：**列表 `list`、字典 `dict`、元组 `tuple`、集合 `set`**。写程序时到底该选哪一个？一张速查表就能让你终身不迷路，再用星光小影院的“好友选片 + 锁定座位”实战把它们串起来！",
@@ -2494,8 +2493,8 @@
       "practiceSteps": [
         {
           "title": "动手小练习 · 四大容器选型指南与影院片单筛选实战",
-          "desc": "已知两位朋友的收藏片单 `p1 = {\"风之谷\", \"云端列车\"}`、`p2 = {\"云端列车\", \"星际漫游\"}`，锁定连座 `seats = [(4, 6), (4, 7)]`，观众 `names = [\"小美\", \"小壮\"]`。请打印共同想看的影片（用 `sorted`），再用 `zip()` 和解包按 `小美 -> (4, 6)` 格式打印两张票。",
-          "code": "p1 = {\"风之谷\", \"云端列车\"}\np2 = {\"云端列车\", \"星际漫游\"}\nseats = [(4, 6), (4, 7)]\n# 请在下方补全你的代码，并点击「运行代码」验证输出\n",
+          "desc": "已知两位朋友的收藏片单 `p1 = {\"森林奇遇\", \"小小飞船\"}`、`p2 = {\"小小飞船\", \"太空猫\"}`，锁定连座 `seats = [(4, 6), (4, 7)]`，观众 `names = [\"小美\", \"小壮\"]`。请打印共同想看的影片（用 `sorted`），再用 `zip()` 和解包按 `小美 -> (4, 6)` 格式打印两张票。",
+          "code": "p1 = {\"森林奇遇\", \"小小飞船\"}\np2 = {\"小小飞船\", \"太空猫\"}\nseats = [(4, 6), (4, 7)]\n# 请在下方补全你的代码，并点击「运行代码」验证输出\n",
           "actionLabel": "载入练习模板"
         }
       ],
@@ -2504,11 +2503,11 @@
           "index": 0,
           "sectionNum": 2,
           "sectionTitle": "2. 星光小影院实战：好友选片与锁座出票",
-          "code": "# 1. 用集合比较两位影迷想看的片单\nxiao_lin = {\"星际漫游\", \"夏日猫镇\", \"深海探秘\"}\na_le = {\"夏日猫镇\", \"云端列车\", \"深海探秘\"}\ncommon = sorted(xiao_lin & a_le)\n\n# 2. 用元组锁定出票后的连座坐标，避免误改\nseats = [(3, 5), (3, 6)]\nguests = [\"小林\", \"阿乐\"]\n\nprint(\"共同想看的影片：\", common)\nchosen_movie = common[0]\nprint(f\"最终选定：《{chosen_movie}》\")\n\n# 3. 用 zip() + 元组解包逐张打印电影票\nfor guest, (row, col) in zip(guests, seats):\n    print(f\"影票 · {guest} -> 第 {row} 排第 {col} 座\")"
+          "code": "# 1. 用集合比较两位影迷想看的片单\nxiao_lin = {\"太空猫\", \"夏日猫镇\", \"深海探秘\"}\na_le = {\"夏日猫镇\", \"小小飞船\", \"深海探秘\"}\ncommon = sorted(xiao_lin & a_le)\n\n# 2. 用元组锁定出票后的连座坐标，避免误改\nseats = [(3, 5), (3, 6)]\nguests = [\"小林\", \"阿乐\"]\n\nprint(\"共同想看的影片：\", common)\nchosen_movie = common[0]\nprint(f\"最终选定：《{chosen_movie}》\")\n\n# 3. 用 zip() + 元组解包逐张打印电影票\nfor guest, (row, col) in zip(guests, seats):\n    print(f\"影票 · {guest} -> 第 {row} 排第 {col} 座\")"
         }
       ],
       "review": {
-        "output": "运行练习参考代码后预期输出：\n共同片单： ['云端列车']\n小美 -> (4, 6)\n小壮 -> (4, 7)",
+        "output": "运行练习参考代码后预期输出：\n共同片单： ['小小飞船']\n小美 -> (4, 6)\n小壮 -> (4, 7)",
         "boundary": "遇到“去重”或“求两边共同项”时，先想到 `set`，一行 `a & b` 又快又不容易写错。"
       }
     },
@@ -2525,9 +2524,9 @@
         "def",
         "def show_fare(station_name, km):"
       ],
-      "task": "早高峰的城轨大厅里，几十位乘客排着队买票：起步价 3 元，每多坐 1 公里加收 1 元。如果每次买票都要重新把一模一样的计算步骤手写一遍，代码很快就会又长又乱；万一哪天起步价调成 4 元，还得满世界找所有写死 `3` 的地方挨个改。在 3D 城轨站里，工程师把算票流程装进了一台**自动售票机**——这就是**函数（Function）**。",
-      "introText": "早高峰的城轨大厅里，几十位乘客排着队买票：起步价 3 元，每多坐 1 公里加收 1 元。如果每次买票都要重新把一模一样的计算步骤手写一遍，代码很快就会又长又乱；万一哪天起步价调成 4 元，还得满世界找所有写死 `3` 的地方挨个改。在 3D 城轨站里，工程师把算票流程装进了一台**自动售票机**——这就是**函数（Function）**。",
-      "keyTakeaway": "早高峰的城轨大厅里，几十位乘客排着队买票：起步价 3 元，每多坐 1 公里加收 1 元。如果每次买票都要重新把一模一样的计算步骤手写一遍，代码很快就会又长又乱；万一哪天起步价调成 4 元，还得满世界找所有写死 `3` 的地方挨个改。在 3D 城轨站里，工程师把算票流程装进了一台**自动售票机**——这就是**函数（Function）**。",
+      "task": "前九章我们已经掌握了变量、判断、循环和四大核心容器。来到早高峰的城轨大厅，几十位乘客排着队买票：起步价 3 元，每多坐 1 公里加收 1 元。如果每次买票都要重新把一模一样的计算步骤手写一遍，代码很快就会又长又乱；万一哪天起步价调成 4 元，还得满世界找所有写死 `3` 的地方挨个改。在 3D 城轨站里，工程师把算票流程装进了一台**自动售票机**——这就是**函数（Function）**。",
+      "introText": "前九章我们已经掌握了变量、判断、循环和四大核心容器。来到早高峰的城轨大厅，几十位乘客排着队买票：起步价 3 元，每多坐 1 公里加收 1 元。如果每次买票都要重新把一模一样的计算步骤手写一遍，代码很快就会又长又乱；万一哪天起步价调成 4 元，还得满世界找所有写死 `3` 的地方挨个改。在 3D 城轨站里，工程师把算票流程装进了一台**自动售票机**——这就是**函数（Function）**。",
+      "keyTakeaway": "前九章我们已经掌握了变量、判断、循环和四大核心容器。来到早高峰的城轨大厅，几十位乘客排着队买票：起步价 3 元，每多坐 1 公里加收 1 元。如果每次买票都要重新把一模一样的计算步骤手写一遍，代码很快就会又长又乱；万一哪天起步价调成 4 元，还得满世界找所有写死 `3` 的地方挨个改。在 3D 城轨站里，工程师把算票流程装进了一台**自动售票机**——这就是**函数（Function）**。",
       "lessonSections": [],
       "practiceSection": null,
       "summarySection": null,
@@ -2550,7 +2549,7 @@
           "index": 1,
           "sectionNum": 2,
           "sectionTitle": "2. 给机器留投入口：传入参数",
-          "code": "def show_fare(station_name, km):\n    price = 3 + km * 1\n    print(f\"终点：{station_name}（{km} 公里） -> 票价 {price} 元\")\n\nshow_fare(\"市民中心\", 5)\nshow_fare(\"海滨公园\", 12)"
+          "code": "def show_fare(station_name, km):\n    price = 3 + km * 1\n    print(f\"终点：{station_name}（{km} 公里） -> 票价 {price} 元\")\n\nshow_fare(\"市民中心\", 5)\nshow_fare(\"海边公园\", 12)"
         }
       ],
       "review": {
@@ -2768,9 +2767,9 @@
       "concepts": [
         "import math"
       ],
-      "task": "走进创客工坊，你想做一盏六边形台灯，需要算平方根和圆周率。难道要自己从零手推一遍平方根公式吗？当然不用！工坊墙上早就挂着一只贴着 `math` 标签的蓝色工具箱——只要喊一声 `import`（拿来用），里面的精密工具立刻为你所用。",
-      "introText": "走进创客工坊，你想做一盏六边形台灯，需要算平方根和圆周率。难道要自己从零手推一遍平方根公式吗？当然不用！工坊墙上早就挂着一只贴着 `math` 标签的蓝色工具箱——只要喊一声 `import`（拿来用），里面的精密工具立刻为你所用。",
-      "keyTakeaway": "走进创客工坊，你想做一盏六边形台灯，需要算平方根和圆周率。难道要自己从零手推一遍平方根公式吗？当然不用！工坊墙上早就挂着一只贴着 `math` 标签的蓝色工具箱——只要喊一声 `import`（拿来用），里面的精密工具立刻为你所用。",
+      "task": "上一章学会了自己造函数机器；走进创客工坊，你想做一盏六边形台灯，需要算平方根和圆周率。难道要自己从零手推一遍平方根公式、再手写函数吗？当然不用！工坊墙上早就挂着一只贴着 `math` 标签的蓝色工具箱——只要喊一声 `import`（拿来用），里面的精密工具立刻为你所用。",
+      "introText": "上一章学会了自己造函数机器；走进创客工坊，你想做一盏六边形台灯，需要算平方根和圆周率。难道要自己从零手推一遍平方根公式、再手写函数吗？当然不用！工坊墙上早就挂着一只贴着 `math` 标签的蓝色工具箱——只要喊一声 `import`（拿来用），里面的精密工具立刻为你所用。",
+      "keyTakeaway": "上一章学会了自己造函数机器；走进创客工坊，你想做一盏六边形台灯，需要算平方根和圆周率。难道要自己从零手推一遍平方根公式、再手写函数吗？当然不用！工坊墙上早就挂着一只贴着 `math` 标签的蓝色工具箱——只要喊一声 `import`（拿来用），里面的精密工具立刻为你所用。",
       "lessonSections": [],
       "practiceSection": null,
       "summarySection": null,
@@ -3018,9 +3017,9 @@
       "concepts": [
         "voltages = [220, 218, 221]"
       ],
-      "task": "街区路灯突然灭了一盏，检修站大屏弹出一段红字报告——很多新手一看到红色 Traceback 就赶紧关掉窗口。其实 Traceback 就是一份**精准到行号的故障诊断单**！只要学会**从最后一行往上看**，3 秒就能锁定毛病出在哪里。",
-      "introText": "街区路灯突然灭了一盏，检修站大屏弹出一段红字报告——很多新手一看到红色 Traceback 就赶紧关掉窗口。其实 Traceback 就是一份**精准到行号的故障诊断单**！只要学会**从最后一行往上看**，3 秒就能锁定毛病出在哪里。",
-      "keyTakeaway": "街区路灯突然灭了一盏，检修站大屏弹出一段红字报告——很多新手一看到红色 Traceback 就赶紧关掉窗口。其实 Traceback 就是一份**精准到行号的故障诊断单**！只要学会**从最后一行往上看**，3 秒就能锁定毛病出在哪里。",
+      "task": "前十一章我们写程序时难免遇到红字报错。街区路灯突然灭了一盏，应急维修站大屏弹出一段红字报告——很多新手一看到红色 Traceback 就赶紧关掉窗口。其实 Traceback 就是一份**精准到行号的故障诊断单**！只要学会**从最后一行往上看**，3 秒就能锁定毛病出在哪里。",
+      "introText": "前十一章我们写程序时难免遇到红字报错。街区路灯突然灭了一盏，应急维修站大屏弹出一段红字报告——很多新手一看到红色 Traceback 就赶紧关掉窗口。其实 Traceback 就是一份**精准到行号的故障诊断单**！只要学会**从最后一行往上看**，3 秒就能锁定毛病出在哪里。",
+      "keyTakeaway": "前十一章我们写程序时难免遇到红字报错。街区路灯突然灭了一盏，应急维修站大屏弹出一段红字报告——很多新手一看到红色 Traceback 就赶紧关掉窗口。其实 Traceback 就是一份**精准到行号的故障诊断单**！只要学会**从最后一行往上看**，3 秒就能锁定毛病出在哪里。",
       "lessonSections": [],
       "practiceSection": null,
       "summarySection": null,
@@ -3184,23 +3183,23 @@
       "chapterSlug": "12-repair-station",
       "stageId": 3,
       "isCapstone": true,
-      "title": "`assert` 断言与 `unittest` 自动化测试",
-      "conceptsRaw": "assert、unittest",
+      "title": "`assert` 断言与函数式自动化测试",
+      "conceptsRaw": "assert、def calc_service_fee(hours):",
       "concepts": [
         "assert",
-        "unittest"
+        "def calc_service_fee(hours):"
       ],
-      "task": "检修站刚给计费模块升了个级，总不能每次改一行代码都靠人工拿计算器按 20 遍来验证吧？万一改好了新功能，却悄悄把老功能改坏了怎么办？给检修站装一座**自动质检台**：先用轻巧的 `assert` 做随手快速自检，再用标准库 `unittest` 搭一套一键通电验收的自动化测试套件！",
-      "introText": "检修站刚给计费模块升了个级，总不能每次改一行代码都靠人工拿计算器按 20 遍来验证吧？万一改好了新功能，却悄悄把老功能改坏了怎么办？给检修站装一座**自动质检台**：先用轻巧的 `assert` 做随手快速自检，再用标准库 `unittest` 搭一套一键通电验收的自动化测试套件！",
-      "keyTakeaway": "读 Traceback 永远从下往上读：先看最后一行错误类型与原因，再往上找最近一行自己写的代码和行号；熟记 7 种高频报错。；`try / except` 精准捕获预期内的异常并切到备用方案，绝不用光秃秃的裸 `except:` 吞掉真正的 bug。；`else` 只在 `try` 毫无异常时执行；`finally` 无论成功失败都必然执行，用来做清理收尾（别在 `finally` 里 `return`）。；`raise` 负责在入口主动拦截非法类型（`TypeError`）或非法范围（`ValueError`），不让坏数据流入系统。；`assert` 适合随手快速核对，`unittest`（`test_` 前缀、`assertEqual`、`assertRaises`）帮你构建可反复运行的一键自动质检台。",
+      "task": "上一节我们已经会用 `raise` 主动拦住非法输入了。现在检修站刚给计费模块升了个级，总不能每次改一行代码都靠人工拿计算器按 20 遍来验证吧？万一改好了新功能，却悄悄把老功能改坏了怎么办？这一节用你**已经学过的函数、循环、`try/except` 和 `assert` 断言**，给检修站搭一座零超前的一键自动质检台！",
+      "introText": "上一节我们已经会用 `raise` 主动拦住非法输入了。现在检修站刚给计费模块升了个级，总不能每次改一行代码都靠人工拿计算器按 20 遍来验证吧？万一改好了新功能，却悄悄把老功能改坏了怎么办？这一节用你**已经学过的函数、循环、`try/except` 和 `assert` 断言**，给检修站搭一座零超前的一键自动质检台！",
+      "keyTakeaway": "读 Traceback 永远从下往上读：先看最后一行错误类型与原因，再往上找最近一行自己写的代码和行号；熟记 7 种高频报错。；`try / except` 精准捕获预期内的异常并切到备用方案，绝不用光秃秃的裸 `except:` 吞掉真正的 bug。；`else` 只在 `try` 毫无异常时执行；`finally` 无论成功失败都必然执行，用来做清理收尾（别在 `finally` 里 `return`）。；`raise` 负责在入口主动拦截非法类型（`TypeError`）或非法范围（`ValueError`），不让坏数据流入系统。；`assert` 与函数式质检台：用 `assert` 核对正常与边界用例，用 `try / except ValueError / else` 确认非法输入确实被拦住（学完第 14 章 `class` 后可进一步了解标准库 `unittest`）。",
       "lessonSections": [],
       "practiceSection": null,
       "summarySection": null,
       "practiceSteps": [
         {
-          "title": "动手小练习 · `assert` 断言与 `unittest` 自动化测试",
-          "desc": "编写函数 `classify_voltage(v)`：如果 `v < 0` 抛出 `ValueError(\"电压不能为负\")`；如果 `200 <= v <= 240` 返回 `\"正常\"`；否则返回 `\"异常\"`。再用 `unittest` 编写 3 条测试（正常值 `220`、边界异常值 `180`、负数 `-5` 抛 `ValueError`）并运行打印验收结果。",
-          "code": "import unittest\n# 请在下方补全你的代码，并点击「运行代码」验证输出\n",
+          "title": "动手小练习 · `assert` 断言与函数式自动化测试",
+          "desc": "编写函数 `classify_voltage(v)`：如果 `v < 0` 抛出 `ValueError(\"电压不能为负\")`；如果 `200 <= v <= 240` 返回 `\"正常\"`；否则返回 `\"异常\"`。再用 `assert` 验证正常值 `220`、边界异常值 `180`，并用 `try / except ValueError / else` 验证负数 `-5` 会被拦下，最后打印通过项数。",
+          "code": "# 请根据左侧题目要求编写 Python 代码，并点击「运行代码」验证输出\n",
           "actionLabel": "载入练习模板"
         }
       ],
@@ -3214,19 +3213,13 @@
         {
           "index": 1,
           "sectionNum": 2,
-          "sectionTitle": "2. 用标准库 `unittest` 搭一套正式质检台",
-          "code": "import unittest\n\ndef calc_service_fee(hours):\n    if hours <= 0:\n        raise ValueError(\"时长必须大于 0\")\n    return 50 + (hours - 1) * 30\n\n# 固定测试套件模板：每条以 test_ 开头的函数就是一项独立质检\nclass TestServiceFee(unittest.TestCase):\n    def test_first_hour(self):\n        self.assertEqual(calc_service_fee(1), 50)\n\n    def test_multi_hours(self):\n        self.assertEqual(calc_service_fee(4), 140)\n\n    def test_invalid_hours_raises(self):\n        # 验收：传入 0 或负数时，必须按约定抛出 ValueError\n        with self.assertRaises(ValueError):\n            calc_service_fee(0)\n        with self.assertRaises(ValueError):\n            calc_service_fee(-2)\n\n# 运行整套质检验收单（实际项目中通常直接写 unittest.main()）\nsuite = unittest.defaultTestLoader.loadTestsFromTestCase(TestServiceFee)\nresult = unittest.TestResult()\nsuite.run(result)\nprint(f\"共运行 {result.testsRun} 项测试，失败 {len(result.failures)} 项，报错 {len(result.errors)} 项\")\nprint(\"全部验收通过：\", result.wasSuccessful())"
-        },
-        {
-          "index": 2,
-          "sectionNum": 2,
-          "sectionTitle": "2. 用标准库 `unittest` 搭一套正式质检台",
-          "code": "  # if __name__ == \"__main__\":\n  #     unittest.main()"
+          "sectionTitle": "2. 用函数与循环搭一套自动质检台",
+          "code": "def calc_service_fee(hours):\n    if hours <= 0:\n        raise ValueError(\"时长必须大于 0\")\n    return 50 + (hours - 1) * 30\n\ndef run_tests():\n    passed = 0\n\n    # 1. 批量核对正常与边界用例\n    normal_cases = [(1, 50), (4, 140), (6, 200)]\n    for hours, expected in normal_cases:\n        assert calc_service_fee(hours) == expected, f\"{hours} 小时结果不符\"\n        passed += 1\n\n    # 2. 核对非法输入是否按约定抛出 ValueError\n    for bad_hours in [0, -2]:\n        try:\n            calc_service_fee(bad_hours)\n        except ValueError:\n            passed += 1\n        else:\n            raise AssertionError(f\"输入 {bad_hours} 应该报错却没报错！\")\n\n    print(f\"共运行 {passed} 项质检，全部通过：True\")\n\nrun_tests()"
         }
       ],
       "review": {
         "output": "运行练习参考代码后预期输出：\n测试数：3，全部通过：True",
-        "boundary": "如果你把函数写成 `def check_fee(self):`，`unittest` 会完全忽略它，跑出 `Ran 0 tests`，让你误以为全通过了！记住：**测试方法名必须以 `test_` 开头**。"
+        "boundary": "记住：**业务校验用 `if ... raise ValueError(...)`，写测试核对结果用 `assert`**。在生产环境有时会关闭断言优化，不能拿 `assert` 代替正式安检门。"
       }
     },
     {
@@ -3242,9 +3235,9 @@
         "pathlib.Path",
         "from pathlib import Path"
       ],
-      "task": "图书馆管理员在桌面便签上记了今天借出的 12 本书，结果晚上 9 点闭馆拉闸断电，第二天早上桌面上干干净净——这就是**内存（RAM）**的特点：读写飞快，但程序一结束就清空。想让借阅记录跨越重启永久留存，就必须写进硬盘文件（**持久化**）。而在动手写文件前，得先学会用现代 Python 最顺手的“档案定位器”：**`pathlib.Path`**。",
-      "introText": "图书馆管理员在桌面便签上记了今天借出的 12 本书，结果晚上 9 点闭馆拉闸断电，第二天早上桌面上干干净净——这就是**内存（RAM）**的特点：读写飞快，但程序一结束就清空。想让借阅记录跨越重启永久留存，就必须写进硬盘文件（**持久化**）。而在动手写文件前，得先学会用现代 Python 最顺手的“档案定位器”：**`pathlib.Path`**。",
-      "keyTakeaway": "图书馆管理员在桌面便签上记了今天借出的 12 本书，结果晚上 9 点闭馆拉闸断电，第二天早上桌面上干干净净——这就是**内存（RAM）**的特点：读写飞快，但程序一结束就清空。想让借阅记录跨越重启永久留存，就必须写进硬盘文件（**持久化**）。而在动手写文件前，得先学会用现代 Python 最顺手的“档案定位器”：**`pathlib.Path`**。",
+      "task": "上一章已经让程序稳妥容错不崩溃了。可来到图书馆，管理员在桌面便签上记了今天借出的 12 本书，结果晚上 9 点闭馆拉闸断电，第二天早上桌面上干干净净——这就是**内存（RAM）**的特点：读写飞快，但程序一结束就清空。想让借阅记录跨越重启永久留存，就必须写进硬盘文件（**持久化**）。而在动手写文件前，得先学会用现代 Python 最顺手的“档案定位器”：**`pathlib.Path`**。",
+      "introText": "上一章已经让程序稳妥容错不崩溃了。可来到图书馆，管理员在桌面便签上记了今天借出的 12 本书，结果晚上 9 点闭馆拉闸断电，第二天早上桌面上干干净净——这就是**内存（RAM）**的特点：读写飞快，但程序一结束就清空。想让借阅记录跨越重启永久留存，就必须写进硬盘文件（**持久化**）。而在动手写文件前，得先学会用现代 Python 最顺手的“档案定位器”：**`pathlib.Path`**。",
+      "keyTakeaway": "上一章已经让程序稳妥容错不崩溃了。可来到图书馆，管理员在桌面便签上记了今天借出的 12 本书，结果晚上 9 点闭馆拉闸断电，第二天早上桌面上干干净净——这就是**内存（RAM）**的特点：读写飞快，但程序一结束就清空。想让借阅记录跨越重启永久留存，就必须写进硬盘文件（**持久化**）。而在动手写文件前，得先学会用现代 Python 最顺手的“档案定位器”：**`pathlib.Path`**。",
       "lessonSections": [],
       "practiceSection": null,
       "summarySection": null,
@@ -3465,9 +3458,9 @@
         "bike_1 = {\"id\": \"BK-01\", \"battery\": 80, \"l",
         "class SharedBike:"
       ],
-      "task": "共享单车驿站刚开张时只有 1 辆车，你用几个散落的变量和字典还能勉强管住。可一旦驿站扩建到 50 辆车，如果还靠“字典装数据 + 外面飘着一堆零散函数”来管理，就会频频出事故：不小心把电助力车的字段写漏、把车桩字典误传给骑行函数、谁都能随手把电量改成 `-200`……面向对象编程（OOP）的解法特别直白：**把一辆单车自己的数据（编号、电量、锁车状态）和专属动作（解锁、骑行、上锁）紧紧打包在同一个“车架”里！**",
-      "introText": "共享单车驿站刚开张时只有 1 辆车，你用几个散落的变量和字典还能勉强管住。可一旦驿站扩建到 50 辆车，如果还靠“字典装数据 + 外面飘着一堆零散函数”来管理，就会频频出事故：不小心把电助力车的字段写漏、把车桩字典误传给骑行函数、谁都能随手把电量改成 `-200`……面向对象编程（OOP）的解法特别直白：**把一辆单车自己的数据（编号、电量、锁车状态）和专属动作（解锁、骑行、上锁）紧紧打包在同一个“车架”里！**",
-      "keyTakeaway": "共享单车驿站刚开张时只有 1 辆车，你用几个散落的变量和字典还能勉强管住。可一旦驿站扩建到 50 辆车，如果还靠“字典装数据 + 外面飘着一堆零散函数”来管理，就会频频出事故：不小心把电助力车的字段写漏、把车桩字典误传给骑行函数、谁都能随手把电量改成 `-200`……面向对象编程（OOP）的解法特别直白：**把一辆单车自己的数据（编号、电量、锁车状态）和专属动作（解锁、骑行、上锁）紧紧打包在同一个“车架”里！**",
+      "task": "上一章学会了把字典和列表存进文件。来到共享单车驿站，刚开张时只有 1 辆车，你用几个散落的变量和字典还能勉强管住。可一旦驿站扩建到 50 辆车，如果还靠“字典装数据 + 外面飘着一堆零散函数”来管理，就会频频出事故：不小心把电助力车的字段写漏、把车桩字典误传给骑行函数、谁都能随手把电量改成 `-200`……面向对象编程（OOP）的解法特别直白：**把一辆单车自己的数据（编号、电量、锁车状态）和专属动作（解锁、骑行、上锁）紧紧打包在同一个“车架”里！**",
+      "introText": "上一章学会了把字典和列表存进文件。来到共享单车驿站，刚开张时只有 1 辆车，你用几个散落的变量和字典还能勉强管住。可一旦驿站扩建到 50 辆车，如果还靠“字典装数据 + 外面飘着一堆零散函数”来管理，就会频频出事故：不小心把电助力车的字段写漏、把车桩字典误传给骑行函数、谁都能随手把电量改成 `-200`……面向对象编程（OOP）的解法特别直白：**把一辆单车自己的数据（编号、电量、锁车状态）和专属动作（解锁、骑行、上锁）紧紧打包在同一个“车架”里！**",
+      "keyTakeaway": "上一章学会了把字典和列表存进文件。来到共享单车驿站，刚开张时只有 1 辆车，你用几个散落的变量和字典还能勉强管住。可一旦驿站扩建到 50 辆车，如果还靠“字典装数据 + 外面飘着一堆零散函数”来管理，就会频频出事故：不小心把电助力车的字段写漏、把车桩字典误传给骑行函数、谁都能随手把电量改成 `-200`……面向对象编程（OOP）的解法特别直白：**把一辆单车自己的数据（编号、电量、锁车状态）和专属动作（解锁、骑行、上锁）紧紧打包在同一个“车架”里！**",
       "lessonSections": [],
       "practiceSection": null,
       "summarySection": null,
@@ -3689,9 +3682,9 @@
         "if",
         "if...else"
       ],
-      "task": "清晨的智能快递分拣站里，传送带上依次滚过 6 个包裹，重量分别是 `[1.2, 5.8, 0.9, 7.4, 3.1, 6.0]` 公斤。分拣员想把超过 5 公斤的大件挑出来放进重货筐，以前得先拿一个空列表，再写 `for` 循环和 `if` 一步步 `.append()`。Python 的**列表推导式（List Comprehension）**就像在传送带口直接装上一块智能筛网，一行就能把“遍历、筛选、加工”一气呵成！",
-      "introText": "清晨的智能快递分拣站里，传送带上依次滚过 6 个包裹，重量分别是 `[1.2, 5.8, 0.9, 7.4, 3.1, 6.0]` 公斤。分拣员想把超过 5 公斤的大件挑出来放进重货筐，以前得先拿一个空列表，再写 `for` 循环和 `if` 一步步 `.append()`。Python 的**列表推导式（List Comprehension）**就像在传送带口直接装上一块智能筛网，一行就能把“遍历、筛选、加工”一气呵成！",
-      "keyTakeaway": "清晨的智能快递分拣站里，传送带上依次滚过 6 个包裹，重量分别是 `[1.2, 5.8, 0.9, 7.4, 3.1, 6.0]` 公斤。分拣员想把超过 5 公斤的大件挑出来放进重货筐，以前得先拿一个空列表，再写 `for` 循环和 `if` 一步步 `.append()`。Python 的**列表推导式（List Comprehension）**就像在传送带口直接装上一块智能筛网，一行就能把“遍历、筛选、加工”一气呵成！",
+      "task": "学完类和对象，你已经掌握了 Python 的全部核心语法骨架，这一阶段带你学会写得更利索、更专业。清晨的智能快递分拣站里，传送带上依次滚过 6 个包裹，重量分别是 `[1.2, 5.8, 0.9, 7.4, 3.1, 6.0]` 公斤。分拣员想把超过 5 公斤的大件挑出来放进重货筐，以前得先拿一个空列表，再写 `for` 循环和 `if` 一步步 `.append()`。Python 的**列表推导式（List Comprehension）**就像在传送带口直接装上一块智能筛网，一行就能把“遍历、筛选、加工”一气呵成！",
+      "introText": "学完类和对象，你已经掌握了 Python 的全部核心语法骨架，这一阶段带你学会写得更利索、更专业。清晨的智能快递分拣站里，传送带上依次滚过 6 个包裹，重量分别是 `[1.2, 5.8, 0.9, 7.4, 3.1, 6.0]` 公斤。分拣员想把超过 5 公斤的大件挑出来放进重货筐，以前得先拿一个空列表，再写 `for` 循环和 `if` 一步步 `.append()`。Python 的**列表推导式（List Comprehension）**就像在传送带口直接装上一块智能筛网，一行就能把“遍历、筛选、加工”一气呵成！",
+      "keyTakeaway": "学完类和对象，你已经掌握了 Python 的全部核心语法骨架，这一阶段带你学会写得更利索、更专业。清晨的智能快递分拣站里，传送带上依次滚过 6 个包裹，重量分别是 `[1.2, 5.8, 0.9, 7.4, 3.1, 6.0]` 公斤。分拣员想把超过 5 公斤的大件挑出来放进重货筐，以前得先拿一个空列表，再写 `for` 循环和 `if` 一步步 `.append()`。Python 的**列表推导式（List Comprehension）**就像在传送带口直接装上一块智能筛网，一行就能把“遍历、筛选、加工”一气呵成！",
       "lessonSections": [],
       "practiceSection": null,
       "summarySection": null,
@@ -4149,9 +4142,9 @@
         "statistics",
         "import statistics"
       ],
-      "task": "屋顶气象站记录了本周 7 天下午的风速（单位：km/h）：`[8, 9, 10, 9, 11, 10, 55]`。前 6 天都是舒舒服服的微风，唯独周日遇上了一场强对流狂风 `55`。如果大屏只报一句“本周平均风速 16.0 km/h”，居民会以为这周天天刮大风——这就是统计学里经典的**“被平均”陷阱**！",
-      "introText": "屋顶气象站记录了本周 7 天下午的风速（单位：km/h）：`[8, 9, 10, 9, 11, 10, 55]`。前 6 天都是舒舒服服的微风，唯独周日遇上了一场强对流狂风 `55`。如果大屏只报一句“本周平均风速 16.0 km/h”，居民会以为这周天天刮大风——这就是统计学里经典的**“被平均”陷阱**！",
-      "keyTakeaway": "屋顶气象站记录了本周 7 天下午的风速（单位：km/h）：`[8, 9, 10, 9, 11, 10, 55]`。前 6 天都是舒舒服服的微风，唯独周日遇上了一场强对流狂风 `55`。如果大屏只报一句“本周平均风速 16.0 km/h”，居民会以为这周天天刮大风——这就是统计学里经典的**“被平均”陷阱**！",
+      "task": "上一章学会了通过信号塔把外部数据拉回本地；拉回一大堆数字之后，怎么看懂里面的规律？屋顶气象站记录了本周 7 天下午的风速（单位：km/h）：`[8, 9, 10, 9, 11, 10, 55]`。前 6 天都是舒舒服服的微风，唯独周日遇上了一场强对流狂风 `55`。如果大屏只报一句“本周平均风速 16.0 km/h”，居民会以为这周天天刮大风——这就是统计学里经典的**“被平均”陷阱**！",
+      "introText": "上一章学会了通过信号塔把外部数据拉回本地；拉回一大堆数字之后，怎么看懂里面的规律？屋顶气象站记录了本周 7 天下午的风速（单位：km/h）：`[8, 9, 10, 9, 11, 10, 55]`。前 6 天都是舒舒服服的微风，唯独周日遇上了一场强对流狂风 `55`。如果大屏只报一句“本周平均风速 16.0 km/h”，居民会以为这周天天刮大风——这就是统计学里经典的**“被平均”陷阱**！",
+      "keyTakeaway": "上一章学会了通过信号塔把外部数据拉回本地；拉回一大堆数字之后，怎么看懂里面的规律？屋顶气象站记录了本周 7 天下午的风速（单位：km/h）：`[8, 9, 10, 9, 11, 10, 55]`。前 6 天都是舒舒服服的微风，唯独周日遇上了一场强对流狂风 `55`。如果大屏只报一句“本周平均风速 16.0 km/h”，居民会以为这周天天刮大风——这就是统计学里经典的**“被平均”陷阱**！",
       "lessonSections": [],
       "practiceSection": null,
       "summarySection": null,
@@ -4371,9 +4364,9 @@
       "concepts": [
         "import re"
       ],
-      "task": "清晨的科技大厦里，邻居随口发来一句消息：“帮我查一下单号 SF20260518 到哪了”或者“南门站今天有公告吗？”。机器人手头连着查快递、查公告、查天气三个功能，它不能拿着一整句口语乱猜，第一步必须把自然语言翻译成一张格式统一、机器一眼能看懂的**任务单字典**：`{\"intent\": \"意图名\", \"slots\": {参数字典}}`。",
-      "introText": "清晨的科技大厦里，邻居随口发来一句消息：“帮我查一下单号 SF20260518 到哪了”或者“南门站今天有公告吗？”。机器人手头连着查快递、查公告、查天气三个功能，它不能拿着一整句口语乱猜，第一步必须把自然语言翻译成一张格式统一、机器一眼能看懂的**任务单字典**：`{\"intent\": \"意图名\", \"slots\": {参数字典}}`。",
-      "keyTakeaway": "清晨的科技大厦里，邻居随口发来一句消息：“帮我查一下单号 SF20260518 到哪了”或者“南门站今天有公告吗？”。机器人手头连着查快递、查公告、查天气三个功能，它不能拿着一整句口语乱猜，第一步必须把自然语言翻译成一张格式统一、机器一眼能看懂的**任务单字典**：`{\"intent\": \"意图名\", \"slots\": {参数字典}}`。",
+      "task": "恭喜你一路走到了第 18 章——综合毕业项目！清晨的科技大厦里，邻居随口发来一句消息：“帮我查一下单号 SF20260518 到哪了”或者“南门站今天有公告吗？”。机器人手头连着查快递、查公告、查天气三个功能，它不能拿着一整句口语乱猜，第一步必须把自然语言翻译成一张格式统一、机器一眼能看懂的**任务单字典**：`{\"intent\": \"意图名\", \"slots\": {参数字典}}`。",
+      "introText": "恭喜你一路走到了第 18 章——综合毕业项目！清晨的科技大厦里，邻居随口发来一句消息：“帮我查一下单号 SF20260518 到哪了”或者“南门站今天有公告吗？”。机器人手头连着查快递、查公告、查天气三个功能，它不能拿着一整句口语乱猜，第一步必须把自然语言翻译成一张格式统一、机器一眼能看懂的**任务单字典**：`{\"intent\": \"意图名\", \"slots\": {参数字典}}`。",
+      "keyTakeaway": "恭喜你一路走到了第 18 章——综合毕业项目！清晨的科技大厦里，邻居随口发来一句消息：“帮我查一下单号 SF20260518 到哪了”或者“南门站今天有公告吗？”。机器人手头连着查快递、查公告、查天气三个功能，它不能拿着一整句口语乱猜，第一步必须把自然语言翻译成一张格式统一、机器一眼能看懂的**任务单字典**：`{\"intent\": \"意图名\", \"slots\": {参数字典}}`。",
       "lessonSections": [],
       "practiceSection": null,
       "summarySection": null,

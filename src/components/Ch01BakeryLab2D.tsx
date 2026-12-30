@@ -92,8 +92,13 @@ export function Ch01BakeryLab2D(props: Ch01BakeryLab2DProps) {
     price = get('price')?.numericValue ?? (run ? undefined : 10),
     total = get('total')?.numericValue ?? (run ? undefined : 60);
   const alarm =
-    ep === 5 && total != null && stock != null && price != null && Math.abs(price * stock - total) > 1e-7;
-  const keys = ['name', 'price', 'stock', 'total'],
+    ep === 5 &&
+    get('total') != null &&
+    total != null &&
+    stock != null &&
+    price != null &&
+    Math.abs(price * stock - total) > 1e-7;
+  const keys = get('total') ? ['name', 'price', 'stock', 'total'] : ['name', 'old_price', 'price', 'stock'],
     stockSteps = history.get('stock')?.map(Number) ?? [];
   const count = stock ?? 6,
     prev = stockSteps.at(-2) ?? count;
@@ -219,7 +224,13 @@ export function Ch01BakeryLab2D(props: Ch01BakeryLab2DProps) {
       {repeat(4, (i) => {
         const v = get(keys[i]),
           old = history.get(keys[i])?.at(-2),
-          val = v ? unquote(v.value) : run ? '—' : ['菠萝包', '10', '6', '60'][i];
+          val = v
+            ? unquote(v.value)
+            : run
+              ? '—'
+              : keys[i] === 'total'
+                ? '60'
+                : ['菠萝包', '10', '8', '4'][i];
         return (
           <g transform={`translate(${21 + i * 126} 539)`}>
             {box(0, 0, 118, 58, cream, 21)}
@@ -256,7 +267,7 @@ export function Ch01BakeryLab2D(props: Ch01BakeryLab2DProps) {
           alarm ? '#bd251b' : brown,
           'middle',
         )}
-        {(run ? lines : ['菠萝包    × 6', '合计                  ¥60.00']).slice(-3).map((s, i) => (
+        {(run ? lines : ['菠萝包  原价 ¥10', '下午特价       ¥8']).slice(-3).map((s, i) => (
           <React.Fragment key={i}>{fit(251, 670 + i * 23, s, 243, 14, brown)}</React.Fragment>
         ))}
       </g>
