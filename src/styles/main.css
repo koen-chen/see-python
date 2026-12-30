@@ -4214,6 +4214,131 @@ dialog::backdrop {
 }
 
 /* =========================================================
+   Embedded Chapter Animation Theater Dialog
+   ========================================================= */
+.hud-video-btn {
+  background: linear-gradient(135deg, #e85d2a 0%, #f59e0b 100%);
+  border-color: rgb(255 214 153 / 0.55);
+  color: #ffffff;
+  font-weight: 700;
+  box-shadow: 0 6px 18px rgb(232 93 42 / 0.28);
+  transition: transform 0.16s var(--ease-out), filter 0.16s var(--ease-out);
+}
+
+.hud-video-btn:hover {
+  filter: brightness(1.06);
+  transform: translateY(-1px);
+  color: #ffffff;
+}
+
+.game-viewport--night .hud-video-btn {
+  background: linear-gradient(135deg, #0d9488 0%, #10b981 100%);
+  border-color: rgb(125 255 219 / 0.45);
+  box-shadow: 0 6px 20px rgb(16 185 129 / 0.3);
+}
+
+dialog.app-dialog.app-dialog--video {
+  inline-size: min(1040px, 94vw);
+  max-inline-size: 94vw;
+  max-block-size: 92dvh;
+  padding: 0;
+  overflow: hidden;
+  border-radius: 18px;
+  border: 1px solid rgb(125 255 219 / 0.28);
+  background: #0c1c2a;
+  color: #f4f9ff;
+  box-shadow: 0 28px 80px rgb(0 0 0 / 0.6);
+}
+
+dialog.app-dialog.app-dialog--video:not([open]) {
+  display: none;
+}
+
+dialog.app-dialog.app-dialog--video::backdrop {
+  background: rgb(5 12 22 / 0.72);
+  backdrop-filter: blur(8px);
+}
+
+.video-theater {
+  display: flex;
+  flex-direction: column;
+}
+
+.video-theater__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 18px;
+  border-block-end: 1px solid rgb(255 255 255 / 0.1);
+  background: linear-gradient(180deg, rgb(18 39 58 / 0.96), rgb(11 26 39 / 0.96));
+}
+
+.video-theater__meta {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.video-theater__badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  align-self: flex-start;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  color: #7dffdb;
+  background: rgb(16 185 129 / 0.16);
+  border: 1px solid rgb(125 255 219 / 0.3);
+}
+
+.video-theater__meta h2 {
+  font-size: 1.1rem;
+  font-weight: 800;
+  color: #f8fbff;
+}
+
+.video-theater__meta p {
+  font-size: 12.5px;
+  color: #a9c4dc;
+}
+
+.video-theater__close {
+  display: inline-grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1px solid rgb(255 255 255 / 0.18);
+  background: rgb(255 255 255 / 0.08);
+  color: #f4f9ff;
+  flex-shrink: 0;
+  transition: background 0.15s ease;
+}
+
+.video-theater__close:hover {
+  background: rgb(255 255 255 / 0.18);
+}
+
+.video-theater__frame {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  background: #0d1f29;
+}
+
+.video-theater__frame iframe {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+/* =========================================================
    Comprehensive Python Cheatsheet Dialog (gto76/python-cheatsheet)
    ========================================================= */
 dialog.app-dialog.app-dialog--cheatsheet {

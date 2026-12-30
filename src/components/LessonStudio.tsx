@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { CheckCircle2, Circle } from 'lucide-react';
+import { CheckCircle2, Circle, PlayCircle } from 'lucide-react';
 import type { Chapter, Episode } from '../types';
 import type { PyRunResult } from '../lib/pyodideRunner';
 import type { WorldThemeMode } from '../lib/threeHelpers';
@@ -9,7 +9,9 @@ import {
   EPISODE_QUIZZES,
   TEXTBOOK_LESSONS,
 } from '../data/textbook';
+import { CHAPTER_VIDEOS } from '../data/chapterVideos';
 import { ChapterScene2D } from './ChapterScene2D';
+import { ChapterVideoDialog } from './ChapterVideoDialog';
 import { MentorLessonPane } from './MentorLessonPane';
 
 interface LessonStudioProps {
@@ -42,6 +44,7 @@ export const LessonStudio: React.FC<LessonStudioProps> = ({
   const textbook = TEXTBOOK_LESSONS[episode.id];
   const chapterGuide = CHAPTER_GUIDES[chapter.id];
   const episodeQuiz = EPISODE_QUIZZES[episode.id];
+  const chapterVideo = CHAPTER_VIDEOS[chapter.id] ?? null;
   const guidedSteps = useMemo(
     () => getGuidedSteps(episode, chapter, textbook, chapterGuide, episodeQuiz),
     [episode, chapter, textbook, chapterGuide, episodeQuiz]
@@ -52,6 +55,7 @@ export const LessonStudio: React.FC<LessonStudioProps> = ({
   const [lastRanCode, setLastRanCode] = useState('');
   const [passedExercises, setPassedExercises] = useState<string[]>([]);
   const [selectedOption, setSelectedOption] = useState<string | null>(null);
+  const [videoOpen, setVideoOpen] = useState(false);
 
   useEffect(() => {
     setGuideStepIdx(0);
@@ -60,6 +64,10 @@ export const LessonStudio: React.FC<LessonStudioProps> = ({
     setPassedExercises([]);
     setSelectedOption(null);
   }, [episode, chapter]);
+
+  useEffect(() => {
+    setVideoOpen(false);
+  }, [chapter.id]);
 
   const handleSandboxRunResult = (res: PyRunResult) => {
     setLiveRun(res);
@@ -110,6 +118,17 @@ export const LessonStudio: React.FC<LessonStudioProps> = ({
         </div>
 
         <div className="lesson-subbar__group">
+          {chapterVideo && (
+            <button
+              type="button"
+              className="hud-pill-btn hud-pill-btn--compact hud-video-btn"
+              onClick={() => setVideoOpen(true)}
+              title={chapterVideo.title}
+            >
+              <PlayCircle size={14} aria-hidden="true" />
+              本章动画导学 ({chapterVideo.durationLabel})
+            </button>
+          )}
           <button
             type="button"
             className={`hud-pill-btn hud-pill-btn--compact ${isCompleted ? 'is-done' : ''}`}
@@ -213,6 +232,12 @@ export const LessonStudio: React.FC<LessonStudioProps> = ({
           </section>
         </div>
       </div>
+
+      <ChapterVideoDialog
+        open={videoOpen}
+        video={chapterVideo}
+        onClose={() => setVideoOpen(false)}
+      />
     </div>
   );
 };
