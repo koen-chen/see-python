@@ -82,13 +82,8 @@ function render(f) {
   pose('note', 1400, 64, -5, span(de.comment, end - 14, 14))
   pose('url', 887, 842, 0, ease(ending.chunks[1].startFrame, 18))
 
-  // The robot's ring never moves. All head and arm rotations are local.
-  const tilt = span(de.error, de.fix)
-  const wave = span(intro.t1 - 36, intro.t2, 21) + span(end + 14, score.totalFrames - 28, 24)
-  pose('robot', 193, 923 + 2.8 * sin(t * 1.95))
-  pose('arm', -23, 13, 6 + wave * (121 + 14 * sin(t * 5)))
-  pose('head', 0, 0, -8 * tilt)
-  pose('question', 266, 853, 0, tilt)
+  // Calm circular talking-head PiP avatar synced to active voice chunks & run state.
+  const speaking = Boolean(chunks.find((c) => f >= c.startFrame && f < c.endFrame))
   const happy = [
     [pr.run + 18, pr.run + 63],
     [ca.result, ca.result + 33],
@@ -96,10 +91,19 @@ function render(f) {
     [de.fix, de.comment],
     [out.ask, score.totalFrames],
   ].some(([a, b]) => f >= a && f < b)
-  opacity('eyes', !err && !happy)
-  opacity('joy', happy)
-  opacity('oops', err)
-  pose('eyes', 1.5 * sin(t * 1.6), 0, 0, 1, 1 - 0.97 * Math.pow(Math.max(0, cos(1.95 * t)), 155))
+  const ringColor = err ? '#f87171' : happy ? '#6ef7dc' : '#ffbd59'
+  const pulsePhase = (t * 1.4) % 1
+  attr('hostRing', 'stroke', ringColor)
+  attr('hostPulse', 'stroke', ringColor)
+  pose('hostAvatar', 168, 922, 0, speaking ? 1 + 0.015 * sin(t * 7) : 1)
+  pose('hostPulse', 0, 0, 0, speaking ? 1 + 0.14 * pulsePhase : 1)
+  opacity('hostPulse', speaking ? 0.75 * (1 - pulsePhase) : 0)
+  ;[0, 1, 2].forEach((i) => {
+    const h = speaking ? 6 + 12 * (0.5 + 0.5 * sin(t * 11 + i * 2.1)) : 5
+    attr('eq' + i, 'y', (48 - h / 2).toFixed(2))
+    attr('eq' + i, 'height', h.toFixed(2))
+    attr('eq' + i, 'fill', ringColor)
+  })
 
   const flip = progress(ca.edit, 22)
   ;[vr.l1, vr.l2, vr.l3].forEach((a, i) => {

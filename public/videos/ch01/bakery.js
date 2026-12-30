@@ -350,46 +350,23 @@ const ghost =
   r(2, 2, 171, 67, 8, 'none', '#c83737', 4) +
   '</g>' +
   txt(88, 35, 'prise?', 32, '#b72132', '', true)
-const ring =
-  soft(e(193, 1009, 63, 29, '#58432a66'), 'contact') +
-  e(193, 1009, 62, 31, '#7de7d655') +
-  soft(e(193, 1003, 58, 27, '#a1fff1bc'), 'contact') +
-  soft(e(193, 1004, 43, 17, '#826d4d73'), 'contact') +
-  '<ellipse cx="193" cy="1004" rx="51" ry="23" stroke="#e1fffa" stroke-width="10" fill="none"/>'
-const arm = r(-8, -7, 16, 36, 8, '$china')
-const robot =
-  ring +
-  g(
-    'robot',
-    at(29, 6, arm, 1, -6) +
-      p('M-23 -12C-31 -4 -38 28 -31 42C-20 69 20 69 31 42C38 28 31 -4 23 -12Z', '$china') +
-      soft(e(-23, 24, 8, 16, '#acb6b999'), 'contact') +
-      g('arm', arm) +
-      g(
-        'head',
-        r(-3, -74, 3, 14, 1, '#cca066') +
-          e(-2, -74, 6, 6, '$amber') +
-          p(
-            'M-39 -39C-36 -56 -19 -69 1 -69C25 -69 41 -56 39 -35C37 -13 21 1 2 1C-23 1 -43 -15 -39 -39Z',
-            '$china',
-          ) +
-          e(12, -59, 8, 3, '#ffffff95') +
-          at(
-            21,
-            -26,
-            r(-18, -11, 36, 22, 10, '$visor') +
-              g('eyes', e(-9, 0, 2.6, 3.7, '#e0fffb') + e(10, 0, 2.2, 3.5, '#e0fffb')) +
-              g('joy', p('M-13 1Q-9 -7 -5 1M5 1Q9 -7 13 1', 'none', '#c5fff0', 2.6)) +
-              g('oops', p('M-12 -4L-6 0L-12 4M12 -4L6 0L12 4', 'none', '#ff9583', 3)),
-            1,
-            -30,
-          ),
-      ),
-  ) +
-  g(
-    'question',
-    p('M-15 10L-25 26L-4 16', white) + e(0, 0, 23, 22, white) + txt(0, 0, '?', 31, '#bd3a31'),
-  )
+const hostAvatar = g(
+  'hostAvatar',
+  '<defs><clipPath id="hostClip"><circle cx="0" cy="0" r="64"/></clipPath></defs>' +
+    soft('<circle cx="0" cy="6" r="72" fill="#102733" opacity="0.22"/>', 'contact') +
+    '<circle id="hostPulse" cx="0" cy="0" r="76" fill="none" stroke="#ffbd59" stroke-width="5" opacity="0"/>' +
+    '<circle id="hostRing" cx="0" cy="0" r="72" fill="#102733" stroke="#ffbd59" stroke-width="3.5"/>' +
+    '<circle cx="0" cy="0" r="66" fill="#faf6ee" stroke="#fffaf0" stroke-width="3.5"/>' +
+    '<image href="../shared/host-avatar.jpg" x="-64" y="-64" width="128" height="128" clip-path="url(#hostClip)" preserveAspectRatio="xMidYMid slice"/>' +
+    g(
+      'hostEqBadge',
+      '<circle cx="48" cy="48" r="18" fill="#102733" stroke="#fffaf0" stroke-width="2.5"/>' +
+        '<rect id="eq0" x="39" y="45" width="4" height="6" rx="2" fill="#ffbd59"/>' +
+        '<rect id="eq1" x="46" y="42" width="4" height="12" rx="2" fill="#ffbd59"/>' +
+        '<rect id="eq2" x="53" y="45" width="4" height="6" rx="2" fill="#ffbd59"/>',
+    ),
+  'translate(168 922)',
+)
 const editor = g(
   'editor',
   soft('<rect id="shell" width="764" rx="28" fill="url(#slate)" stroke="#556573" stroke-width="2"/>') +
@@ -467,6 +444,6 @@ document.querySelector('main svg').innerHTML =
       goals +
       editor +
       url +
-      robot +
+      hostAvatar +
       g('trail', ''),
   )
