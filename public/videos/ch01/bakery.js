@@ -1,10 +1,18 @@
 // Bakery stage, SVG/GSAP adaptation of Bang Tutorial's panggung starter (MIT).
+// Standalone previews have no site shell to supply a tab icon.
+const icon = document.createElement('link')
+icon.rel = 'icon'
+icon.href =
+  'data:image/svg+xml,' +
+  encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="#15333e"/><path d="M6 10l6 6-6 6m9 0h11" fill="none" stroke="#7dffdb" stroke-width="3"/></svg>',
+  )
+document.head.append(icon)
 const $ = (id) => document.getElementById(id),
   repeat = (n, fn) => Array.from({ length: n }, (_, i) => fn(i)).join('')
 const ink = '#15333e',
   wood = '#844630',
   white = '#fff9e9',
-  red = '#ef5949',
   mint = '#7dffdb',
   gold = '#ffc45e'
 const color = (c) => (c.startsWith('$') ? `url(#${c.slice(1)})` : c)
@@ -17,373 +25,448 @@ const txt = (x, y, t, size, c = white, id = '', m = false) =>
   `<text id="${id}" class="${m ? 'm' : ''}" x="${x}" y="${y}" fill="${c}" font-size="${size}">${t}</text>`
 const g = (id, a, tr = '') => `<g id="${id}" transform="${tr}">${a}</g>`
 const at = (x, y, a, z = 1, rot = 0) => g('', a, `translate(${x} ${y}) rotate(${rot}) scale(${z})`)
-const grad = (id, ...a) =>
-  `<linearGradient id="${id}" x2="0" y2="1">${a.map((c, i) => `<stop offset="${i / (a.length - 1)}" stop-color="${c}"/>`).join('')}</linearGradient>`
-const defs = `<defs>${grad('wall', '#d48c60', '#ffe6b4', '#ffce93') + grad('sky', '#63c8df', '#fff8cb') + grad('bun', '#ffdf89', '#ef9638', '#b35026') + grad('brass', '#99502c', '#ffe8a6', '#e39a41', '#874123') + grad('cream', '#ffffff', '#fff7de', '#c4c8bc') + grad('sea', '#58b5a1', '#217877', '#19505b') + grad('glass', '#304955', '#0e2533', '#162e3e') + grad('paper', '#fff2c7', '#ffda92') + grad('timber', '#ffc178', '#dc884d', '#984525') + grad('coral', '#ff9470', '#e94740', '#9b3230')}</defs>`
-const star = p('M0 -32 Q3 -3 25 0 Q3 3 0 32 Q-3 3 -25 0 Q-3 -3 0 -32', white)
-const loaf =
-  e(0, 8, 82, 47, '#9a4925') +
-  e(0, 0, 82, 47, '$bun') +
-  repeat(3, (i) =>
-    at(
-      40 * i - 40,
-      0,
-      p('M-10 -33 Q-18 -12 11 5 Q2 -15 3 -36Z', '#ffecae'),
-      1 - (i % 2) * 0.05,
-      -14,
-    ),
-  ) +
-  repeat(9, (i) => e(((i * 33) % 113) - 55, 12 + (i % 3) * 6, 3, 1.6, '#ffdf96'))
-const windowPane =
-  r(-262, 0, 524, 890, 262, '#ad6544') +
-  r(-244, 16, 488, 860, 244, '#fff0ca') +
-  r(-228, 33, 456, 840, 228, '$sky') +
-  repeat(5, (i) => e(70 * i - 133, 350 + 60 * Math.sin(i), 85, 46, '#fff9e5')) +
-  repeat(6, (i) =>
-    r(i * 73 - 220, 550 - (i % 3) * 50, 72, 260, 14, ['#96c5b6', '#f7cc9d', '#74ad9d'][i % 3]),
-  ) +
-  r(-10, 24, 20, 730, 5, '#fff1d2') +
-  r(-233, 226, 466, 20, 6, '#fff1d2') +
-  r(-233, 468, 466, 19, 4, '#fff1d2')
-const shelves = repeat(3, (j) =>
-  at(
-    0,
-    275 * j,
-    repeat(6, (i) => at(i * 168, 0, loaf, 0.95)) +
-      r(-98, 41, 1050, 48, 12, '#b16a42') +
-      r(-98, 41, 1050, 17, 9, '#ffd180') +
-      r(-88, 89, 1030, 19, 8, '#6d2b2926'),
-  ),
-)
-const wheat =
-  p('M0 120 V-72', 'none', '#e39f56', 5) +
-  repeat(6, (j) =>
-    at(
-      0,
-      j * 26 - 43,
-      repeat(2, (i) => at(i ? 12 : -12, -15, e(0, 0, 8, 22, '#efb86d'), 1, i ? 36 : -36)),
-    ),
+function stops(colors) {
+  return colors.map((c, i) => `<stop offset="${i / (colors.length - 1)}" stop-color="${c}"/>`).join('')
+}
+const grad = (id, ...colors) =>
+  `<linearGradient id="${id}" x2="0" y2="1">${stops(colors)}</linearGradient>`
+const radial = (id, colors, cx = '.63', cy = '.25', radius = '.8') =>
+  `<radialGradient id="${id}" cx="${cx}" cy="${cy}" r="${radius}">${stops(colors)}</radialGradient>`
+const across = (id, ...colors) => grad(id, ...colors).replace('x2="0" y2="1"', 'x2="1" y2="0"')
+const soft = (a, filter = 'lift') => '<g filter="url(#' + filter + ')">' + a + '</g>'
+const fade = (alpha, a) => '<g opacity="' + alpha + '">' + a + '</g>'
+const trim = (x, y, w, h) => r(x, y, w, h, 4, '$edge')
+const brass = (x, y, w, h) => r(x, y, w, h, 4, '$brass')
+const clip = (id, shape, art) =>
+  '<clipPath id="' + id + '">' + shape + '</clipPath><g clip-path="url(#' + id + ')">' + art + '</g>'
+// Fine grain follows the long axis of each board.
+function grain(x, y, w, h, n) {
+  return fade(
+    0.25,
+    repeat(n, (i) => {
+      const a = ((i * 79.813) % 97) / 97,
+        b = ((i * 13.17) % 29) / 29
+      return p(
+        'M' +
+          (x + w * 0.75 * a) +
+          ' ' +
+          (y + b * h) +
+          ' q' +
+          w * 0.06 +
+          ' ' +
+          ((i % 5) - 2) +
+          ' ' +
+          w * (0.08 + 0.17 * b) +
+          ' 0',
+        'none',
+        i % 3 ? '#6a3014' : '#fff8c7',
+        0.6 + (i % 3) * 0.55,
+      )
+    }),
   )
+}
+const crust =
+  'M-76 -29 C-73 -55 -47 -84 -4 -85 C38 -87 72 -58 76 -31 Q79 -12 52 -5 C28 2 -34 2 -56 -6 Q-78 -12 -76 -29Z'
+const lattice = repeat(
+  7,
+  (i) =>
+    p('M' + (i * 32 - 125) + ' -95 q49 45 72 107', 'none', '#8c3917', 6) +
+    p('M' + (i * 32 - 123) + ' -95 q49 45 72 107', 'none', '#ffdf89', 3.5),
+)
+const pastry =
+  p(crust, '$crust', '#9e4d20', 1.5) +
+  clip(
+    'dome',
+    p(crust, white),
+    lattice +
+      g('', lattice, 'scale(-1 1)') +
+      repeat(230, (i) =>
+        e(
+          ((i * 33.27) % 153) - 76,
+          -((i * i * 2.39) % 85),
+          0.6 + (i % 3) * 0.45,
+          1,
+          i % 4 ? '#ffefb593' : '#8b391ba3',
+        ),
+      ) +
+      p('M-57 -56 Q-23 -95 32 -73 Q-19 -80 -57 -56', '#fff5c7ae'),
+  )
+const defs =
+  '<defs>' +
+  grad('wall', '#ddc5a7', '#f9e7ca', '#f7daba') +
+  radial('sun', ['#fffae6', '#fff1c725'], '1', '.35', '1') +
+  grad('floor', '#bc9373', '#edcda8', '#ffebcf') +
+  across('oak', '#9b5a32', '#d9a26a', '#e6ad73', '#bb7546', '#85411e') +
+  across('rib', '#572a11', '#a75c32', '#ce8850', '#f1b677', '#bd743d', '#733415') +
+  grad('wood', '#ffce86', '#ae6637', '#854726', '#663820') +
+  grad('edge', '#ffe4ab', '#d89355', '#99552f', '#64331d') +
+  grad('brass', '#fff4c1', '#ffd889', '#bf8335', '#8c501d') +
+  grad('top', '#d59a60', '#ffce8a', '#d89759') +
+  grad('board', '#305853', '#103436') +
+  grad('paper', '#fffef0', '#f8e1bb') +
+  grad('glass', '#d9ffff70', '#c8e4db44', '#ffffff13') +
+  radial('crust', ['#fff2b1', '#ffcd64', '#f7a334', '#b75213', '#793318'], '.42', '.02', '1.08') +
+  grad('ivory', '#fff7e2', '#c5ae90') +
+  grad('screen', '#071c24', '#19454b') +
+  grad('key', '#60757b', '#263d47') +
+  grad('slate', '#1c3140', '#0d1f2b') +
+  radial('china', ['#ffffff', '#f2f3f4', '#dfe3e5', '#afb7b9']) +
+  radial('amber', ['#fff8cc', '#ffca75', '#e79538']) +
+  radial('visor', ['#0c1c2b', '#213546', '#46535b']) +
+  '<filter id="lift" x="-50%" y="-60%" width="200%" height="240%"><feDropShadow dx="-5" dy="14" stdDeviation="14" flood-color="#411f0b" flood-opacity=".38"/></filter>' +
+  '<filter id="contact" x="-40%" y="-100%" width="180%" height="300%"><feGaussianBlur stdDeviation="5"/></filter>' +
+  '<pattern id="panels" width="40" height="330" patternUnits="userSpaceOnUse">' +
+  r(0, 0, 40, 330, 0, '$oak') +
+  g('', grain(0, -37, 330, 34, 50), 'rotate(90)') +
+  '</pattern>' +
+  '<pattern id="ribs" width="34" height="120" patternUnits="userSpaceOnUse">' +
+  r(0, 0, 34, 120, 0, '$rib') +
+  '</pattern>' +
+  g('pastry', pastry) +
+  '</defs>'
 const room =
-  r(-1200, -800, 4800, 2800, 0, '$wall') +
-  repeat(15, (i) => r(i * 260 - 920, -550, 6, 1450, 2, '#ae54351c')) +
-  at(265, 19, windowPane) +
-  at(1900, 10, windowPane) +
-  at(-126, 180, shelves, 0.94) +
-  r(542, 73, 1062, 693, 55, '#ffdfab', '#dc9557', 7) +
-  r(564, 94, 1018, 653, 42, 'none', '#fff3c8', 6) +
-  at(
-    1060,
-    408,
-    repeat(5, (i) => at((i - 2) * 62, 0, wheat, 1.47, (i - 2) * 22)),
-    1.18,
-  ) +
-  repeat(12, (i) => at(620 + (i % 6) * 177, 145 + Math.floor(i / 6) * 545, star, 0.54)) +
-  at(2380, 202, shelves) +
-  p('M0 200 L375 20 1340 900 660 890Z M1740 0 H1990 L1370 890 H980Z', '#fffcd837') +
-  r(-800, -65, 3900, 100, 12, '$timber') +
-  r(-800, 35, 3900, 24, 9, wood)
-const lamp =
-  p('M0 -410 V-48', 'none', ink, 7) +
-  r(-21, -79, 42, 56, 13, '$brass') +
-  e(0, 15, 120, 23, '#ffe9a9') +
-  e(0, 13, 40, 40, '#fffcd5') +
-  p('M-119 12 Q-92 -66 0 -64 Q92 -66 119 12 Z', '$sea') +
-  r(-126, 6, 252, 16, 8, '$brass') +
-  p('M-79 23 H79 L228 427 H-228Z', '#ffffcf1e')
-const counter =
-  r(-970, 828, 4400, 650, 0, '$sea') +
-  repeat(24, (i) => r(-930 + i * 168, 920, 142, 265, 26, 'none', '#194c52', 5)) +
-  r(-980, 815, 4500, 83, 15, wood) +
-  r(-980, 792, 4500, 85, 12, '$timber') +
-  r(-980, 797, 4500, 13, 5, '#ffde98') +
-  r(-980, 884, 4500, 13, 4, '$brass')
-const basket =
-  e(0, 20, 246, 41, '#5736214a') +
-  repeat(5, (i) => at((i - 2) * 68, -94 + 29 * Math.abs(i - 2), loaf, 1.14, 23 * i - 46)) +
-  p('M-216 -52 L-184 32 Q0 70 184 32 L216 -52Z', '$timber', wood, 6) +
-  repeat(14, (i) => p(`M${-177 + i * 27} -42 l9 68`, 'none', '#a05833', 7)) +
-  r(-229, -65, 458, 32, 16, '$brass') +
-  repeat(5, (i) => g('steam' + i, p('M0 0 C-44 -44 32 -64 6 -108', 'none', '#fffcdf', 10)))
+  r(0, 0, 1920, 1080, 0, '$wall') +
+  r(0, 0, 1920, 820, 0, '$sun') +
+  r(0, 490, 1920, 333, 0, '$panels') +
+  trim(-5, 480, 1930, 26) +
+  trim(-5, 798, 1930, 33) +
+  r(0, 828, 1920, 260, 0, '$floor') +
+  repeat(10, (i) => p('M' + i * 251 + ' 828 l' + (i * 68 - 268) + ' 252', 'none', '#8f542532', 2)) +
+  p('M0 896H1920 M0 1016H1920', 'none', '#955a2c26', 2) +
+  p('M1120 0H1610L610 818H120Z M1670 0H1920V145L1130 818H670Z', '#fffadc50') +
+  r(1831, -5, 100, 455, 0, '$rib') +
+  r(1844, -5, 90, 455, 0, '#fff8d9') +
+  r(1854, 0, 70, 441, 0, '#fffdf2') +
+  r(1854, 172, 70, 13, 0, '#f4d6a0') +
+  trim(1816, 440, 120, 26)
+const wheat =
+  p('M0 0H72', 'none', gold, 2) +
+  repeat(4, (i) => at(5 + i * 11, 0, p('M14 0Q4 1 0 -9Q9 -9 14 0Q4 -1 0 9Q9 9 14 0', '#f9cf83')))
 const board =
-  repeat(2, (i) => p(`M${i * 540 - 270} -570 V60`, 'none', wood, 10)) +
-  r(-394, 12, 788, 264, 33, '#612e29') +
-  r(-394, 0, 788, 259, 33, '$timber') +
-  r(-375, 17, 750, 223, 19, '$sea', '#613432', 7) +
-  r(-355, 36, 710, 185, 12, 'none', '#ffd58e', 3) +
-  repeat(2, (i) => e(i * 540 - 270, 14, 9, 9, '$brass')) +
-  at(0, 124, loaf, 1.3) +
-  g(
-    'welcome',
-    r(-346, 42, 692, 171, 16, '#154e50') +
-      txt(0, 123, '欢迎光临面包店', 78, '#ffefb4') +
-      repeat(2, (i) => at(i * 620 - 310, 125, star, 0.72)),
-  ) +
-  r(160, 229, 96, 13, 6, white)
-const tag = (label, i) =>
-  p('M0 0 V72', 'none', wood, 7) +
-  p(
-    'M-105 83 L-68 45 H68 L105 83 V245 Q105 260 90 260 H-90 Q-105 260 -105 245Z',
-    '$paper',
-    wood,
-    5,
-  ) +
-  e(0, 70, 13, 13, wood) +
-  e(0, 70, 7, 7, gold) +
-  g('name' + i, txt(0, 0, label, 46, ink, '', true)) +
-  r(-94, 155, 188, 94, 13, '#fff9e6') +
-  g('flip' + i, txt(0, 0, '', i ? 61 : 39, '#b0412d', 'val' + i))
-const rail =
-  r(260, 99, 1015, 28, 14, '$brass') +
-  repeat(2, (i) => e(260 + 1015 * i, 113, 28, 28, '$brass')) +
-  ['name', 'price', 'stock', 'total'].map((s, i) => g('tag' + i, tag(s, i))).join('')
-const register =
-  e(0, 0, 250, 32, '#4c232645') +
-  r(-215, -320, 430, 315, 48, '$coral', wood, 6) +
-  r(-224, -332, 448, 177, 34, '$cream', wood, 6) +
-  r(-205, -310, 410, 130, 21, '$glass') +
-  txt(0, -245, '', 64, mint, 'sum', true) +
-  repeat(12, (i) =>
-    r(-170 + (i % 6) * 58, -134 + 46 * Math.floor(i / 6), 46, 33, 10, i === 11 ? mint : '$cream'),
-  ) +
-  r(-224, -43, 448, 44, 15, '$brass') +
-  r(-82, -34, 164, 21, 10, wood) +
-  r(-45, -31, 90, 10, 4, gold)
-const receipt =
-  p('M-144 0 H144 V-298 ' + repeat(16, (i) => 'l-9 10 -9 -10') + ' Z', white, '#bb865a', 3) +
-  txt(0, -234, '菠萝包', 48, wood) +
-  txt(0, -161, '', 42, ink, 'bill', true) +
-  p('M-112 -124 H112', 'none', '#c0a27e', 3) +
-  txt(0, -77, '', 48, ink, 'due', true)
-const pineapple =
-  e(0, 6, 63, 39, '#83391f') +
-  e(0, 0, 63, 40, '$bun') +
-  e(0, -9, 59, 32, '#ffca53') +
-  '<g clip-path="url(#crust)">' +
-  repeat(2, (j) =>
+  soft(r(930, 86, 550, 204, 11, '#492513') + r(931, 87, 548, 196, 10, '$wood', wood, 1)) +
+  grain(945, 90, 520, 190, 84) +
+  r(945, 100, 520, 170, 5, '$board', '#4c2c15', 4) +
+  r(955, 110, 500, 150, 2, 'none', '#d8ca9566', 1.5) +
+  repeat(4, (i) =>
     g(
       '',
-      repeat(5, (i) =>
-        at(
-          i * 32 - 64,
-          0,
-          p('M-34 -48 Q-10 -25 34 25', 'none', '#cf7125', 6) +
-            p('M-31 -49 Q-7 -26 37 24', 'none', '#fff1a4', 3),
-        ),
-      ),
-      'scale(' + (j ? -1 : 1) + ' 1)',
+      p('M0 32V0H32V7H7V32Z', '$brass', '#8a5321', 1) + e(4, 4, 2, 2, wood),
+      'translate(' +
+        (i % 2 ? 1475 : 935) +
+        ' ' +
+        (i < 2 ? 91 : 278) +
+        ') scale(' +
+        (i % 2 ? -1 : 1) +
+        ' ' +
+        (i < 2 ? 1 : -1) +
+        ')',
     ),
   ) +
-  '</g>' +
-  e(-32, -26, 8, 3, '#fff7cc')
-const showcase =
-  r(-222, -158, 444, 316, 31, '$timber', wood, 6) +
-  r(-207, -144, 414, 284, 20, '$sea', ink, 4) +
-  repeat(2, (j) =>
+  g(
+    'heading',
+    at(-214, 0, wheat) +
+      at(214, 0, g('', wheat, 'scale(-1 1)')) +
+      txt(0, 0, 'BAKEHOUSE · 01', 25, '#ffda8b', '', true).replace('<text', '<text letter-spacing="3"'),
+  ) +
+  g('lit', soft(e(1205, 209, 211, 33, '#ffd97752'), 'contact')) +
+  txt(1205, 209, '', 45, white, 'welcome') +
+  g(
+    'note',
+    r(0, 4, 204, 68, 2, '#44251144') +
+      r(0, 0, 204, 68, 2, '#ffe17b') +
+      p('M179 68L204 44V68', '#cb902c') +
+      r(66, -9, 72, 18, 0, '#ffefbfac') +
+      txt(101, 34, '# 跳过注释', 29, '#663c1b'),
+  )
+const counter =
+  soft(r(870, 837, 1100, 80, 2, '$ribs') + trim(859, 905, 1100, 26) + trim(837, 793, 1110, 64)) +
+  grain(849, 806, 1075, 45, 100) +
+  p('M837 795L912 631H1930V795Z', '$top', '#99542b', 2) +
+  repeat(5, (i) => p('M' + (910 - 15 * i) + ' ' + (635 + i * 32) + 'H1930', 'none', '#97492455', 1.5)) +
+  grain(915, 634, 1000, 159, 205) +
+  r(840, 794, 1090, 4, 1, '#ffdf9f')
+const shadow = (x, y, w, h) => soft(r(x, y, w, h, 6, '#421f10a6'), 'contact')
+const displayCase =
+  shadow(855, 696, 605, 29) +
+  r(868, 673, 581, 42, 6, '#562c18') +
+  trim(862, 668, 593, 38) +
+  grain(869, 678, 570, 23, 55) +
+  r(893, 336, 532, 10, 4, '$wood') +
+  r(890, 345, 537, 323, 2, '$glass', '#faffef', 2) +
+  r(878, 379, 562, 290, 2, '#c2ede924', '#ebfffb99', 3) +
+  p('M890 345H1427L1443 373H874Z', '#dfffff69', '#fffef1', 2) +
+  repeat(2, (i) => r(889 + 528 * i, 348, 15, 320, 1, '$rib')) +
+  repeat(2, (i) =>
     at(
       0,
-      135 * j - 49,
-      r(-207, 35, 414, 16, 5, '$brass') +
-        repeat(3, (i) =>
+      497 + 140 * i,
+      p('M882 8L901 -38H1413L1436 8Z', '$paper', wood, 3) +
+        trim(881, 5, 555, 23) +
+        grain(886, 13, 544, 12, 49) +
+        repeat(3, (j) =>
           at(
-            (i - 1) * 134,
+            979 + 179 * j,
             0,
-            g('bun' + (3 * j + i), pineapple) +
-              g(
-                'wisp' + (3 * j + i),
-                p('M-9 0 q-12 -10 0 -20 t0 -20 M12 -5 q-10 -8 0 -17', 'none', white, 5),
-              ),
+            g(
+              'bun' + (3 * i + j),
+              soft(e(0, -2, 77, 9, '#783309a8'), 'contact') +
+                '<use href="#pastry" transform="scale(' +
+                (j === 1 ? '-.99 .96' : '1 1') +
+                ')"/>' +
+                g(
+                  'steam' + (3 * i + j),
+                  p('M-7 0C12 -14 -18 -23 2 -45M7 0Q18 -10 10 -21', 'none', '#fffdf1', 3),
+                ),
+            ),
           ),
         ),
     ),
   ) +
-  p('M-184 -138 h48 l-63 149 v-93Z M130 -138 h32 L46 134 H14Z', '#ffffff20')
-const goals = ['让程序说话', '给数据贴标签', '让电脑帮你算账']
-  .map((v, i) =>
-    g(
-      'goal' + i,
-      r(-305, -54, 610, 108, 54, ink, gold, 5) +
-        e(-240, 0, 38, 38, gold) +
-        txt(-240, 0, '0' + (i + 1), 33, ink, '', true) +
-        txt(32, 0, v, 52),
-    ),
+  r(877, 378, 561, 290, 0, '#fffdec09') +
+  p(
+    'M1008 382H1053L923 668H878Z M1064 382H1080L950 668H934Z M1368 382H1422L1292 668H1238Z',
+    '#ffffff2b',
+  ) +
+  repeat(2, (i) => r(867 + 566 * i, 375, 17, 302, 2, '$rib')) +
+  trim(865, 369, 586, 15)
+const card = (x, y, w, h) => r(x - 6, y - 5, w + 12, h + 12, 8, '$wood') + r(x, y, w, h, 5, '$paper')
+const stands =
+  g(
+    'tag0',
+    shadow(887, 760, 283, 20) +
+      p('M885 768L914 657H1144L1165 768Z', '#572b15') +
+      card(913, 655, 230, 105) +
+      txt(1028, 681, 'name', 31, ink, '', true) +
+      txt(1028, 727, '"菠萝包"', 35, '#8a3918', 'val0') +
+      trim(893, 754, 269, 23),
+  ) +
+  g(
+    'tag1',
+    shadow(1177, 760, 220, 20) +
+      trim(1180, 752, 210, 25) +
+      card(1197, 651, 175, 100) +
+      g(
+        'page',
+        r(1197, 651, 175, 100, 5, '$paper') +
+          txt(1285, 678, 'price', 30, ink, '', true) +
+          p('M1199 699H1370', 'none', '#dcb37e', 2) +
+          g('foldShade', r(1197, 651, 175, 100, 5, '#74401e')) +
+          g(
+            'val1',
+            g(
+              'old',
+              txt(1240, 726, 10, 24, '#92634a', '', true) +
+                p('M1223 733L1259 718', 'none', '#af401a', 3),
+            ) + txt(0, 726, '10', 43, '#a44012', 'price', true),
+          ),
+      ) +
+      repeat(2, (i) => e(1213 + 140 * i, 660, 7, 7, wood) + brass(1208 + 140 * i, 637, 10, 28)),
+  ) +
+  g(
+    'tag2',
+    shadow(1214, 376, 195, 24) +
+      card(1215, 337, 188, 53) +
+      txt(1277, 363, 'stock', 29, ink, '', true) +
+      txt(1371, 363, 6, 39, '#97411a', 'val2', true) +
+      brass(1224, 324, 16, 21) +
+      brass(1379, 324, 16, 21),
+  )
+const keypad = ['7 8 9 ÷ % MC ← C', '4 5 6 × 0 M+ − +', '1 2 3 . 00 MR ± =']
+  .map((row, i) =>
+    row
+      .split(' ')
+      .map((key, j) =>
+        at(
+          1537 + 39 * j + (j - 3.5) * 1.5 * i,
+          600 + i * 21,
+          r(-17, -6, 34, 20, 4, '#10232c') +
+            r(-17, -9, 34, 18, 4, j === 7 ? '$brass' : '$key') +
+            txt(0, 0, key, 14, j === 7 ? ink : white, '', true),
+        ),
+      )
+      .join(''),
   )
   .join('')
-const slate =
-  '<rect id="shell" width="800" rx="33" fill="url(#glass)" stroke="#79c9be" stroke-width="6"/>' +
-  repeat(3, (i) => e(42 + i * 25, 37, 8, 8, [red, gold, mint][i])) +
-  txt(216, 37, 'Python 3', 34, white, 'title', true) +
-  g(
-    'go',
-    r(-83, -27, 166, 54, 27, mint) +
-      p('M-49 -13 L-26 0 -49 13Z', ink) +
-      txt(17, 0, '运行', 31, ink),
-  ) +
-  g('focus', r(12, -29, 776, 58, 9, '#67e8f921') + r(12, -28, 7, 56, 3, '#67e8f9')) +
-  repeat(5, (i) =>
+// Local y=0 is the slot lip. The moving sheet extends behind the housing.
+const paper = at(
+  1599,
+  464,
+  clip(
+    'slot',
+    r(-15, -239, 240, 239, 0, white),
     g(
-      'row' + i,
-      txt(47, 0, i + 1, 32, '#98adbf', '', true) + '<g class="line" id="line' + i + '"></g>',
+      'receipt',
+      shadow(-8, -207, 218, 240) +
+        p('M0 -212' + 'l5 -5 5 5'.repeat(21) + 'V16H0Z', '#fffdf5', '#cbbca9', 1) +
+        txt(105, -184, '面包店 01', 26, '#352a22') +
+        txt(105, -133, '菠萝包', 25, '#423930') +
+        txt(105, -96, '', 26, '#423930', 'bill', true) +
+        '<g stroke-dasharray="5 4">' +
+        p('M15 -159H195 M15 -68H195', 'none', '#746354', 2) +
+        '</g>' +
+        txt(105, -40, '', 26, '#312a22', 'due'),
     ),
-  ) +
-  g('quotes', p('M18 -29 H0 V29 H18 M342 -29 H360 V29 H342', 'none', gold, 6)) +
+  ),
+)
+const register =
+  shadow(1470, 712, 403, 40) +
+  r(1490, 692, 366, 54, 14, '#11272b') +
+  r(1478, 655, 383, 82, 11, '#354c53') +
+  r(1493, 688, 352, 37, 4, '#344b53', '#11262b', 4) +
+  r(1580, 694, 176, 15, 6, '#102427') +
+  r(1586, 695, 164, 5, 2, '#849597') +
+  e(1809, 706, 8, 8, '$brass') +
+  r(1807, 702, 4, 9, 2, '#493728') +
+  p('M1478 678V662L1513 550H1827L1861 662V678Z', '$ivory', '#986e4b', 2) +
+  p('M1492 652L1516 567H1822L1846 652Z', '#263941') +
+  keypad +
+  r(1501, 474, 336, 114, 10, '#ecdcc3') +
+  p('M1501 486L1523 443H1822L1837 486Z', '$ivory', '#95755b', 1.4) +
+  r(1582, 454, 235, 18, 9, '#766354') +
+  r(1587, 458, 225, 12, 6, '#201a18') +
+  paper +
+  r(1598, 464, 212, 4, 1, '#a89a89') +
   g(
-    'console',
-    r(15, -36, 770, 72, 19, '#091c28') +
-      txt(65, 0, '&gt;_', 34, mint, '', true) +
-      '<g class="line">' +
-      txt(132, 0, '', 39, white, 'result') +
-      '</g>',
+    '',
+    r(0, 0, 222, 112, 13, '#25353a') +
+      r(0, 0, 222, 105, 13, '#4e656a') +
+      r(10, 10, 202, 84, 7, '$screen') +
+      g('alarm', r(10, 10, 202, 84, 7, '#911634')) +
+      p('M14 14H108L54 90H14Z', '#ffffff0d') +
+      txt(111, 52, '', 40, mint, 'sum', true),
+    'translate(1474 476) skewX(-4)',
   ) +
-  g('hop', e(0, 0, 29, 29, '#22d3ee55') + e(0, 0, 17, 17, '#22d3ee') + e(0, 0, 10, 10, 'white'))
-const ghost =
-  `<g stroke-dasharray="14 9">${r(-137, -68, 274, 136, 24, '#fff3de', '#d43739', 8)}</g>` +
-  txt(0, 0, 'prise?', 59, '#c83335', '', true)
-const note =
-  p('M-190 -66 H190 V35 L155 70 H-190Z', '#ffe567') +
-  p('M155 70 V35 H190Z', '#d69236') +
-  r(-52, -82, 104, 31, 3, '#faf3d9c9') +
-  txt(0, 0, '# 跳过注释', 48, ink)
-
-const arm = (i) =>
   g(
-    'arm' + i,
-    r(-26, -16, 52, 133, 26, '$sea', ink, 5) +
-      e(0, 96, 29, 29, ink) +
-      g(
-        'wrist' + i,
-        r(-33, -7, 66, 102, 32, '$cream', ink, 5) +
-          r(-32, 63, 64, 23, 11, '$brass') +
-          e(0, 108, 39, 35, '$sea') +
-          e(-29, 94, 15, 23, '#48aa99') +
-          r(-16, 111, 31, 48, 15, '$sea'),
-      ),
+    'totalTag',
+    card(1713, 488, 104, 87) +
+      txt(1765, 509, 'total', 24, ink, '', true) +
+      txt(1765, 548, '', 43, '#9f401a', 'total', true),
   )
+const ghost =
+  brass(82, 64, 10, 43) +
+  trim(44, 100, 87, 9) +
+  r(0, 0, 175, 71, 9, '#fff6ee') +
+  '<g stroke-dasharray="9 6">' +
+  r(2, 2, 171, 67, 8, 'none', '#c83737', 4) +
+  '</g>' +
+  txt(88, 35, 'prise?', 32, '#b72132', '', true)
+const ring =
+  soft(e(193, 1009, 63, 29, '#58432a66'), 'contact') +
+  e(193, 1009, 62, 31, '#7de7d655') +
+  soft(e(193, 1003, 58, 27, '#a1fff1bc'), 'contact') +
+  soft(e(193, 1004, 43, 17, '#826d4d73'), 'contact') +
+  '<ellipse cx="193" cy="1004" rx="51" ry="23" stroke="#e1fffa" stroke-width="10" fill="none"/>'
+const arm = r(-8, -7, 16, 36, 8, '$china')
 const robot =
+  ring +
   g(
-    'torso',
-    arm(0) +
-      arm(1) +
-      r(-95, -70, 190, 211, 75, '$cream', ink, 6) +
-      r(-71, -34, 142, 147, 51, '$sea') +
-      at(0, 42, loaf, 0.55) +
+    'robot',
+    at(29, 6, arm, 1, -6) +
+      p('M-23 -12C-31 -4 -38 28 -31 42C-20 69 20 69 31 42C38 28 31 -4 23 -12Z', '$china') +
+      soft(e(-23, 24, 8, 16, '#acb6b999'), 'contact') +
+      g('arm', arm) +
       g(
         'head',
-        g(
-          'antenna',
-          r(-7, -80, 14, 86, 7, ink) + e(0, -78, 25, 25, '$coral') + e(-6, -87, 8, 8, white),
-        ) +
-          r(-184, -53, 368, 103, 45, '$sea', ink, 6) +
-          r(-158, -121, 316, 242, 96, '$cream', ink, 7) +
-          p('M-112 -78 Q-82 -110 -26 -104', 'none', 'white', 10) +
-          g(
-            'visor',
-            r(-135, -77, 270, 160, 70, '$glass', '#689592', 5) +
-              p('M-104 -39 Q-92 -57 -57 -58', 'none', '#57717b', 8) +
-              g(
-                'eyes',
-                repeat(2, (i) =>
-                  at(108 * i - 54, 0, e(0, 0, 16, 33, mint) + e(-3, -15, 7, 10, 'white')),
-                ),
-              ) +
-              g('oops', p('M-74 -22 L-36 0 -74 22 M74 -22 L36 0 74 22', 'none', '#ff7864', 14)) +
-              g(
-                'joy',
-                repeat(2, (i) => at(108 * i - 54, 0, p('M-25 5 Q0 -42 25 5', 'none', mint, 12))),
-              ) +
-              e(-86, 36, 17, 7, '#ee8a73') +
-              e(86, 36, 17, 7, '#ee8a73') +
-              g('smile', p('M-18 25 Q0 48 18 25', 'none', white, 7)),
+        r(-3, -74, 3, 14, 1, '#cca066') +
+          e(-2, -74, 6, 6, '$amber') +
+          p(
+            'M-39 -39C-36 -56 -19 -69 1 -69C25 -69 41 -56 39 -35C37 -13 21 1 2 1C-23 1 -43 -15 -39 -39Z',
+            '$china',
+          ) +
+          e(12, -59, 8, 3, '#ffffff95') +
+          at(
+            21,
+            -26,
+            r(-18, -11, 36, 22, 10, '$visor') +
+              g('eyes', e(-9, 0, 2.6, 3.7, '#e0fffb') + e(10, 0, 2.2, 3.5, '#e0fffb')) +
+              g('joy', p('M-13 1Q-9 -7 -5 1M5 1Q9 -7 13 1', 'none', '#c5fff0', 2.6)) +
+              g('oops', p('M-12 -4L-6 0L-12 4M12 -4L6 0L12 4', 'none', '#ff9583', 3)),
+            1,
+            -30,
           ),
       ),
   ) +
   g(
     'question',
-    e(0, 0, 62, 62, red) +
-      e(0, 0, 56, 56, white) +
-      p('M-33 24 l-14 55 56 -45Z', white) +
-      txt(0, 0, '?', 83, red),
+    p('M-15 10L-25 26L-4 16', white) + e(0, 0, 23, 22, white) + txt(0, 0, '?', 31, '#bd3a31'),
   )
-const pin =
-  p('M0 0 C-20 -29 -64 -64 -64 -109 A64 64 0 1 1 64 -109 C64 -64 20 -29 0 0Z', red, white, 7) +
-  e(0, -108, 46, 46, white) +
-  at(0, -109, loaf, 0.48)
-const arch = 'M-390 545 V-118 A390 390 0 0 1 390 -118 V545 Z'
-const awning = repeat(13, (i) =>
-  at((i - 6) * 94, -535, r(-48, -155, 96, 218, 42, i % 2 ? '$cream' : '$coral')),
-)
-const studio =
-  repeat(2, (i) =>
-    at(
-      i ? 2130 : -160,
-      0,
-      repeat(6, (j) => r(j * 62 - 220, -300, 75, 1550, 37, '$coral')) +
-        r(-218, 646, 405, 55, 28, '$brass'),
-    ),
-  ) + at(960, 915, awning, 1.65)
-document.querySelector('svg').innerHTML =
-  defs +
-  '<clipPath id="crust"><ellipse cy="-9" rx="58" ry="31"/></clipPath>' +
-  `<clipPath id="door"><path d="${arch}"/></clipPath>` +
-  g('city', `<image width="3200" height="2000" href="../shared/city-day.jpg"/>`) +
-  g(
-    'beacon',
-    e(0, 0, 30, 15, 'none').replace('<ellipse', '<ellipse stroke="white" stroke-width="4"'),
-  ) +
-  g('pin', pin) +
-  g(
-    'portal',
-    p(arch, '$timber', wood, 95) +
-      p(arch, '$sky', '#ffeba6', 54) +
-      at(0, -55, awning) +
-      `<g clip-path="url(#door)">` +
+const editor = g(
+  'editor',
+  soft('<rect id="shell" width="764" rx="28" fill="url(#slate)" stroke="#556573" stroke-width="2"/>') +
+    repeat(3, (i) => e(45 + i * 28, 53, 8, 8, ['#ff9776', '#ffd36f', '#77dfba'][i])) +
+    txt(206, 53, 'main.py', 27, '#eff8ff', '', true) +
+    txt(490, 53, 'Python 3', 22, '#aac8d6', '', true) +
+    g(
+      'go',
+      r(-68, -28, 136, 56, 15, mint) + p('M-41 -11L-24 0L-41 11Z', ink) + txt(16, 0, '运行', 25, ink),
+    ) +
+    p('M0 105H764', 'none', '#536876', 1.5) +
+    g('focus', r(16, -37, 732, 74, 7, '#24414f') + r(16, -37, 5, 74, 2, mint)) +
+    '<path id="gutter" stroke="#496270"/>' +
+    repeat(6, (i) =>
       g(
-        'world',
-        g('far', room) +
-          [160, 575, 1580, 2230].map((x, i) => g('lamp' + i, lamp)).join('') +
-          repeat(42, (i) => g('dust' + i, e(0, 0, 2 + (i % 4), 2 + (i % 4), '#fff9cc'))) +
-          at(
-            1888,
-            172,
-            g(
-              'shelfLight',
-              repeat(3, (i) => at(i * 69 - 70, 0, star, 0.55)),
-            ),
-          ) +
-          repeat(24, (i) => g('spark' + i, star)) +
-          goals +
-          g('board', board) +
-          g('rail', rail) +
-          g(
-            'front',
-            counter + at(-300, 807, basket) + at(2400, 830, basket.replaceAll('steam', 'mist')),
-          ) +
-          g('shadow', e(0, 0, 138, 21, '#512a3440')) +
-          g('robot', robot) +
-          g('case', showcase) +
-          g('receipt', receipt) +
-          g('register', register) +
-          g('slate', slate) +
-          g('ghost', ghost) +
-          g('note', note) +
-          g(
-            'old',
-            txt(0, 0, '10', 57, '#bf242f', '', true) + p('M-42 18 L42 -18', 'none', '#bf242f', 7),
-          ) +
-          g(
-            'url',
-            r(-482, -39, 964, 78, 39, ink) +
-              txt(0, 0, 'koen-chen.github.io/see-python', 46, white, '', true),
-          ) +
-          g('trail', '') +
-          repeat(5, (i) =>
-            g(
-              'arc' + i,
-              r(i ? -56 : -109, -35, i ? 112 : 218, 70, 35, ink, gold, 4) +
-                txt(0, 0, '', 40, mint, 'fly' + i),
-            ),
-          ) +
-          g('studio', studio),
-      ) +
-      '</g>',
+        'row' + i,
+        txt(56, 0, i + 1, 29, '#8da9b7', 'num' + i, true) + '<g class="line" id="line' + i + '"></g>',
+      ),
+    ) +
+    g('caret', r(113, -21, 3, 42, 1, mint)) +
+    g('quotes', p('M16 -29H0V29H16M354 -29H370V29H354', 'none', '#ffcf63', 4)) +
+    g(
+      'hop',
+      p('M553 147 Q376 73 132 131 Q94 143 98 217', 'none', '#63eafa88', 3).replace(
+        '<path',
+        '<path stroke-dasharray="6 10"',
+      ) + g('dot', e(0, 0, 11, 11, '#50f3ff') + e(0, 0, 6, 6, '#eaffff')),
+    ) +
+    g(
+      'console',
+      p('M0 0H764', 'none', '#465d68', 1) +
+        r(32, 30, 700, 96, 17, '#081923', '#364d57', 1) +
+        txt(90, 78, '&gt;_', 36, mint, '', true) +
+        '<g class="line">' +
+        txt(142, 78, '', 37, white, 'result') +
+        txt(288, 78, '', 39, gold, 'amount', true) +
+        '</g>',
+    ),
+)
+const goals = ['让程序说话', '给数据贴标签', '让电脑帮你算账']
+  .map((s, i) =>
+    g(
+      'goal' + i,
+      soft(r(0, 0, 584, 108, 54, '$slate')) +
+        e(57, 54, 39, 39, '#27505a') +
+        txt(57, 54, '0' + (i + 1), 31, mint, '', true) +
+        txt(321, 54, s, 41),
+    ),
+  )
+  .join('')
+const url = g(
+  'url',
+  r(-357, -33, 714, 66, 33, ink) + txt(0, 0, 'koen-chen.github.io/see-python', 32, mint, '', true),
+)
+const city =
+  g('city', '<image width="1920" height="1200" href="../shared/city-day.jpg"/>') +
+  g(
+    'pin',
+    e(0, 0, 26, 8, '#173d4644') +
+      p('M0 0C-10 -16 -35 -41 -35 -61A35 35 0 1 1 35 -61C35 -41 10 -16 0 0Z', '#ec673e', white, 5) +
+      e(0, -61, 14, 14, white),
+  )
+document.querySelector('main svg').innerHTML =
+  defs +
+  city +
+  g(
+    'shop',
+    room +
+      board +
+      counter +
+      displayCase +
+      register +
+      stands +
+      g('ghost', ghost) +
+      goals +
+      editor +
+      url +
+      robot +
+      g('trail', ''),
   )
