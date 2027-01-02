@@ -390,25 +390,49 @@ window.checkSubtitles=()=>{
   return {count:subtitles.length,failures};
 };
 function dock(t,light){
-  const sub=subtitles.findLast(s=>t>=Math.round(s.t0*fps));
-  const speaking=sub&&t<Math.round(sub.t1*fps);
-  const dad=sub?.speaker==='dad',age=sub?t-Math.round(sub.t0*fps):0;
-  const state=states(t),x=1582;
+  const activeSub=subtitles.find(s=>t>=Math.round(s.t0*fps)&&t<Math.round(s.t1*fps));
+  const last=activeSub||subtitles.findLast(s=>t>=Math.round(s.t0*fps));
+  const speaking=Boolean(activeSub);
+  const child=last?.speaker==='shunshun';
+  const dadSpeaking=speaking&&activeSub.speaker==='dad';
+  const sonSpeaking=speaking&&activeSub.speaker==='shunshun';
+  const age=activeSub?t-Math.round(activeSub.t0*fps):0;
+  const state=states(t),x=1582,end=t>=at(14);
   box(x,564,528,868,42,light?'#fff6e3da':'#203856',4,light?ink:'#36516d');
-  for(const active of [false,true]){
-    const father=active?dad:!dad;
-    avatar(t,father,father?state.dad:state.son,active&&speaking,age,father?0:state.shake,active?521:246);
+  // Keep Shunshun ALWAYS on top (y=246) and Dad ALWAYS below (y=754 when Shunshun talks, y=521 when Dad talks).
+  let dadY=child?754:521;
+  if(!speaking){
+    const prev=subtitles.findLast(s=>t>=Math.round(s.t1*fps));
+    const next=subtitles.find(s=>t<Math.round(s.t0*fps));
+    if(prev&&next){
+      const a=Math.round(prev.t1*fps),b=Math.round(next.t0*fps);
+      const from=prev.speaker==='dad'?521:754,to=next.speaker==='dad'?521:754;
+      dadY=from+(to-from)*slide(t,a,Math.max(1,b-a));
+    }
   }
-  tag((dad?'顺顺':'顺顺爸')+' · 听讲中',x,378,242,54,27,'#304967','#e0ebfc');
-  const bubble='M-204 0H-23L0 -23L23 0H204Q236 0 236 32V224Q236 256 204 256H-204Q-236 256 -236 224V32Q-236 0 -204 0Z';
-  for(const d of [7,0])punch(x+d,654+d,1,()=>{path(bubble,d?ink:white);path(bubble,ink,6)});
-  tag(dad?'顺顺爸':'顺顺',x-143,697,130,50,27,dad?'#245fe6':gold,dad?white:ink);
+  avatar(t,false,state.son,sonSpeaking,age,state.shake,246);
+  avatar(t,true,state.dad,dadSpeaking,age,0,dadY);
+  if(end){
+    box(x,389,388,61,30,white,5);
+    path('M1566 361l16 -16 16 16',white);
+    path('M1566 359l16 -14 16 14',ink,5);
+    letter('把你的答案写在评论区！',x+6,389,29);
+  }else if(speaking){
+    tag(child?'顺顺爸 · 听讲中':'顺顺 · 听讲中',x,child?886:378,242,54,27,'#304967','#e0ebfc');
+  }else{
+    tag('顺顺 · 听讲中',x,378,242,54,27,'#304967','#e0ebfc');
+    tag('顺顺爸 · 听讲中',x,dadY+132,242,54,27,'#304967','#e0ebfc');
+  }
   if(speaking){
-    const {font,rows}=lines.get(sub);
+    const by=child?378:654;
+    const bubble='M-204 0H-23L0 -23L23 0H204Q236 0 236 32V224Q236 256 204 256H-204Q-236 256 -236 224V32Q-236 0 -204 0Z';
+    for(const d of [7,0])punch(x+d,by+d,1,()=>{path(bubble,d?ink:white);path(bubble,ink,6)});
+    tag(child?'顺顺':'顺顺爸',x-143,by+43,130,50,27,child?gold:'#245fe6',child?ink:white);
+    const {font,rows}=lines.get(activeSub);
     g.save();g.font=font;g.textAlign='left';g.textBaseline='middle';g.fillStyle=ink;
-    rows.forEach((s,i)=>g.fillText(s,x-209,814+(i-(rows.length-1)/2)*(rows.length===4?41:51)));
+    rows.forEach((s,i)=>g.fillText(s,x-209,by+160+(i-(rows.length-1)/2)*(rows.length===4?41:51)));
     g.restore();
-  }else for(let i=-1;i<=1;i++)dot(x+i*32,814,8,navy);
+  }
   box(x,959,302,52,26,ink);
   punch(x-104,949,.093,()=>{g.translate(-450,0);bakeryShop(g,cream,false,560)});
   letter(city,x+36,959,23,gold,heavy,196);

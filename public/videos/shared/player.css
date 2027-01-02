@@ -106,6 +106,7 @@ body.controls-visible .player-bar {
   transition: background 0.15s ease;
 }
 .player-btn:hover { background: rgba(255, 255, 255, 0.22); }
+.player-btn svg { pointer-events: none; }
 .player-btn--text {
   width: auto;
   padding: 0 8px;
