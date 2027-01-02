@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-30T11:13:26.320Z",
+  "generatedAt": "2027-01-02T00:41:08.585Z",
   "totalChapters": 18,
   "totalEpisodes": 90,
   "stages": [
@@ -307,7 +307,7 @@
         64,
         65
       ],
-      "workCode": "import json\nfrom pathlib import Path\n\nDEFAULT_STATE = {\n    \"library\": \"图书馆\",\n    \"borrowed_count\": 0,\n    \"books\": [\"小王子\", \"三体\"],\n}\n\ndef save_state(path, state):\n    path.parent.mkdir(parents=True, exist_ok=True)\n    with open(path, \"w\", encoding=\"utf-8\") as f:\n        json.dump(state, f, ensure_ascii=False, indent=2)\n\ndef load_state_safely(path):\n    try:\n        with open(path, \"r\", encoding=\"utf-8\") as f:\n            data = json.load(f)\n        # 基本结构校验：确保读出来的是字典且包含关键字段\n        if not isinstance(data, dict) or \"books\" not in data:\n            raise ValueError(\"档案结构不完整\")\n        return data\n    except FileNotFoundError:\n        print(\"提示：未找到档案文件，已自动初始化默认馆藏\")\n        fresh = {\n            \"library\": DEFAULT_STATE[\"library\"],\n            \"borrowed_count\": DEFAULT_STATE[\"borrowed_count\"],\n            \"books\": DEFAULT_STATE[\"books\"].copy(),\n        }\n        save_state(path, fresh)\n        return fresh\n    except (json.JSONDecodeError, ValueError) as err:\n        backup_path = path.with_suffix(\".broken.bak\")\n        path.replace(backup_path)\n        print(f\"告警：档案损坏（{err}），已备份至 {backup_path.name} 并恢复默认馆藏\")\n        fresh = {\n            \"library\": DEFAULT_STATE[\"library\"],\n            \"borrowed_count\": DEFAULT_STATE[\"borrowed_count\"],\n            \"books\": DEFAULT_STATE[\"books\"].copy(),\n        }\n        save_state(path, fresh)\n        return fresh\n\nstate_file = Path(\"/tmp/see_python_ch13/recovery/library_state.json\")\nstate_file.parent.mkdir(parents=True, exist_ok=True)\n# 清理可能残留的测试文件，模拟场景 1：文件完全不存在\nif state_file.exists():\n    state_file.unlink()\n\nprint(\"【场景 1：首次启动缺失文件】\")\ns1 = load_state_safely(state_file)\nprint(\"当前馆藏：\", s1[\"books\"])\n\nprint(\"\\n【场景 2：模拟断电导致 JSON 写坏】\")\nstate_file.write_text('{\"library\": \"图书馆\", \"books\": [', encoding=\"utf-8\")\ns2 = load_state_safely(state_file)\nprint(\"恢复后馆藏：\", s2[\"books\"])\n\nprint(\"\\n【场景 3：正常读取完好档案】\")\ns2[\"borrowed_count\"] = 3\nsave_state(state_file, s2)\ns3 = load_state_safely(state_file)\nprint(\"读回已借出册数：\", s3[\"borrowed_count\"])",
+      "workCode": "import json\nfrom pathlib import Path\n\nDEFAULT_STATE = {\n    \"library\": \"图书馆\",\n    \"borrowed_count\": 0,\n    \"books\": [\"小王子\", \"三体\"],\n}\n\ndef save_state(path, state):\n    path.parent.mkdir(parents=True, exist_ok=True)\n    with open(path, \"w\", encoding=\"utf-8\") as f:\n        json.dump(state, f, ensure_ascii=False, indent=2)\n\ndef load_state_safely(path):\n    try:\n        with open(path, \"r\", encoding=\"utf-8\") as f:\n            data = json.load(f)\n        # 基本结构校验：确保读出来的是字典且包含关键字段\n        if not isinstance(data, dict) or \"books\" not in data:\n            raise ValueError(\"档案结构不完整\")\n        return data\n    except FileNotFoundError:\n        print(\"提示：未找到档案文件，已自动初始化默认馆藏\")\n        fresh = {\n            \"library\": DEFAULT_STATE[\"library\"],\n            \"borrowed_count\": DEFAULT_STATE[\"borrowed_count\"],\n            \"books\": DEFAULT_STATE[\"books\"].copy(),\n        }\n        save_state(path, fresh)\n        return fresh\n    except (json.JSONDecodeError, ValueError) as err:\n        backup_path = path.with_suffix(\".broken.bak\")\n        path.replace(backup_path)\n        print(f\"告警：档案损坏（{err}），已备份至 {backup_path.name} 并恢复默认馆藏\")\n        fresh = {\n            \"library\": DEFAULT_STATE[\"library\"],\n            \"borrowed_count\": DEFAULT_STATE[\"borrowed_count\"],\n            \"books\": DEFAULT_STATE[\"books\"].copy(),\n        }\n        save_state(path, fresh)\n        return fresh\n\nstate_file = Path(\"demo_ch13/recovery/library_state.json\")\nstate_file.parent.mkdir(parents=True, exist_ok=True)\n# 清理可能残留的测试文件，模拟场景 1：文件完全不存在\nif state_file.exists():\n    state_file.unlink()\n\nprint(\"【场景 1：首次启动缺失文件】\")\ns1 = load_state_safely(state_file)\nprint(\"当前馆藏：\", s1[\"books\"])\n\nprint(\"\\n【场景 2：模拟断电导致 JSON 写坏】\")\nstate_file.write_text('{\"library\": \"图书馆\", \"books\": [', encoding=\"utf-8\")\ns2 = load_state_safely(state_file)\nprint(\"恢复后馆藏：\", s2[\"books\"])\n\nprint(\"\\n【场景 3：正常读取完好档案】\")\ns2[\"borrowed_count\"] = 3\nsave_state(state_file, s2)\ns3 = load_state_safely(state_file)\nprint(\"读回已借出册数：\", s3[\"borrowed_count\"])",
       "conceptsSummary": "内存 vs 持久化与 pathlib.Path 路径 · with open() 读写纯文本（r / w / a 与 UTF-8） · 读写 CSV 表格（csv.DictReader 与类型转换） · 读写 JSON 文件（json.dump / json.load） · 实战"
     },
     {
@@ -349,7 +349,7 @@
         74,
         75
       ],
-      "workCode": "import re\n\nlabel_text = (\n    \"收件人: 林小满 13812345678，备用电话13987654321；\"\n    \"单号SF20260518，预约2026-05-19送达。\"\n)\n\n# 1. findall：找出文本里所有符合规则的子串，返回列表\nphones = re.findall(r\"1\\d{10}\", label_text)\nprint(\"抓到的手机号:\", phones)\n\n# 2. search：找第一个匹配对象，记得先判断是不是 None 再取 .group()\norder_match = re.search(r\"[A-Z]{2}\\d{8}\", label_text)\ndate_match = re.search(r\"\\d{4}-\\d{2}-\\d{2}\", label_text)\n\norder_id = order_match.group() if order_match else \"未识别\"\ndeliver_date = date_match.group() if date_match else \"未指定\"\n\nprint(\"快递单号:\", order_id)\nprint(\"预约日期:\", deliver_date)",
+      "workCode": "import re\n\nlabel_text = (\n    \"收件人: 林小满 13812345678，备用电话13987654321；\"\n    \"单号SF20260518，预约2026-05-19送达。\"\n)\n\n# 1. findall：找出文本里所有符合规则的子串，返回列表\nphones = re.findall(r\"(?<!\\d)1[3-9]\\d{9}(?!\\d)\", label_text)\nprint(\"抓到的手机号:\", phones)\n\n# 2. search：找第一个匹配对象，记得先判断是不是 None 再取 .group()\norder_match = re.search(r\"[A-Z]{2}\\d{8}\", label_text)\ndate_match = re.search(r\"\\d{4}-\\d{2}-\\d{2}\", label_text)\n\norder_id = order_match.group() if order_match else \"未识别\"\ndeliver_date = date_match.group() if date_match else \"未指定\"\n\nprint(\"快递单号:\", order_id)\nprint(\"预约日期:\", deliver_date)",
       "conceptsSummary": "列表推导式 · 字典、集合推导式与可读性边界 · lambda 匿名函数与 sorted(key=...) 排序 · 函数作参数 · 正则表达式 re 入门"
     },
     {
@@ -716,7 +716,7 @@
           "index": 0,
           "sectionNum": 1,
           "sectionTitle": "1. 整除 `//` 看整袋，取余 `%` 看零头",
-          "code": "items = 17\nbag_capacity = 5\n\nfull_bags = items // bag_capacity   # 整除：只留商的整数部分\nleftover = items % bag_capacity     # 取余：装完整袋后剩下的零散件\n\nprint(\"可装满袋数:\", full_bags)\nprint(\"剩余零散件:\", leftover)\nprint(\"验算总数:\", full_bags * bag_capacity + leftover)"
+          "code": "items = 17\nbag_capacity = 5\n\nfull_bags = items // bag_capacity   # 整除：正数取整数商（向下取整）\nleftover = items % bag_capacity     # 取余：装完整袋后剩下的零散件\n\nprint(\"可装满袋数:\", full_bags)\nprint(\"剩余零散件:\", leftover)\nprint(\"验算总数:\", full_bags * bag_capacity + leftover)"
         },
         {
           "index": 1,
@@ -3244,7 +3244,7 @@
       "practiceSteps": [
         {
           "title": "动手小练习 · 内存 vs 持久化与 `pathlib.Path` 路径",
-          "desc": "使用 `pathlib.Path` 构造路径 `/tmp/see_python_ch13/practice/open_hours.txt`，先确保父目录存在，写入 `\"开放时间：09:00-21:00\"`，再读出内容并打印文件名（`.name`）与文本内容。",
+          "desc": "使用 `pathlib.Path` 构造路径 `demo_ch13/practice/open_hours.txt`，先确保父目录存在，写入 `\"开放时间：09:00-21:00\"`，再读出内容并打印文件名（`.name`）与文本内容。",
           "code": "from pathlib import Path\n# 请在下方补全你的代码，并点击「运行代码」验证输出\n",
           "actionLabel": "载入练习模板"
         }
@@ -3254,13 +3254,13 @@
           "index": 0,
           "sectionNum": 1,
           "sectionTitle": "1. 用 `pathlib.Path` 优雅拼装和拆解路径",
-          "code": "from pathlib import Path\n\n# 1. 创建路径对象，用 / 直接拼接子目录和文件名\nbase_dir = Path(\"/tmp/see_python_ch13\")\nnote_path = base_dir / \"shelf_a\" / \"reading_log.txt\"\n\nprint(\"完整路径：\", note_path)\nprint(\"所在目录：\", note_path.parent)\nprint(\"完整文件名：\", note_path.name)\nprint(\"主文件名：\", note_path.stem)\nprint(\"文件后缀：\", note_path.suffix)"
+          "code": "from pathlib import Path\n\n# 1. 创建路径对象，用 / 直接拼接子目录和文件名\nbase_dir = Path(\"demo_ch13\")\nnote_path = base_dir / \"shelf_a\" / \"reading_log.txt\"\n\nprint(\"完整路径：\", note_path)\nprint(\"所在目录：\", note_path.parent)\nprint(\"完整文件名：\", note_path.name)\nprint(\"主文件名：\", note_path.stem)\nprint(\"文件后缀：\", note_path.suffix)"
         },
         {
           "index": 1,
           "sectionNum": 2,
           "sectionTitle": "2. 创建目录与检查文件是否存在",
-          "code": "from pathlib import Path\n\narchive_dir = Path(\"/tmp/see_python_ch13/archives\")\n# parents=True：连同缺失的上级目录一起建；exist_ok=True：目录已存在也不报错\narchive_dir.mkdir(parents=True, exist_ok=True)\n\nsample_file = archive_dir / \"welcome.txt\"\nsample_file.write_text(\"图书馆档案柜已启用\", encoding=\"utf-8\")\n\nprint(\"目录是否存在：\", archive_dir.exists())\nprint(\"是否是文件夹：\", archive_dir.is_dir())\nprint(\"是否是文件：\", sample_file.is_file())\nprint(\"快捷读取内容：\", sample_file.read_text(encoding=\"utf-8\"))"
+          "code": "from pathlib import Path\n\narchive_dir = Path(\"demo_ch13/archives\")\n# parents=True：连同缺失的上级目录一起建；exist_ok=True：目录已存在也不报错\narchive_dir.mkdir(parents=True, exist_ok=True)\n\nsample_file = archive_dir / \"welcome.txt\"\nsample_file.write_text(\"图书馆档案柜已启用\", encoding=\"utf-8\")\n\nprint(\"目录是否存在：\", archive_dir.exists())\nprint(\"是否是文件夹：\", archive_dir.is_dir())\nprint(\"是否是文件：\", sample_file.is_file())\nprint(\"快捷读取内容：\", sample_file.read_text(encoding=\"utf-8\"))"
         }
       ],
       "review": {
@@ -3290,7 +3290,7 @@
       "practiceSteps": [
         {
           "title": "动手小练习 · `with open()` 读写纯文本（`r / w / a` 与 UTF-8）",
-          "desc": "向 `/tmp/see_python_ch13/books_list.txt` 先用 `\"w\"` 写入两本书 `\"白夜行\"` 和 `\"活着\"`（各占一行），再用 `\"a\"` 追加一本 `\"人类简史\"`，最后用 `\"r\"` 逐行读取并统计总共有几本书。",
+          "desc": "向 `demo_ch13/books_list.txt` 先用 `\"w\"` 写入两本书 `\"白夜行\"` 和 `\"活着\"`（各占一行），再用 `\"a\"` 追加一本 `\"人类简史\"`，最后用 `\"r\"` 逐行读取并统计总共有几本书。",
           "code": "from pathlib import Path\n# 请在下方补全你的代码，并点击「运行代码」验证输出\n",
           "actionLabel": "载入练习模板"
         }
@@ -3300,13 +3300,13 @@
           "index": 0,
           "sectionNum": 1,
           "sectionTitle": "1. 三种核心打开模式：`w` 覆写、`a` 追加、`r` 读取",
-          "code": "from pathlib import Path\n\nlog_file = Path(\"/tmp/see_python_ch13/borrow_log.txt\")\nlog_file.parent.mkdir(parents=True, exist_ok=True)\n\n# 1. 用 \"w\" 写入初始记录（注意：每行末尾要自己加 \\n 换行）\nwith open(log_file, \"w\", encoding=\"utf-8\") as f:\n    f.write(\"小陈 借阅《小王子》\\n\")\n    f.write(\"小周 借阅《三体》\\n\")\n\n# 2. 用 \"a\" 在末尾追加一条新记录，不会抹掉前两条\nwith open(log_file, \"a\", encoding=\"utf-8\") as f:\n    f.write(\"小林 借阅《长安的荔枝》\\n\")\n\n# 3. 用 \"r\" 逐行读取（最省内存的标准读法）\nwith open(log_file, \"r\", encoding=\"utf-8\") as f:\n    for idx, line in enumerate(f, start=1):\n        print(f\"第 {idx} 条：{line.strip()}\")"
+          "code": "from pathlib import Path\n\nlog_file = Path(\"demo_ch13/borrow_log.txt\")\nlog_file.parent.mkdir(parents=True, exist_ok=True)\n\n# 1. 用 \"w\" 写入初始记录（注意：每行末尾要自己加 \\n 换行）\nwith open(log_file, \"w\", encoding=\"utf-8\") as f:\n    f.write(\"小陈 借阅《小王子》\\n\")\n    f.write(\"小周 借阅《三体》\\n\")\n\n# 2. 用 \"a\" 在末尾追加一条新记录，不会抹掉前两条\nwith open(log_file, \"a\", encoding=\"utf-8\") as f:\n    f.write(\"小林 借阅《长安的荔枝》\\n\")\n\n# 3. 用 \"r\" 逐行读取（最省内存的标准读法）\nwith open(log_file, \"r\", encoding=\"utf-8\") as f:\n    for idx, line in enumerate(f, start=1):\n        print(f\"第 {idx} 条：{line.strip()}\")"
         },
         {
           "index": 1,
           "sectionNum": 2,
           "sectionTitle": "2. 一次性读完全文：`.read()` vs `.readlines()`",
-          "code": "from pathlib import Path\n\nlog_file = Path(\"/tmp/see_python_ch13/borrow_log.txt\")\nlog_file.parent.mkdir(parents=True, exist_ok=True)\nlog_file.write_text(\"借书：小王子\\n借书：三体\\n还书：小王子\\n\", encoding=\"utf-8\")\n\nwith open(log_file, \"r\", encoding=\"utf-8\") as f:\n    lines = f.read().splitlines()\n\nprint(\"共有记录数：\", len(lines))\nprint(\"最后一条记录：\", lines[-1])"
+          "code": "from pathlib import Path\n\nlog_file = Path(\"demo_ch13/borrow_log.txt\")\nlog_file.parent.mkdir(parents=True, exist_ok=True)\nlog_file.write_text(\"借书：小王子\\n借书：三体\\n还书：小王子\\n\", encoding=\"utf-8\")\n\nwith open(log_file, \"r\", encoding=\"utf-8\") as f:\n    lines = f.read().splitlines()\n\nprint(\"共有记录数：\", len(lines))\nprint(\"最后一条记录：\", lines[-1])"
         }
       ],
       "review": {
@@ -3336,7 +3336,7 @@
       "practiceSteps": [
         {
           "title": "动手小练习 · 读写 CSV 表格（`csv.DictReader` 与类型转换）",
-          "desc": "把两位读者的借阅统计写入 `/tmp/see_python_ch13/readers.csv`（列为 `name,borrowed`：`小周,4`、`小吴,7`），再使用 `csv.DictReader` 读出来，计算两人总共借阅了多少本书并打印。",
+          "desc": "把两位读者的借阅统计写入 `demo_ch13/readers.csv`（列为 `name,borrowed`：`小周,4`、`小吴,7`），再使用 `csv.DictReader` 读出来，计算两人总共借阅了多少本书并打印。",
           "code": "import csv\nfrom pathlib import Path\n# 请在下方补全你的代码，并点击「运行代码」验证输出\n",
           "actionLabel": "载入练习模板"
         }
@@ -3346,13 +3346,13 @@
           "index": 0,
           "sectionNum": 1,
           "sectionTitle": "1. 用 `csv.DictWriter` 写出一张带表头的藏书表",
-          "code": "import csv\nfrom pathlib import Path\n\ncsv_path = Path(\"/tmp/see_python_ch13/books.csv\")\ncsv_path.parent.mkdir(parents=True, exist_ok=True)\n\nrecords = [\n    {\"book_id\": \"B01\", \"title\": \"小王子\", \"copies\": 5, \"price\": 32.5},\n    {\"book_id\": \"B02\", \"title\": \"三体\", \"copies\": 3, \"price\": 58.0},\n    {\"book_id\": \"B03\", \"title\": \"红楼梦\", \"copies\": 4, \"price\": 45.0},\n]\n\nfieldnames = [\"book_id\", \"title\", \"copies\", \"price\"]\n# 注意：读写 CSV 时必须加上 newline=\"\"，防止 Windows 下多出空白行\nwith open(csv_path, \"w\", encoding=\"utf-8\", newline=\"\") as f:\n    writer = csv.DictWriter(f, fieldnames=fieldnames)\n    writer.writeheader()\n    writer.writerows(records)\n\nprint(\"生成的 CSV 原文：\")\nprint(csv_path.read_text(encoding=\"utf-8\").strip())"
+          "code": "import csv\nfrom pathlib import Path\n\ncsv_path = Path(\"demo_ch13/books.csv\")\ncsv_path.parent.mkdir(parents=True, exist_ok=True)\n\nrecords = [\n    {\"book_id\": \"B01\", \"title\": \"小王子\", \"copies\": 5, \"price\": 32.5},\n    {\"book_id\": \"B02\", \"title\": \"三体\", \"copies\": 3, \"price\": 58.0},\n    {\"book_id\": \"B03\", \"title\": \"红楼梦\", \"copies\": 4, \"price\": 45.0},\n]\n\nfieldnames = [\"book_id\", \"title\", \"copies\", \"price\"]\n# 注意：读写 CSV 时必须加上 newline=\"\"，防止 Windows 下多出空白行\nwith open(csv_path, \"w\", encoding=\"utf-8\", newline=\"\") as f:\n    writer = csv.DictWriter(f, fieldnames=fieldnames)\n    writer.writeheader()\n    writer.writerows(records)\n\nprint(\"生成的 CSV 原文：\")\nprint(csv_path.read_text(encoding=\"utf-8\").strip())"
         },
         {
           "index": 1,
           "sectionNum": 2,
           "sectionTitle": "2. 用 `csv.DictReader` 读取并做“类型转换”",
-          "code": "import csv\nfrom pathlib import Path\n\ncsv_path = Path(\"/tmp/see_python_ch13/books.csv\")\ncsv_path.parent.mkdir(parents=True, exist_ok=True)\ncsv_path.write_text(\n    \"book_id,title,copies,price\\n\"\n    \"B01,小王子,5,32.5\\n\"\n    \"B02,三体,3,58.0\\n\"\n    \"B03,红楼梦,4,45.0\\n\",\n    encoding=\"utf-8\",\n)\n\ntotal_copies = 0\ntotal_value = 0.0\n\nwith open(csv_path, \"r\", encoding=\"utf-8\", newline=\"\") as f:\n    reader = csv.DictReader(f)\n    for row in reader:\n        copies = int(row[\"copies\"])       # 字符串 \"5\" -> 整数 5\n        price = float(row[\"price\"])       # 字符串 \"32.5\" -> 小数 32.5\n        total_copies += copies\n        total_value += copies * price\n        print(f\"{row['book_id']} 《{row['title']}》：{copies} 册 × {price} 元\")\n\nprint(f\"馆藏总册数：{total_copies} 册，总估值：{total_value:.1f} 元\")"
+          "code": "import csv\nfrom pathlib import Path\n\ncsv_path = Path(\"demo_ch13/books.csv\")\ncsv_path.parent.mkdir(parents=True, exist_ok=True)\ncsv_path.write_text(\n    \"book_id,title,copies,price\\n\"\n    \"B01,小王子,5,32.5\\n\"\n    \"B02,三体,3,58.0\\n\"\n    \"B03,红楼梦,4,45.0\\n\",\n    encoding=\"utf-8\",\n)\n\ntotal_copies = 0\ntotal_value = 0.0\n\nwith open(csv_path, \"r\", encoding=\"utf-8\", newline=\"\") as f:\n    reader = csv.DictReader(f)\n    for row in reader:\n        copies = int(row[\"copies\"])       # 字符串 \"5\" -> 整数 5\n        price = float(row[\"price\"])       # 字符串 \"32.5\" -> 小数 32.5\n        total_copies += copies\n        total_value += copies * price\n        print(f\"{row['book_id']} 《{row['title']}》：{copies} 册 × {price} 元\")\n\nprint(f\"馆藏总册数：{total_copies} 册，总估值：{total_value:.1f} 元\")"
         }
       ],
       "review": {
@@ -3382,7 +3382,7 @@
       "practiceSteps": [
         {
           "title": "动手小练习 · 读写 JSON 文件（`json.dump` / `json.load`）",
-          "desc": "把图书馆馆藏列表 `catalog = [{\"id\": \"B01\", \"title\": \"呐喊\", \"stock\": 2}, {\"id\": \"B02\", \"title\": \"朝花夕拾\", \"stock\": 4}]` 用 `json.dump` 保存到 `/tmp/see_python_ch13/catalog.json`，再用 `json.load` 读出并计算总库存册数。",
+          "desc": "把图书馆馆藏列表 `catalog = [{\"id\": \"B01\", \"title\": \"呐喊\", \"stock\": 2}, {\"id\": \"B02\", \"title\": \"朝花夕拾\", \"stock\": 4}]` 用 `json.dump` 保存到 `demo_ch13/catalog.json`，再用 `json.load` 读出并计算总库存册数。",
           "code": "import json\nfrom pathlib import Path\n# 请在下方补全你的代码，并点击「运行代码」验证输出\n",
           "actionLabel": "载入练习模板"
         }
@@ -3392,7 +3392,7 @@
           "index": 0,
           "sectionNum": 1,
           "sectionTitle": "1. 用 `json.dump()` 存进文件，用 `json.load()` 完整还原",
-          "code": "import json\nfrom pathlib import Path\n\njson_path = Path(\"/tmp/see_python_ch13/book_card.json\")\njson_path.parent.mkdir(parents=True, exist_ok=True)\n\nbook_card = {\n    \"book_id\": \"B01\",\n    \"title\": \"小王子\",\n    \"pages\": 128,\n    \"available\": True,\n    \"tags\": [\"童话\", \"哲学\", \"经典\"],\n}\n\n# 1. 写入 JSON 文件\n# ensure_ascii=False 让中文直接可读（不变成 \\u5c0f 乱码）；indent=2 自动漂亮缩进\nwith open(json_path, \"w\", encoding=\"utf-8\") as f:\n    json.dump(book_card, f, ensure_ascii=False, indent=2)\n\n# 2. 从 JSON 文件原样读回 Python 字典\nwith open(json_path, \"r\", encoding=\"utf-8\") as f:\n    loaded = json.load(f)\n\nprint(\"书名：\", loaded[\"title\"])\nprint(\"页数及类型：\", loaded[\"pages\"], type(loaded[\"pages\"]).__name__)\nprint(\"是否可借及类型：\", loaded[\"available\"], type(loaded[\"available\"]).__name__)\nprint(\"第 1 个标签：\", loaded[\"tags\"][0])"
+          "code": "import json\nfrom pathlib import Path\n\njson_path = Path(\"demo_ch13/book_card.json\")\njson_path.parent.mkdir(parents=True, exist_ok=True)\n\nbook_card = {\n    \"book_id\": \"B01\",\n    \"title\": \"小王子\",\n    \"pages\": 128,\n    \"available\": True,\n    \"tags\": [\"童话\", \"哲学\", \"经典\"],\n}\n\n# 1. 写入 JSON 文件\n# ensure_ascii=False 让中文直接可读（不变成 \\u5c0f 乱码）；indent=2 自动漂亮缩进\nwith open(json_path, \"w\", encoding=\"utf-8\") as f:\n    json.dump(book_card, f, ensure_ascii=False, indent=2)\n\n# 2. 从 JSON 文件原样读回 Python 字典\nwith open(json_path, \"r\", encoding=\"utf-8\") as f:\n    loaded = json.load(f)\n\nprint(\"书名：\", loaded[\"title\"])\nprint(\"页数及类型：\", loaded[\"pages\"], type(loaded[\"pages\"]).__name__)\nprint(\"是否可借及类型：\", loaded[\"available\"], type(loaded[\"available\"]).__name__)\nprint(\"第 1 个标签：\", loaded[\"tags\"][0])"
         },
         {
           "index": 1,
@@ -3427,7 +3427,7 @@
       "practiceSteps": [
         {
           "title": "动手小练习 · 实战：文件缺失或损坏时的安全恢复",
-          "desc": "编写函数 `load_settings(path)` 读取 JSON 配置文件：如果文件不存在（`FileNotFoundError`）或格式损坏（`json.JSONDecodeError`），都返回默认字典 `{\"theme\": \"light\", \"max_books\": 5}`；否则返回文件中的字典。用 `/tmp/see_python_ch13/missing_cfg.json`（先删掉确保不存在）和一个故意写坏的 `/tmp/see_python_ch13/bad_cfg.json` 分别测试并打印结果。",
+          "desc": "编写函数 `load_settings(path)` 读取 JSON 配置文件：如果文件不存在（`FileNotFoundError`）或格式损坏（`json.JSONDecodeError`），都返回默认字典 `{\"theme\": \"light\", \"max_books\": 5}`；否则返回文件中的字典。用 `demo_ch13/missing_cfg.json`（先删掉确保不存在）和一个故意写坏的 `demo_ch13/bad_cfg.json` 分别测试并打印结果。",
           "code": "import json\nfrom pathlib import Path\n# 请在下方补全你的代码，并点击「运行代码」验证输出\n",
           "actionLabel": "载入练习模板"
         }
@@ -3437,7 +3437,7 @@
           "index": 0,
           "sectionNum": 1,
           "sectionTitle": "1. 构建带自动初始化与损坏自愈的读取函数",
-          "code": "import json\nfrom pathlib import Path\n\nDEFAULT_STATE = {\n    \"library\": \"图书馆\",\n    \"borrowed_count\": 0,\n    \"books\": [\"小王子\", \"三体\"],\n}\n\ndef save_state(path, state):\n    path.parent.mkdir(parents=True, exist_ok=True)\n    with open(path, \"w\", encoding=\"utf-8\") as f:\n        json.dump(state, f, ensure_ascii=False, indent=2)\n\ndef load_state_safely(path):\n    try:\n        with open(path, \"r\", encoding=\"utf-8\") as f:\n            data = json.load(f)\n        # 基本结构校验：确保读出来的是字典且包含关键字段\n        if not isinstance(data, dict) or \"books\" not in data:\n            raise ValueError(\"档案结构不完整\")\n        return data\n    except FileNotFoundError:\n        print(\"提示：未找到档案文件，已自动初始化默认馆藏\")\n        fresh = {\n            \"library\": DEFAULT_STATE[\"library\"],\n            \"borrowed_count\": DEFAULT_STATE[\"borrowed_count\"],\n            \"books\": DEFAULT_STATE[\"books\"].copy(),\n        }\n        save_state(path, fresh)\n        return fresh\n    except (json.JSONDecodeError, ValueError) as err:\n        backup_path = path.with_suffix(\".broken.bak\")\n        path.replace(backup_path)\n        print(f\"告警：档案损坏（{err}），已备份至 {backup_path.name} 并恢复默认馆藏\")\n        fresh = {\n            \"library\": DEFAULT_STATE[\"library\"],\n            \"borrowed_count\": DEFAULT_STATE[\"borrowed_count\"],\n            \"books\": DEFAULT_STATE[\"books\"].copy(),\n        }\n        save_state(path, fresh)\n        return fresh\n\nstate_file = Path(\"/tmp/see_python_ch13/recovery/library_state.json\")\nstate_file.parent.mkdir(parents=True, exist_ok=True)\n# 清理可能残留的测试文件，模拟场景 1：文件完全不存在\nif state_file.exists():\n    state_file.unlink()\n\nprint(\"【场景 1：首次启动缺失文件】\")\ns1 = load_state_safely(state_file)\nprint(\"当前馆藏：\", s1[\"books\"])\n\nprint(\"\\n【场景 2：模拟断电导致 JSON 写坏】\")\nstate_file.write_text('{\"library\": \"图书馆\", \"books\": [', encoding=\"utf-8\")\ns2 = load_state_safely(state_file)\nprint(\"恢复后馆藏：\", s2[\"books\"])\n\nprint(\"\\n【场景 3：正常读取完好档案】\")\ns2[\"borrowed_count\"] = 3\nsave_state(state_file, s2)\ns3 = load_state_safely(state_file)\nprint(\"读回已借出册数：\", s3[\"borrowed_count\"])"
+          "code": "import json\nfrom pathlib import Path\n\nDEFAULT_STATE = {\n    \"library\": \"图书馆\",\n    \"borrowed_count\": 0,\n    \"books\": [\"小王子\", \"三体\"],\n}\n\ndef save_state(path, state):\n    path.parent.mkdir(parents=True, exist_ok=True)\n    with open(path, \"w\", encoding=\"utf-8\") as f:\n        json.dump(state, f, ensure_ascii=False, indent=2)\n\ndef load_state_safely(path):\n    try:\n        with open(path, \"r\", encoding=\"utf-8\") as f:\n            data = json.load(f)\n        # 基本结构校验：确保读出来的是字典且包含关键字段\n        if not isinstance(data, dict) or \"books\" not in data:\n            raise ValueError(\"档案结构不完整\")\n        return data\n    except FileNotFoundError:\n        print(\"提示：未找到档案文件，已自动初始化默认馆藏\")\n        fresh = {\n            \"library\": DEFAULT_STATE[\"library\"],\n            \"borrowed_count\": DEFAULT_STATE[\"borrowed_count\"],\n            \"books\": DEFAULT_STATE[\"books\"].copy(),\n        }\n        save_state(path, fresh)\n        return fresh\n    except (json.JSONDecodeError, ValueError) as err:\n        backup_path = path.with_suffix(\".broken.bak\")\n        path.replace(backup_path)\n        print(f\"告警：档案损坏（{err}），已备份至 {backup_path.name} 并恢复默认馆藏\")\n        fresh = {\n            \"library\": DEFAULT_STATE[\"library\"],\n            \"borrowed_count\": DEFAULT_STATE[\"borrowed_count\"],\n            \"books\": DEFAULT_STATE[\"books\"].copy(),\n        }\n        save_state(path, fresh)\n        return fresh\n\nstate_file = Path(\"demo_ch13/recovery/library_state.json\")\nstate_file.parent.mkdir(parents=True, exist_ok=True)\n# 清理可能残留的测试文件，模拟场景 1：文件完全不存在\nif state_file.exists():\n    state_file.unlink()\n\nprint(\"【场景 1：首次启动缺失文件】\")\ns1 = load_state_safely(state_file)\nprint(\"当前馆藏：\", s1[\"books\"])\n\nprint(\"\\n【场景 2：模拟断电导致 JSON 写坏】\")\nstate_file.write_text('{\"library\": \"图书馆\", \"books\": [', encoding=\"utf-8\")\ns2 = load_state_safely(state_file)\nprint(\"恢复后馆藏：\", s2[\"books\"])\n\nprint(\"\\n【场景 3：正常读取完好档案】\")\ns2[\"borrowed_count\"] = 3\nsave_state(state_file, s2)\ns3 = load_state_safely(state_file)\nprint(\"读回已借出册数：\", s3[\"borrowed_count\"])"
         }
       ],
       "review": {
@@ -3906,13 +3906,13 @@
           "index": 0,
           "sectionNum": 2,
           "sectionTitle": "2. 用 `re.findall()` 批量抓取 & `re.search()` 找第一个匹配",
-          "code": "import re\n\nlabel_text = (\n    \"收件人: 林小满 13812345678，备用电话13987654321；\"\n    \"单号SF20260518，预约2026-05-19送达。\"\n)\n\n# 1. findall：找出文本里所有符合规则的子串，返回列表\nphones = re.findall(r\"1\\d{10}\", label_text)\nprint(\"抓到的手机号:\", phones)\n\n# 2. search：找第一个匹配对象，记得先判断是不是 None 再取 .group()\norder_match = re.search(r\"[A-Z]{2}\\d{8}\", label_text)\ndate_match = re.search(r\"\\d{4}-\\d{2}-\\d{2}\", label_text)\n\norder_id = order_match.group() if order_match else \"未识别\"\ndeliver_date = date_match.group() if date_match else \"未指定\"\n\nprint(\"快递单号:\", order_id)\nprint(\"预约日期:\", deliver_date)"
+          "code": "import re\n\nlabel_text = (\n    \"收件人: 林小满 13812345678，备用电话13987654321；\"\n    \"单号SF20260518，预约2026-05-19送达。\"\n)\n\n# 1. findall：找出文本里所有符合规则的子串，返回列表\nphones = re.findall(r\"(?<!\\d)1[3-9]\\d{9}(?!\\d)\", label_text)\nprint(\"抓到的手机号:\", phones)\n\n# 2. search：找第一个匹配对象，记得先判断是不是 None 再取 .group()\norder_match = re.search(r\"[A-Z]{2}\\d{8}\", label_text)\ndate_match = re.search(r\"\\d{4}-\\d{2}-\\d{2}\", label_text)\n\norder_id = order_match.group() if order_match else \"未识别\"\ndeliver_date = date_match.group() if date_match else \"未指定\"\n\nprint(\"快递单号:\", order_id)\nprint(\"预约日期:\", deliver_date)"
         },
         {
           "index": 1,
           "sectionNum": 3,
           "sectionTitle": "3. 用 `re.sub()` 自动给面单手机号脱敏",
-          "code": "import re\n\nnotice = \"请尾号客户取件：林女士 13812345678，陈先生 13987654321\"\n\n# 分成 3 段：(前3位) + 中间4位 + (后4位)，替换时用 \\1 和 \\2 保留前后两段\nmasked = re.sub(r\"(1\\d{2})\\d{4}(\\d{4})\", r\"\\1****\\2\", notice)\nprint(masked)"
+          "code": "import re\n\nnotice = \"请尾号客户取件：林女士 13812345678，陈先生 13987654321\"\n\n# 分成 3 段：(前3位) + 中间4位 + (后4位)，替换时用 \\1 和 \\2 保留前后两段\nmasked = re.sub(r\"(?<!\\d)(1[3-9]\\d)\\d{4}(\\d{4})(?!\\d)\", r\"\\1****\\2\", notice)\nprint(masked)"
         }
       ],
       "review": {
@@ -4087,7 +4087,7 @@
       ],
       "review": {
         "output": "运行练习参考代码后预期输出：\n离线无数据\n实时: 24°C\n缓存: 24°C",
-        "boundary": "• 无论是标准库 `urllib.request.urlopen(url, timeout=5)` 还是第三方库 `requests.get(url, timeout=5)`，**务必显式写上 `timeout`**，否则遇到对方服务器假死时你的程序可能卡住几十分钟。"
+        "boundary": "• 无论是标准库 `urllib.request.urlopen(url, timeout=5)` 还是第三方库 `requests.get(url, timeout=5)`，**务必显式写上 `timeout`**，否则遇到对方服务器假死时你的程序可能卡住几十分钟。同时注意异常类型对应：标准库超时会抛内置 `TimeoutError`，而第三方库 `requests` 超时抛的是 `requests.Timeout`（并不继承自 `TimeoutError`），真实项目用 `requests` 时应写 `except requests.Timeout:` 或 `except requests.RequestException:`。"
       }
     },
     {
