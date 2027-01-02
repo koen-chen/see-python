@@ -35,7 +35,7 @@ export const App: React.FC = () => {
     ready: boolean;
   }>({
     percent: 6,
-    label: '正在唤醒巡游机器人并加载 3D 城市场景…',
+    label: '正在唤醒陪学小猫「小墨」并加载 3D 城市场景…',
     ready: false,
   });
 
@@ -97,7 +97,7 @@ export const App: React.FC = () => {
     if (activeEpisode) {
       document.title = `${activeEpisode.code} ${activeEpisode.title} | 看见 Python · 漫游一座城`;
     } else {
-      document.title = '看见 Python · 和机器人漫游一座城';
+      document.title = '看见 Python · 和小墨漫游一座城';
     }
   }, [activeEpisode]);
 
@@ -164,7 +164,7 @@ export const App: React.FC = () => {
           <span className="game-brand__sub">
             {activeEpisode || homeViewMode === 'syllabus'
               ? '返回 3D 城市'
-              : '和机器人漫游一座城'}
+              : '和小墨漫游一座城'}
           </span>
         </button>
 

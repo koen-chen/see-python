@@ -306,7 +306,7 @@ export const CityMapHome: React.FC<CityMapHomeProps> = ({
 
       {/* Top-Left Beginner Quick-Start Card (Unmistakable Primary Entry!) */}
       <section className="hud-corner-intro hud-quickstart" aria-label="快速开始学习">
-        <h1>和机器人漫游一座城</h1>
+        <h1>和小墨漫游一座城</h1>
         <p>
           {data.totalChapters} 处城市地标 · {data.totalEpisodes} 节边学边敲的 Python 3 互动课，浏览器直接写代码运行。
         </p>

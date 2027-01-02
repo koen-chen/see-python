@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js';
 
 export type WorldThemeMode = 'day' | 'night';
 
@@ -237,329 +239,128 @@ export function getAwningTexture(stripeHex = '#e85d2a'): THREE.CanvasTexture {
   return tex;
 }
 
+export interface NovaCatInstance {
+  root: THREE.Group;
+  mixer: THREE.AnimationMixer | null;
+  action: THREE.AnimationAction | null;
+}
+
 /**
- * MONO-BIT (Handless Unibody Oblique AI Hardware Capsule Guide):
- * Pure matte warm-light-grey & charcoal-slate unibody capsule with oblique split,
- * flush dark terminal display with crisp luminous mint pixel eyes + underscore cursor,
- * translucent glowing amber AI chip cartridge at top-left, 3 chest LEDs, and minimalist MagLev hover ring.
+ * Load a fresh GPU-isolated instance of our rigged 353KB Pixar 3D Nova GLB.
+ * Keeping GPU geometries/textures per-call avoids WebGL context collisions
+ * between CityLoadingScreen and CityWorld3D while the browser caches the GLB bytes.
+ */
+export async function instantiateNovaCat(timeScale = 0.82): Promise<NovaCatInstance | null> {
+  const draco = new DRACOLoader().setDecoderPath('./draco/');
+  try {
+    const loader = new GLTFLoader().setDRACOLoader(draco);
+    const gltf = await loader.loadAsync(`./models/nova_cat.glb?v=${__ASSET_VER__}`);
+    const root = gltf.scene;
+    root.traverse((obj) => {
+      if (obj instanceof THREE.Mesh) {
+        obj.castShadow = true;
+        obj.receiveShadow = true;
+        // Prevent animated SkinnedMesh from ever getting frustum-culled at city zoom scales
+        obj.frustumCulled = false;
+        const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+        for (const mat of mats) {
+          if (mat instanceof THREE.MeshStandardMaterial) {
+            mat.envMapIntensity = 0.85;
+            mat.needsUpdate = true;
+          }
+        }
+      }
+    });
+    let mixer: THREE.AnimationMixer | null = null;
+    let action: THREE.AnimationAction | null = null;
+    if (gltf.animations && gltf.animations.length > 0) {
+      mixer = new THREE.AnimationMixer(root);
+      action = mixer.clipAction(gltf.animations[0]);
+      action.setLoop(THREE.LoopRepeat, Infinity);
+      action.timeScale = timeScale;
+      action.play();
+      mixer.update(0);
+    }
+    return { root, mixer, action };
+  } catch {
+    return null;
+  } finally {
+    draco.dispose();
+  }
+}
+
+/**
+ * 小墨 · Nova (Midnight Star-Eye Learning Companion Cat):
+ * Real Pixar-grade 3D rigged GLB with 4-bone smooth tail sway & subtle breathing,
+ * shared cleanly across Loading screen, 3D City, and 3D Lesson stages.
  */
 export interface RobotRig {
   group: THREE.Group;
   leftArm: THREE.Object3D;
   rightArm: THREE.Object3D;
+  backLeftPaw?: THREE.Object3D;
+  backRightPaw?: THREE.Object3D;
+  tail?: THREE.Object3D;
   head: THREE.Object3D;
   bulbMat: THREE.MeshStandardMaterial;
   armRestZ: { left: number; right: number };
   ready: Promise<void>;
-}
-
-let cachedMonoBitBodyTex: THREE.CanvasTexture | null = null;
-let cachedMonoBitFaceMaps: { map: THREE.CanvasTexture; emissive: THREE.CanvasTexture } | null = null;
-
-function getMonoBitBodyTexture(): THREE.CanvasTexture {
-  if (cachedMonoBitBodyTex) return cachedMonoBitBodyTex;
-  const w = 1024;
-  const h = 512;
-  const canvas = document.createElement('canvas');
-  canvas.width = w;
-  canvas.height = h;
-  const ctx = canvas.getContext('2d')!;
-
-  // Matte warm-light-grey upper shell
-  ctx.fillStyle = '#dddad4';
-  ctx.fillRect(0, 0, w, h);
-
-  // Seamless 360-deg oblique diagonal charcoal-slate lower wrap
-  // At u=0 (front +Z) split is ~37% up from bottom; lower on viewer's left (-X, u=0.75), higher on right (+X, u=0.25)
-  ctx.beginPath();
-  for (let i = 0; i <= 256; i++) {
-    const u = i / 256;
-    const x = u * w;
-    const vSplit = 0.37 + 0.115 * Math.sin(u * Math.PI * 2);
-    const y = (1 - vSplit) * h;
-    if (i === 0) ctx.moveTo(x, y);
-    else ctx.lineTo(x, y);
-  }
-  ctx.lineTo(w, h);
-  ctx.lineTo(0, h);
-  ctx.closePath();
-  ctx.fillStyle = '#2b3038';
-  ctx.fill();
-
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.wrapS = THREE.RepeatWrapping;
-  tex.anisotropy = 4;
-  cachedMonoBitBodyTex = tex;
-  return tex;
-}
-
-function getMonoBitFaceTextures(): { map: THREE.CanvasTexture; emissive: THREE.CanvasTexture } {
-  if (cachedMonoBitFaceMaps) return cachedMonoBitFaceMaps;
-  const w = 512;
-  const h = 352;
-
-  const drawFace = (emissiveOnly: boolean) => {
-    const canvas = document.createElement('canvas');
-    canvas.width = w;
-    canvas.height = h;
-    const ctx = canvas.getContext('2d')!;
-    ctx.clearRect(0, 0, w, h);
-
-    // Rounded obsidian-black flush screen silhouette
-    const pad = 12;
-    const rw = w - pad * 2;
-    const rh = h - pad * 2;
-    const rad = 76;
-    ctx.beginPath();
-    ctx.moveTo(pad + rad, pad);
-    ctx.lineTo(pad + rw - rad, pad);
-    ctx.quadraticCurveTo(pad + rw, pad, pad + rw, pad + rad);
-    ctx.lineTo(pad + rw, pad + rh - rad);
-    ctx.quadraticCurveTo(pad + rw, pad + rh, pad + rw - rad, pad + rh);
-    ctx.lineTo(pad + rad, pad + rh);
-    ctx.quadraticCurveTo(pad, pad + rh, pad, pad + rh - rad);
-    ctx.lineTo(pad, pad + rad);
-    ctx.quadraticCurveTo(pad, pad, pad + rad, pad);
-    ctx.closePath();
-
-    if (!emissiveOnly) {
-      const grad = ctx.createLinearGradient(0, pad, 0, pad + rh);
-      grad.addColorStop(0, '#121820');
-      grad.addColorStop(1, '#090d12');
-      ctx.fillStyle = grad;
-      ctx.fill();
-      ctx.lineWidth = 4;
-      ctx.strokeStyle = 'rgba(255,255,255,0.06)';
-      ctx.stroke();
-    } else {
-      ctx.fillStyle = '#000000';
-      ctx.fill();
-    }
-
-    // Crisp luminous mint-green 8-bit pixel eyes (0_0) + underscore cursor (_)
-    const px = 26;
-    const mint = '#52fab4';
-    const mintGlow = '#96ffd4';
-    ctx.fillStyle = emissiveOnly ? mint : mintGlow;
-    ctx.shadowColor = '#2ef0a0';
-    ctx.shadowBlur = emissiveOnly ? 18 : 10;
-
-    const drawPixelO = (ox: number, oy: number) => {
-      // 3x5 crisp hollow rounded-pixel O
-      const cells: [number, number][] = [
-        [1, 0],
-        [0, 1], [2, 1],
-        [0, 2], [2, 2],
-        [0, 3], [2, 3],
-        [1, 4],
-      ];
-      for (const [cx, cy] of cells) {
-        ctx.fillRect(ox + cx * px, oy + cy * px, px - 2, px - 2);
-      }
-    };
-
-    drawPixelO(106, 84);
-    drawPixelO(328, 84);
-
-    // Underscore cursor mouth _
-    ctx.fillRect(216, 232, px * 3 + 2, px - 4);
-
-    const tex = new THREE.CanvasTexture(canvas);
-    tex.colorSpace = THREE.SRGBColorSpace;
-    tex.anisotropy = 4;
-    return tex;
-  };
-
-  cachedMonoBitFaceMaps = {
-    map: drawFace(false),
-    emissive: drawFace(true),
-  };
-  return cachedMonoBitFaceMaps;
+  updateAnimation?: (dt: number, isMoving?: boolean) => void;
 }
 
 export function createRobotRig(): RobotRig {
   const group = new THREE.Group();
+  const modelHolder = new THREE.Group();
+  group.add(modelHolder);
 
-  // Root capsule assembly (assigned to rig.head so idle head-turns tilt/turn the sleek capsule smoothly)
-  const capsuleGroup = new THREE.Group();
-  group.add(capsuleGroup);
-
-  const a = 0.47; // half-width
-  const b = 0.60; // half-height
-  const cy = 0.85; // center Y
-  const depthScale = 0.82; // sleek slightly flattened front-to-back proportion
-
-  // 1. Plump unibody superellipse capsule (LatheGeometry with exact oblique two-tone CanvasTexture)
-  const profile: THREE.Vector2[] = [];
-  const segs = 34;
-  for (let i = 0; i <= segs; i++) {
-    const t = i / segs;
-    const ny = -1 + 2 * t; // -1..1
-    const r = a * Math.pow(Math.max(0, 1 - Math.pow(Math.abs(ny), 2.85)), 1 / 2.85);
-    profile.push(new THREE.Vector2(Math.max(0.002, r), cy + ny * b));
-  }
-  const bodyGeo = new THREE.LatheGeometry(profile, 48);
-  bodyGeo.scale(1, 1, depthScale);
-  const bodyMat = new THREE.MeshPhysicalMaterial({
-    map: getMonoBitBodyTexture(),
-    roughness: 0.42,
-    metalness: 0.04,
-    clearcoat: 0.14,
-    clearcoatRoughness: 0.35,
-  });
-  const bodyMesh = new THREE.Mesh(bodyGeo, bodyMat);
-  bodyMesh.castShadow = true;
-  bodyMesh.receiveShadow = true;
-  capsuleGroup.add(bodyMesh);
-
-  // 2. Flush curved obsidian-black screen hugging the front (+Z) curvature
-  const screenW = 0.59;
-  const screenH = 0.41;
-  const screenCenterY = 0.94;
-  const screenGeo = new THREE.PlaneGeometry(screenW, screenH, 20, 14);
-  const posAttr = screenGeo.attributes.position;
-  for (let i = 0; i < posAttr.count; i++) {
-    const vx = posAttr.getX(i);
-    const vy = posAttr.getY(i) + screenCenterY;
-    const ny = Math.max(-0.98, Math.min(0.98, (vy - cy) / b));
-    const rAtY = a * Math.pow(Math.max(0, 1 - Math.pow(Math.abs(ny), 2.85)), 1 / 2.85);
-    const vz = depthScale * Math.sqrt(Math.max(0.005, rAtY * rAtY - vx * vx)) + 0.011;
-    posAttr.setXYZ(i, vx, vy, vz);
-  }
-  screenGeo.computeVertexNormals();
-  const faceMaps = getMonoBitFaceTextures();
-  const screenMat = new THREE.MeshPhysicalMaterial({
-    map: faceMaps.map,
-    emissive: new THREE.Color(0xffffff),
-    emissiveMap: faceMaps.emissive,
-    emissiveIntensity: 1.65,
-    transparent: true,
-    alphaTest: 0.15,
-    roughness: 0.12,
-    metalness: 0.05,
-    clearcoat: 0.85,
-    clearcoatRoughness: 0.12,
-  });
-  const screenMesh = new THREE.Mesh(screenGeo, screenMat);
-  capsuleGroup.add(screenMesh);
-
-  // 3. Three tiny luminous mint status LEDs on the lower charcoal front
-  const ledMat = new THREE.MeshStandardMaterial({
-    color: 0x52fab4,
-    emissive: 0x35f2a2,
-    emissiveIntensity: 2.0,
-    roughness: 0.2,
-  });
-  const ledGeo = new THREE.SphereGeometry(0.028, 12, 10);
-  ledGeo.scale(1, 1, 0.55);
-  for (const lx of [-0.098, 0, 0.098]) {
-    const ly = 0.48;
-    const ny = (ly - cy) / b;
-    const rAtY = a * Math.pow(Math.max(0, 1 - Math.pow(Math.abs(ny), 2.85)), 1 / 2.85);
-    const lz = depthScale * Math.sqrt(Math.max(0.005, rAtY * rAtY - lx * lx)) + 0.008;
-    const led = new THREE.Mesh(ledGeo, ledMat);
-    led.position.set(lx, ly, lz);
-    capsuleGroup.add(led);
-  }
-
-  // 4. Translucent glowing amber-orange AI chip cartridge slotted cleanly at top-left (-X)
-  const chipAssembly = new THREE.Group();
-  chipAssembly.position.set(-0.24, 1.40, 0.055);
-  chipAssembly.rotation.z = 0.30;
-
-  const slotRim = new THREE.Mesh(
-    new RoundedBoxGeometry(0.36, 0.062, 0.145, 3, 0.022),
-    new THREE.MeshStandardMaterial({ color: 0x1a1e24, roughness: 0.7 })
-  );
-  slotRim.position.y = -0.025;
-  chipAssembly.add(slotRim);
-
+  // Dummy pivots keep legacy callers safe while the real rigged 3D cat plays skeletal animations
+  const leftArm = new THREE.Group();
+  const rightArm = new THREE.Group();
+  const backLeftPaw = new THREE.Group();
+  const backRightPaw = new THREE.Group();
+  const tail = new THREE.Group();
+  const head = new THREE.Group();
   const bulbMat = new THREE.MeshStandardMaterial({
-    color: 0xffa41b,
-    emissive: 0xf57c0a,
-    emissiveIntensity: 1.05,
-    roughness: 0.16,
+    color: 0x6ee7d8,
+    emissive: 0x45d9c4,
+    emissiveIntensity: 0.78,
+    roughness: 0.24,
     metalness: 0.04,
-    transparent: true,
-    opacity: 0.96,
   });
-  const chipSlab = new THREE.Mesh(
-    new RoundedBoxGeometry(0.31, 0.29, 0.095, 4, 0.032),
-    bulbMat
-  );
-  chipSlab.position.y = 0.12;
-  chipSlab.castShadow = true;
-  chipAssembly.add(chipSlab);
 
-  // Minimal glowing square core icon on both front and back of the chip cartridge
-  const coreMat = new THREE.MeshBasicMaterial({ color: 0xfff8cc });
-  const coreFrame = (zOff: number) => {
-    const f = new THREE.Group();
-    const s = 0.115;
-    const t = 0.020;
-    const topBar = new THREE.Mesh(new THREE.BoxGeometry(s, t, 0.008), coreMat);
-    topBar.position.set(0, s / 2 - t / 2, zOff);
-    const botBar = topBar.clone();
-    botBar.position.y = -s / 2 + t / 2;
-    const leftBar = new THREE.Mesh(new THREE.BoxGeometry(t, s, 0.008), coreMat);
-    leftBar.position.set(-s / 2 + t / 2, 0, zOff);
-    const rightBar = leftBar.clone();
-    rightBar.position.x = s / 2 - t / 2;
-    f.add(topBar, botBar, leftBar, rightBar);
-    return f;
+  let mixer: THREE.AnimationMixer | null = null;
+  let action: THREE.AnimationAction | null = null;
+
+  const ready = instantiateNovaCat(0.85).then((inst) => {
+    if (!inst) return;
+    // Normalize nova_cat.glb (~0.98 tall) to ~1.22 local height matching city & lesson stage proportions
+    inst.root.scale.setScalar(1.24);
+    modelHolder.add(inst.root);
+    mixer = inst.mixer;
+    action = inst.action;
+  });
+
+  const updateAnimation = (dt: number, isMoving = false) => {
+    if (!mixer) return;
+    if (action) {
+      const targetScale = isMoving ? 2.15 : 0.85;
+      action.timeScale = THREE.MathUtils.lerp(action.timeScale, targetScale, 0.12);
+    }
+    mixer.update(dt);
   };
-  const frontCore = coreFrame(0.050);
-  frontCore.position.y = 0.132;
-  const backCore = coreFrame(-0.050);
-  backCore.position.y = 0.132;
-  chipAssembly.add(frontCore, backCore);
-  capsuleGroup.add(chipAssembly);
-
-  // 5. Minimalist matte warm-grey MagLev hover ring + luminous mint inner ring
-  const hoverPod = new THREE.Group();
-  hoverPod.position.y = 0.10;
-  const outerRingMat = new THREE.MeshPhysicalMaterial({
-    color: 0xd8d5ce,
-    roughness: 0.36,
-    metalness: 0.04,
-    clearcoat: 0.22,
-  });
-  const outerRing = new THREE.Mesh(
-    new THREE.TorusGeometry(0.32, 0.052, 16, 40),
-    outerRingMat
-  );
-  outerRing.rotation.x = Math.PI / 2;
-  outerRing.scale.set(1, 1, 0.72);
-  outerRing.castShadow = true;
-  hoverPod.add(outerRing);
-
-  const innerEmitter = new THREE.Mesh(
-    new THREE.TorusGeometry(0.245, 0.028, 12, 36),
-    new THREE.MeshStandardMaterial({
-      color: 0x62f8b8,
-      emissive: 0x45f2a8,
-      emissiveIntensity: 1.7,
-      roughness: 0.2,
-    })
-  );
-  innerEmitter.rotation.x = Math.PI / 2;
-  innerEmitter.position.y = -0.008;
-  hoverPod.add(innerEmitter);
-  group.add(hoverPod);
-
-  // Handless design: silent no-op arm handles keep existing RobotRig callers 100% compatible
-  const leftArm = new THREE.Object3D();
-  const rightArm = new THREE.Object3D();
 
   return {
     group,
     leftArm,
     rightArm,
-    head: capsuleGroup,
+    backLeftPaw,
+    backRightPaw,
+    tail,
+    head,
     bulbMat,
     armRestZ: { left: 0, right: 0 },
-    ready: Promise.resolve(),
+    ready,
+    updateAnimation,
   };
 }
 

@@ -372,7 +372,7 @@ export const LessonWorld3D: React.FC<LessonWorld3DProps> = ({
       }
 
       const speechNode = makeSpatialNode(
-        `<div class="robot-bubble__tag">机器人导师</div><div class="robot-bubble__text">${escapeHtml(robotQuote)}</div>`,
+        `<div class="robot-bubble__tag">陪学小猫 · 小墨</div><div class="robot-bubble__text">${escapeHtml(robotQuote)}</div>`,
         'spatial-robot-bubble'
       );
       speechNode.position.set(-3.95, 2.08, 2.05);
@@ -669,31 +669,12 @@ export const LessonWorld3D: React.FC<LessonWorld3DProps> = ({
       const dt = Math.min(0.05, clock.getDelta());
       const t = clock.getElapsedTime();
 
+      robotRig.updateAnimation?.(dt, celebrateTimer > 0);
       if (celebrateTimer > 0) {
         celebrateTimer = Math.max(0, celebrateTimer - dt);
-        robotRig.group.position.y = Math.abs(Math.sin(t * 11)) * 0.42;
-        robotRig.leftArm.rotation.z = THREE.MathUtils.lerp(
-          robotRig.leftArm.rotation.z,
-          robotRig.armRestZ.left + 1.65,
-          0.24
-        );
-        robotRig.rightArm.rotation.z = THREE.MathUtils.lerp(
-          robotRig.rightArm.rotation.z,
-          robotRig.armRestZ.right - 1.65,
-          0.24
-        );
+        robotRig.group.position.y = Math.abs(Math.sin(t * 11)) * 0.36;
       } else {
-        robotRig.group.position.y = Math.sin(t * 2.4) * 0.04;
-        robotRig.leftArm.rotation.z = THREE.MathUtils.lerp(
-          robotRig.leftArm.rotation.z,
-          robotRig.armRestZ.left,
-          0.14
-        );
-        robotRig.rightArm.rotation.z = THREE.MathUtils.lerp(
-          robotRig.rightArm.rotation.z,
-          robotRig.armRestZ.right,
-          0.14
-        );
+        robotRig.group.position.y = 0;
       }
       robotRig.head.rotation.y = Math.sin(t * 1.0) * 0.15;
 

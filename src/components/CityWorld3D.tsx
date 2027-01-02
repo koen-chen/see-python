@@ -1331,7 +1331,7 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
             ? '正在加载 3D 城市建筑与海湾地貌…'
             : '正在装配草坪纹理与街景灯光…'
           : !podDone || !robotDone
-            ? '正在唤醒巡游机器人与无人车…'
+            ? '正在唤醒陪学小猫「小墨」与城市街景…'
             : '正在编译光影着色器并渲染首帧…');
       onLoadProgressRef.current?.(pct, label);
     };
@@ -2066,8 +2066,9 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
     };
 
     const robotRig = createRobotRig();
-    robotRig.group.scale.setScalar(0.285);
-    robotRig.group.position.y = 0.12;
+    // Proportionate miniature cat scale relative to 3D city doorways (~0.46) and cars (~0.34)
+    robotRig.group.scale.setScalar(0.165);
+    robotRig.group.position.y = 0.014;
     robotRoot.add(robotRig.group);
     void robotRig.ready.then(() => {
       if (disposed) return;
@@ -2076,34 +2077,34 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
       trySignalSceneReady();
     });
 
-    // Subtle glowing mint ground hover aura beneath MONO-BIT's physical MagLev ring
+    // Soft mint-aqua companion halo resting gently beneath 小墨's paws
     const hoverRingMat = new THREE.MeshStandardMaterial({
-      color: 0x62f8b8,
-      emissive: 0x45f2a8,
-      emissiveIntensity: 1.25,
-      roughness: 0.2,
+      color: 0x6ee7d8,
+      emissive: 0x45d9c4,
+      emissiveIntensity: 0.92,
+      roughness: 0.3,
       transparent: true,
       opacity: 0.42,
     });
     const hoverRing = new THREE.Mesh(
-      new THREE.TorusGeometry(0.095, 0.008, 10, 32),
+      new THREE.TorusGeometry(0.074, 0.005, 10, 32),
       hoverRingMat
     );
     hoverRing.rotation.x = Math.PI / 2;
-    hoverRing.position.y = 0.04;
+    hoverRing.position.y = 0.015;
     robotRoot.add(hoverRing);
 
     const hoverGlowDisc = new THREE.Mesh(
-      new THREE.CircleGeometry(0.135, 28),
+      new THREE.CircleGeometry(0.074, 28),
       new THREE.MeshBasicMaterial({
-        color: 0x5df5b0,
+        color: 0x162236,
         transparent: true,
-        opacity: 0.28,
+        opacity: 0.22,
         side: THREE.DoubleSide,
       })
     );
     hoverGlowDisc.rotation.x = -Math.PI / 2;
-    hoverGlowDisc.position.y = 0.045;
+    hoverGlowDisc.position.y = 0.011;
     robotRoot.add(hoverGlowDisc);
 
     scene.add(robotRoot);
@@ -2344,48 +2345,56 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
         robotRoot.position.z
       );
 
-      // Silky aerodynamic floating hover & forward-lean glide (NO footstep bouncing or marching!)
-      const hoverWave = Math.sin(t * 2.8);
-      const targetHoverY = (isGliding ? 0.145 : 0.12) + hoverWave * 0.0225;
+      // Lively cat trot bounce + real 4-bone smooth skeletal tail sway for 小墨 · Nova!
+      robotRig.updateAnimation?.(dt, isGliding);
+      const trotPhase = t * 12.5;
+      const hoverWave = Math.sin(t * 2.6);
+      const targetY = isGliding ? 0.014 + Math.abs(Math.sin(trotPhase)) * 0.016 : 0.014;
       robotRig.group.position.y = THREE.MathUtils.lerp(
         robotRig.group.position.y,
-        targetHoverY,
-        0.15
+        targetY,
+        0.24
       );
-      // Aerodynamic forward tilt while gliding, upright when hovering
       robotRig.group.rotation.x = THREE.MathUtils.lerp(
         robotRig.group.rotation.x,
-        isGliding ? 0.16 : 0,
-        0.12
+        isGliding ? 0.06 : 0,
+        0.15
       );
       robotRig.group.rotation.z = THREE.MathUtils.lerp(
         robotRig.group.rotation.z,
-        0,
-        0.14
+        isGliding ? Math.sin(trotPhase) * 0.045 : 0,
+        0.16
       );
-      // Both arms tuck smoothly back while gliding, relax when hovering
-      const armGlideX = isGliding ? -0.28 : 0;
-      robotRig.leftArm.rotation.x = THREE.MathUtils.lerp(
-        robotRig.leftArm.rotation.x,
-        armGlideX,
-        0.12
-      );
-      robotRig.rightArm.rotation.x = THREE.MathUtils.lerp(
-        robotRig.rightArm.rotation.x,
-        armGlideX,
-        0.12
-      );
+      const stride = isGliding ? Math.sin(trotPhase) * 0.46 : 0;
+      robotRig.leftArm.rotation.x = THREE.MathUtils.lerp(robotRig.leftArm.rotation.x, stride, 0.25);
+      robotRig.rightArm.rotation.x = THREE.MathUtils.lerp(robotRig.rightArm.rotation.x, -stride, 0.25);
+      if (robotRig.backLeftPaw) {
+        robotRig.backLeftPaw.rotation.x = THREE.MathUtils.lerp(robotRig.backLeftPaw.rotation.x, -stride, 0.25);
+      }
+      if (robotRig.backRightPaw) {
+        robotRig.backRightPaw.rotation.x = THREE.MathUtils.lerp(robotRig.backRightPaw.rotation.x, stride, 0.25);
+      }
+      if (robotRig.tail) {
+        const wagFreq = isGliding ? 8.5 : 3.2;
+        const wagAmp = isGliding ? 0.28 : 0.16;
+        robotRig.tail.rotation.z = Math.sin(t * wagFreq) * wagAmp;
+      }
       robotRig.head.rotation.y = THREE.MathUtils.lerp(
         robotRig.head.rotation.y,
-        isGliding ? 0 : Math.sin(t * 0.9) * 0.16,
+        isGliding ? 0 : Math.sin(t * 0.95) * 0.18,
+        0.12
+      );
+      robotRig.head.rotation.z = THREE.MathUtils.lerp(
+        robotRig.head.rotation.z,
+        isGliding ? 0 : Math.sin(t * 0.95 + 0.6) * 0.06,
         0.1
       );
 
-      // Pulse glowing hover repulsor ring beneath the robot
-      const ringScale = (isGliding ? 1.15 : 1.0) + hoverWave * 0.07;
+      // Soft companion ground halo breathing beneath 小墨
+      const ringScale = (isGliding ? 1.08 : 1.0) + hoverWave * 0.04;
       hoverRing.scale.set(ringScale, ringScale, 1);
       hoverGlowDisc.scale.set(ringScale, ringScale, 1);
-      hoverRingMat.emissiveIntensity = isGliding ? 2.1 : 1.45 + hoverWave * 0.25;
+      hoverRingMat.emissiveIntensity = isGliding ? 1.35 : 0.85 + hoverWave * 0.18;
 
       // Fade click-to-walk pulse ring
       const ringMat = destRing.material as THREE.MeshBasicMaterial;
