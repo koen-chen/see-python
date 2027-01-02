@@ -2066,8 +2066,8 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
     };
 
     const robotRig = createRobotRig();
-    // Refined board-game avatar pin scale: crisp & recognizable as Shunshun next to city buildings!
-    robotRig.group.scale.setScalar(0.24);
+    // Realistic human-to-doorway miniature standee scale (~0.45 tall vs ~0.48 bakery doorway!)
+    robotRig.group.scale.setScalar(0.28);
     robotRig.group.position.y = 0.012;
     robotRoot.add(robotRig.group);
     void robotRig.ready.then(() => {
@@ -2381,7 +2381,7 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
         Math.cos(localTargetHeadYaw - robotRig.head.rotation.y)
       );
       robotRig.head.rotation.y += headDiff * 0.14;
-      robotRig.head.rotation.x = THREE.MathUtils.lerp(robotRig.head.rotation.x, -0.14, 0.12);
+      robotRig.head.rotation.x = THREE.MathUtils.lerp(robotRig.head.rotation.x, -0.1, 0.12);
       robotRig.head.rotation.z = THREE.MathUtils.lerp(
         robotRig.head.rotation.z,
         isGliding ? 0 : Math.sin(t * 0.9 + 0.6) * 0.035,

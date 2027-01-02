@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
-import avatarShunshunUrl from '../assets/avatar-shunshun.jpg';
+import shunshunStandeeUrl from '../assets/shunshun-standee.png';
 
 export type WorldThemeMode = 'day' | 'night';
 
@@ -239,71 +239,36 @@ export function getAwningTexture(stripeHex = '#e85d2a'): THREE.CanvasTexture {
 }
 
 /**
- * Create a clean circularly framed, softly lit CanvasTexture from Shunshun's watercolor portrait
- * so the 3D Avatar Pin looks crisp, bright, and joyful in both Day and Night modes.
+ * Load Shunshun's full-body watercolor die-cut acrylic standee texture cleanly with sRGB colorSpace.
  */
-function createShunshunPortraitTexture(): {
-  texture: THREE.CanvasTexture;
+function createShunshunStandeeTexture(): {
+  texture: THREE.Texture;
   ready: Promise<void>;
 } {
-  const size = 512;
-  const canvas = document.createElement('canvas');
-  canvas.width = size;
-  canvas.height = size;
-  const ctx = canvas.getContext('2d')!;
-
-  // Warm storybook ivory paper backdrop while image decodes
-  ctx.fillStyle = '#fbf7ef';
-  ctx.fillRect(0, 0, size, size);
-
-  const texture = new THREE.CanvasTexture(canvas);
-  texture.colorSpace = THREE.SRGBColorSpace;
-  texture.anisotropy = 4;
-
+  const loader = new THREE.TextureLoader();
+  let resolveReady!: () => void;
   const ready = new Promise<void>((resolve) => {
-    const img = new Image();
-    img.crossOrigin = 'anonymous';
-    img.onload = () => {
-      ctx.clearRect(0, 0, size, size);
-      ctx.fillStyle = '#fbf7ef';
-      ctx.fillRect(0, 0, size, size);
-      // Slight warm crop centering Shunshun's smiling face nicely inside the circular medallion
-      const zoom = 1.12;
-      const drawW = size * zoom;
-      const drawH = size * zoom;
-      const ox = (size - drawW) * 0.5;
-      const oy = (size - drawH) * 0.34;
-      ctx.drawImage(img, ox, oy, drawW, drawH);
-
-      // Subtle inner warm ceramic rim vignette for tactile depth
-      const ring = ctx.createRadialGradient(
-        size / 2,
-        size / 2,
-        size * 0.41,
-        size / 2,
-        size / 2,
-        size * 0.5
-      );
-      ring.addColorStop(0, 'rgba(232, 93, 42, 0)');
-      ring.addColorStop(0.84, 'rgba(232, 93, 42, 0.08)');
-      ring.addColorStop(1, 'rgba(19, 35, 56, 0.22)');
-      ctx.fillStyle = ring;
-      ctx.fillRect(0, 0, size, size);
-
-      texture.needsUpdate = true;
-      resolve();
-    };
-    img.onerror = () => resolve();
-    img.src = avatarShunshunUrl;
+    resolveReady = resolve;
   });
-
+  const texture = loader.load(
+    shunshunStandeeUrl,
+    (tex) => {
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.anisotropy = 4;
+      tex.needsUpdate = true;
+      resolveReady();
+    },
+    undefined,
+    () => resolveReady()
+  );
+  texture.colorSpace = THREE.SRGBColorSpace;
   return { texture, ready };
 }
 
 /**
- * 顺顺 3D 精致悬浮头像棋子 (3D Ceramic Avatar Pin / Collectible Board-Game Pawn):
- * Double-sided glazed ceramic portrait medallion of Shunshun atop a tapered ivory pedestal
- * with persimmon-orange & mint-teal trim and a subtle forward guide pointer.
+ * 顺顺 3D 完整全身立牌棋子 (3D Full-Body Die-Cut Acrylic Standee Pawn):
+ * Full-body Shunshun watercolor figure with crisp glazed ivory die-cut contour standing atop
+ * a tactile glazed ceramic board-game pedestal with persimmon-orange trim & forward guide pointer.
  */
 export interface RobotRig {
   group: THREE.Group;
@@ -324,19 +289,19 @@ export function createRobotRig(): RobotRig {
 
   const ceramicMat = new THREE.MeshPhysicalMaterial({
     color: 0xfffcf7,
-    roughness: 0.26,
+    roughness: 0.24,
     metalness: 0.04,
-    clearcoat: 0.65,
-    clearcoatRoughness: 0.18,
+    clearcoat: 0.68,
+    clearcoatRoughness: 0.16,
   });
 
   const persimmonMat = new THREE.MeshPhysicalMaterial({
     color: 0xe85d2a,
     emissive: 0x5c1f08,
-    emissiveIntensity: 0.22,
-    roughness: 0.34,
+    emissiveIntensity: 0.24,
+    roughness: 0.32,
     metalness: 0.06,
-    clearcoat: 0.4,
+    clearcoat: 0.42,
   });
 
   const bulbMat = new THREE.MeshStandardMaterial({
@@ -347,100 +312,71 @@ export function createRobotRig(): RobotRig {
     metalness: 0.05,
   });
 
-  // 1. Tactile glazed ceramic board-game pedestal base (y = 0 .. 0.12)
+  // 1. Tactile glazed ceramic board-game pedestal base (y = 0 .. 0.10)
   const baseDisc = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.24, 0.295, 0.085, 36),
+    new THREE.CylinderGeometry(0.28, 0.33, 0.08, 36),
     ceramicMat
   );
-  baseDisc.position.y = 0.0425;
+  baseDisc.position.y = 0.04;
   baseDisc.castShadow = true;
   baseDisc.receiveShadow = true;
   group.add(baseDisc);
 
   const baseTrim = new THREE.Mesh(
-    new THREE.TorusGeometry(0.248, 0.022, 12, 36),
+    new THREE.TorusGeometry(0.285, 0.022, 12, 36),
     persimmonMat
   );
   baseTrim.rotation.x = Math.PI / 2;
-  baseTrim.position.y = 0.088;
+  baseTrim.position.y = 0.082;
   group.add(baseTrim);
 
-  // Subtle forward direction chevron on +Z edge of pedestal so heading reads clearly while walking
+  // Subtle forward direction chevron on +Z edge of pedestal so walking heading is clear
   const nosePointer = new THREE.Mesh(
-    new THREE.ConeGeometry(0.052, 0.105, 16),
+    new THREE.ConeGeometry(0.056, 0.115, 16),
     persimmonMat
   );
   nosePointer.rotation.x = Math.PI / 2;
-  nosePointer.position.set(0, 0.052, 0.315);
+  nosePointer.position.set(0, 0.048, 0.355);
   nosePointer.castShadow = true;
   group.add(nosePointer);
 
-  // 2. Slim tapered ceramic pin neck connecting base to medallion
-  const stem = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.052, 0.092, 0.24, 24),
-    ceramicMat
-  );
-  stem.position.y = 0.21;
-  stem.castShadow = true;
-  group.add(stem);
-
-  const collarRing = new THREE.Mesh(
-    new THREE.TorusGeometry(0.068, 0.014, 10, 24),
-    bulbMat
-  );
-  collarRing.rotation.x = Math.PI / 2;
-  collarRing.position.y = 0.315;
-  group.add(collarRing);
-
-  // 3. Double-sided circular glazed portrait medallion (rig.head)
+  // 2. Full-body Shunshun die-cut acrylic standee pivoted at pedestal top (rig.head)
+  // Smoothly billboards toward camera Y-axis in CityWorld3D so Shunshun is always clear from 360°!
   const head = new THREE.Group();
-  head.position.set(0, 0.79, 0);
+  head.position.set(0, 0.082, 0);
   group.add(head);
 
-  // Core ceramic coin backing
-  const coinBody = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.475, 0.475, 0.088, 44),
+  // Tiny sleek ceramic slot clamp gripping the bottom of the acrylic standee
+  const slotClamp = new THREE.Mesh(
+    new THREE.BoxGeometry(0.28, 0.042, 0.068),
     ceramicMat
   );
-  coinBody.rotation.x = Math.PI / 2;
-  coinBody.castShadow = true;
-  coinBody.receiveShadow = true;
-  head.add(coinBody);
+  slotClamp.position.set(0, 0.02, 0);
+  slotClamp.castShadow = true;
+  head.add(slotClamp);
 
-  // Rounded glazed outer frame bezel
-  const outerBezel = new THREE.Mesh(
-    new THREE.TorusGeometry(0.472, 0.048, 16, 48),
-    ceramicMat
-  );
-  outerBezel.castShadow = true;
-  head.add(outerBezel);
+  // Full-body Shunshun texture (aspect ~ 224 / 768 = 0.292 -> width 0.465, height 1.59)
+  const { texture: standeeTex, ready } = createShunshunStandeeTexture();
+  const standeeW = 0.47;
+  const standeeH = 1.61;
+  const planeGeo = new THREE.PlaneGeometry(standeeW, standeeH);
 
-  // Warm persimmon accent ring hugging the front & back portrait edge
-  for (const side of [-1, 1] as const) {
-    const innerRing = new THREE.Mesh(
-      new THREE.TorusGeometry(0.436, 0.014, 10, 44),
-      persimmonMat
-    );
-    innerRing.position.z = side * 0.044;
-    head.add(innerRing);
-  }
-
-  // Crisp double-sided Shunshun watercolor portrait faces (MeshBasicMaterial keeps watercolor bright & legible in Day & Night!)
-  const { texture: portraitTex, ready } = createShunshunPortraitTexture();
-  const portraitMat = new THREE.MeshBasicMaterial({
-    map: portraitTex,
+  // Double-sided unlit-clear MeshBasicMaterial with crisp alphaTest keeps watercolor bright in Day & Night!
+  const frontMat = new THREE.MeshBasicMaterial({
+    map: standeeTex,
+    alphaTest: 0.42,
+    transparent: false,
+    side: THREE.FrontSide,
   });
+  const frontStandee = new THREE.Mesh(planeGeo, frontMat);
+  frontStandee.position.set(0, standeeH * 0.5 + 0.015, 0.01);
+  head.add(frontStandee);
 
-  const frontFace = new THREE.Mesh(new THREE.CircleGeometry(0.432, 44), portraitMat);
-  frontFace.position.z = 0.047;
-  head.add(frontFace);
+  const backStandee = new THREE.Mesh(planeGeo, frontMat);
+  backStandee.rotation.y = Math.PI;
+  backStandee.position.set(0, standeeH * 0.5 + 0.015, -0.01);
+  head.add(backStandee);
 
-  const backFace = new THREE.Mesh(new THREE.CircleGeometry(0.432, 44), portraitMat);
-  backFace.rotation.y = Math.PI;
-  backFace.position.z = -0.047;
-  head.add(backFace);
-
-  // Unused dummy pivots for interface compatibility
   const leftArm = new THREE.Group();
   const rightArm = new THREE.Group();
 

@@ -1,7 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import type { WorldThemeMode } from '../lib/threeHelpers';
-import avatarShunshunUrl from '../assets/avatar-shunshun.jpg';
-import avatarDadUrl from '../assets/avatar-dad.jpg';
+import avatarDuoCircleUrl from '../assets/avatar-duo-circle.png';
 
 interface CityLoadingScreenProps {
   percent: number;
@@ -81,11 +80,11 @@ export const CityLoadingScreen: React.FC<CityLoadingScreenProps> = ({
       <div className="city-loader__grid" aria-hidden="true" />
 
       <div className="city-loader__stage">
-        {/* 顺顺 & 顺顺爸 — Dual Storybook Watercolor Portrait Medallions */}
+        {/* 顺顺 & 顺顺爸 — Unified Single-Circle Storybook Group Portrait */}
         <div className={`city-loader__duo-hero ${isHappy ? 'is-ready' : ''}`}>
           <svg
             className="city-loader__stage-svg"
-            viewBox="0 0 340 210"
+            viewBox="0 0 320 210"
             fill="none"
             xmlns="http://www.w3.org/2000/svg"
             aria-hidden="true"
@@ -93,33 +92,33 @@ export const CityLoadingScreen: React.FC<CityLoadingScreenProps> = ({
             <defs>
               <radialGradient id="cl-duo-halo" cx="50%" cy="48%" r="52%">
                 <stop offset="0%" stopColor="#4beed4" stopOpacity="0.28" />
-                <stop offset="50%" stopColor="#f59e56" stopOpacity="0.13" />
+                <stop offset="50%" stopColor="#f59e56" stopOpacity="0.14" />
                 <stop offset="100%" stopColor="#091527" stopOpacity="0" />
               </radialGradient>
               <linearGradient id="cl-duo-ring" x1="0%" y1="0%" x2="100%" y2="0%">
                 <stop offset="0%" stopColor="#5eead4" stopOpacity="0.14" />
-                <stop offset="50%" stopColor="#ffd194" stopOpacity="0.62" />
+                <stop offset="50%" stopColor="#ffd194" stopOpacity="0.65" />
                 <stop offset="100%" stopColor="#7bf5e2" stopOpacity="0.18" />
               </linearGradient>
             </defs>
 
             {/* Warm-mint backlit studio glow */}
-            <ellipse cx="170" cy="102" rx="146" ry="88" fill="url(#cl-duo-halo)" />
+            <ellipse cx="160" cy="102" rx="136" ry="88" fill="url(#cl-duo-halo)" />
 
             {/* Subtle blueprint city horizon silhouettes */}
             <g className="city-loader__skyline" opacity="0.42">
-              <rect x="20" y="138" width="16" height="32" rx="3" fill="#2a486e" />
-              <rect x="40" y="122" width="20" height="48" rx="3" fill="#32557f" />
-              <rect x="64" y="144" width="14" height="26" rx="2.5" fill="#243e5f" />
-              <rect x="262" y="142" width="16" height="28" rx="2.5" fill="#243e5f" />
-              <rect x="282" y="120" width="20" height="50" rx="3" fill="#32557f" />
-              <rect x="306" y="134" width="14" height="36" rx="3" fill="#2a486e" />
-              <rect x="45" y="130" width="4" height="4" rx="1" fill="#7cf7dc" opacity="0.78" />
-              <rect x="52" y="130" width="4" height="4" rx="1" fill="#ffbe73" opacity="0.72" />
-              <rect x="287" y="128" width="4" height="4" rx="1" fill="#7cf7dc" opacity="0.78" />
-              <rect x="294" y="128" width="4" height="4" rx="1" fill="#ffbe73" opacity="0.76" />
+              <rect x="24" y="138" width="16" height="32" rx="3" fill="#2a486e" />
+              <rect x="44" y="122" width="20" height="48" rx="3" fill="#32557f" />
+              <rect x="68" y="144" width="14" height="26" rx="2.5" fill="#243e5f" />
+              <rect x="238" y="142" width="16" height="28" rx="2.5" fill="#243e5f" />
+              <rect x="258" y="120" width="20" height="50" rx="3" fill="#32557f" />
+              <rect x="282" y="134" width="14" height="36" rx="3" fill="#2a486e" />
+              <rect x="49" y="130" width="4" height="4" rx="1" fill="#7cf7dc" opacity="0.78" />
+              <rect x="56" y="130" width="4" height="4" rx="1" fill="#ffbe73" opacity="0.72" />
+              <rect x="263" y="128" width="4" height="4" rx="1" fill="#7cf7dc" opacity="0.78" />
+              <rect x="270" y="128" width="4" height="4" rx="1" fill="#ffbe73" opacity="0.76" />
               <path
-                d="M14 170 H326"
+                d="M18 170 H302"
                 stroke="#4f7aa6"
                 strokeWidth="1.4"
                 strokeLinecap="round"
@@ -127,52 +126,32 @@ export const CityLoadingScreen: React.FC<CityLoadingScreenProps> = ({
               />
             </g>
 
-            {/* Subtle orbital arc framing the father-son medallions */}
+            {/* Subtle orbital arc framing the single circular portrait */}
             <g className="city-loader__orbit-group">
               <ellipse
-                cx="170"
+                cx="160"
                 cy="118"
-                rx="132"
-                ry="34"
+                rx="118"
+                ry="32"
                 stroke="url(#cl-duo-ring)"
                 strokeWidth="1.5"
                 strokeDasharray="7 6"
               />
-              <circle cx="302" cy="118" r="3.4" fill="#ffbe73" />
-              <circle cx="38" cy="118" r="2.8" fill="#6ee7d8" />
+              <circle cx="278" cy="118" r="3.4" fill="#ffbe73" />
+              <circle cx="42" cy="118" r="2.8" fill="#6ee7d8" />
             </g>
           </svg>
 
-          <div className="city-loader__duo-portraits">
-            <figure className="city-loader__medallion city-loader__medallion--dad">
-              <div className="city-loader__medallion-ring">
-                <img
-                  src={avatarDadUrl}
-                  alt="顺顺爸"
-                  width={92}
-                  height={92}
-                  loading="eager"
-                  decoding="sync"
-                  draggable={false}
-                />
-              </div>
-              <figcaption>顺顺爸</figcaption>
-            </figure>
-
-            <figure className="city-loader__medallion city-loader__medallion--shunshun">
-              <div className="city-loader__medallion-ring">
-                <img
-                  src={avatarShunshunUrl}
-                  alt="顺顺"
-                  width={102}
-                  height={102}
-                  loading="eager"
-                  decoding="sync"
-                  draggable={false}
-                />
-              </div>
-              <figcaption>顺顺</figcaption>
-            </figure>
+          <div className="city-loader__group-medallion">
+            <img
+              src={avatarDuoCircleUrl}
+              alt="顺顺和顺顺爸合照"
+              width={136}
+              height={136}
+              loading="eager"
+              decoding="sync"
+              draggable={false}
+            />
           </div>
         </div>
 

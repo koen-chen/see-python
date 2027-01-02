@@ -5640,25 +5640,20 @@ dialog.app-dialog.app-dialog--cheatsheet:not([open]) {
 }
 
 .hud-quickstart__avatars img {
-  width: 34px;
-  height: 34px;
+  width: 40px;
+  height: 40px;
   border-radius: 999px;
   object-fit: cover;
-  object-position: center 24%;
-  border: 2px solid #ffffff;
+  object-position: center 20%;
+  border: 2px solid #fff8ee;
   background: #fbf7ef;
-  box-shadow: 0 3px 10px rgb(19 35 56 / 0.16);
-}
-
-.hud-quickstart__avatars img + img {
-  margin-inline-start: -10px;
-  border-color: #ffe3cf;
+  box-shadow: 0 4px 12px rgb(19 35 56 / 0.16);
 }
 
 .city-loader__duo-hero {
   position: relative;
-  width: min(330px, 84vw);
-  aspect-ratio: 340 / 210;
+  width: min(310px, 82vw);
+  aspect-ratio: 320 / 210;
   display: grid;
   place-items: center;
 }
@@ -5672,92 +5667,38 @@ dialog.app-dialog.app-dialog--cheatsheet:not([open]) {
   pointer-events: none;
 }
 
-.city-loader__duo-portraits {
+.city-loader__group-medallion {
   position: relative;
   z-index: 2;
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  gap: 18px;
-  padding-top: 8px;
-}
-
-.city-loader__medallion {
-  margin: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
-  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.city-loader__medallion-ring {
-  position: relative;
   border-radius: 999px;
-  padding: 4px;
-  background: linear-gradient(135deg, #fffdf8 0%, #7bf5e2 100%);
+  padding: 5px;
+  background: linear-gradient(135deg, #7bf5e2 0%, #fffdf8 48%, #ffaa64 100%);
   box-shadow:
-    0 14px 30px rgb(4 12 26 / 0.48),
-    0 0 0 1px rgb(255 255 255 / 0.25),
-    0 0 24px rgb(75 238 212 / 0.22);
-  transition: box-shadow 0.35s ease, transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    0 18px 40px rgb(4 12 26 / 0.54),
+    0 0 0 1px rgb(255 246 232 / 0.35),
+    0 0 32px rgb(94 234 212 / 0.25),
+    0 0 28px rgb(255 170 100 / 0.22);
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.35s ease;
 }
 
-.city-loader__medallion--shunshun .city-loader__medallion-ring {
-  background: linear-gradient(135deg, #fffaf2 0%, #ffb375 55%, #ff7a45 100%);
-  box-shadow:
-    0 16px 34px rgb(4 12 26 / 0.54),
-    0 0 0 1px rgb(255 234 210 / 0.42),
-    0 0 28px rgb(255 154 88 / 0.3);
-}
-
-.city-loader__medallion-ring img {
+.city-loader__group-medallion img {
   display: block;
+  width: 136px;
+  height: 136px;
   border-radius: 999px;
   object-fit: cover;
   object-position: center 22%;
   background: #fbf7ef;
-  border: 2.5px solid #fffdf9;
+  border: 3px solid #fffdf9;
   user-select: none;
 }
 
-.city-loader__medallion--dad .city-loader__medallion-ring img {
-  width: 86px;
-  height: 86px;
-}
-
-.city-loader__medallion--shunshun .city-loader__medallion-ring img {
-  width: 96px;
-  height: 96px;
-}
-
-.city-loader__medallion figcaption {
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  color: #e4f2ff;
-  background: rgb(15 32 58 / 0.78);
-  border: 1px solid rgb(138 205 245 / 0.28);
-  padding: 2px 11px;
-  border-radius: 999px;
-  backdrop-filter: blur(8px);
-}
-
-.city-loader__medallion--shunshun figcaption {
-  color: #fff3e5;
-  border-color: rgb(255 179 117 / 0.45);
-  background: rgb(42 26 24 / 0.72);
-}
-
-.city-loader__duo-hero.is-ready .city-loader__medallion {
-  transform: translateY(-5px) scale(1.035);
-}
-
-.city-loader__duo-hero.is-ready .city-loader__medallion--shunshun .city-loader__medallion-ring {
+.city-loader__duo-hero.is-ready .city-loader__group-medallion {
+  transform: translateY(-5px) scale(1.045);
   box-shadow:
-    0 18px 36px rgb(4 12 26 / 0.5),
-    0 0 0 2px rgb(255 214 166 / 0.65),
-    0 0 34px rgb(255 166 96 / 0.45);
+    0 20px 44px rgb(4 12 26 / 0.5),
+    0 0 0 2px rgb(255 224 184 / 0.72),
+    0 0 40px rgb(110 231 216 / 0.42);
 }
 
 .city-loader__copy {
@@ -5845,12 +5786,8 @@ dialog.app-dialog.app-dialog--cheatsheet:not([open]) {
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .city-loader__medallion--dad {
-    animation: city-loader-mascot-bob 3.1s ease-in-out infinite;
-  }
-
-  .city-loader__medallion--shunshun {
-    animation: city-loader-mascot-bob 2.6s ease-in-out 0.35s infinite;
+  .city-loader__group-medallion {
+    animation: city-loader-mascot-bob 2.9s ease-in-out infinite;
   }
 
   .city-loader__orbit-group {

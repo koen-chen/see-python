@@ -10,8 +10,7 @@ import type { Chapter, CurriculumData, Episode, UserProgress } from '../types';
 import type { WorldThemeMode } from '../lib/threeHelpers';
 import { CHAPTER_GUIDES } from '../data/textbook';
 import { CityWorld3D } from './CityWorld3D';
-import avatarShunshunUrl from '../assets/avatar-shunshun.jpg';
-import avatarDadUrl from '../assets/avatar-dad.jpg';
+import avatarDuoCircleUrl from '../assets/avatar-duo-circle.png';
 
 export type HomeViewMode = 'map' | 'syllabus';
 
@@ -310,8 +309,7 @@ export const CityMapHome: React.FC<CityMapHomeProps> = ({
       <section className="hud-corner-intro hud-quickstart" aria-label="快速开始学习">
         <div className="hud-quickstart__brand-row">
           <div className="hud-quickstart__avatars" aria-hidden="true">
-            <img src={avatarDadUrl} alt="" width={34} height={34} />
-            <img src={avatarShunshunUrl} alt="" width={34} height={34} />
+            <img src={avatarDuoCircleUrl} alt="" width={40} height={40} />
           </div>
           <h1>跟着顺顺游览一座城</h1>
         </div>
