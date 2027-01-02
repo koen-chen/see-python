@@ -2066,9 +2066,9 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
     };
 
     const robotRig = createRobotRig();
-    // Proportionate miniature cat scale relative to 3D city doorways (~0.46) and cars (~0.34)
-    robotRig.group.scale.setScalar(0.165);
-    robotRig.group.position.y = 0.014;
+    // Refined board-game avatar pin scale: crisp & recognizable as Shunshun next to city buildings!
+    robotRig.group.scale.setScalar(0.24);
+    robotRig.group.position.y = 0.012;
     robotRoot.add(robotRig.group);
     void robotRig.ready.then(() => {
       if (disposed) return;
@@ -2077,29 +2077,29 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
       trySignalSceneReady();
     });
 
-    // Soft mint-aqua companion halo resting gently beneath 小墨's paws
+    // Soft mint-persimmon companion halo resting beneath Shunshun's ceramic pedestal
     const hoverRingMat = new THREE.MeshStandardMaterial({
-      color: 0x6ee7d8,
-      emissive: 0x45d9c4,
-      emissiveIntensity: 0.92,
+      color: 0xff9f68,
+      emissive: 0xe85d2a,
+      emissiveIntensity: 0.72,
       roughness: 0.3,
       transparent: true,
-      opacity: 0.42,
+      opacity: 0.48,
     });
     const hoverRing = new THREE.Mesh(
-      new THREE.TorusGeometry(0.074, 0.005, 10, 32),
+      new THREE.TorusGeometry(0.095, 0.006, 10, 32),
       hoverRingMat
     );
     hoverRing.rotation.x = Math.PI / 2;
-    hoverRing.position.y = 0.015;
+    hoverRing.position.y = 0.016;
     robotRoot.add(hoverRing);
 
     const hoverGlowDisc = new THREE.Mesh(
-      new THREE.CircleGeometry(0.074, 28),
+      new THREE.CircleGeometry(0.095, 28),
       new THREE.MeshBasicMaterial({
         color: 0x162236,
         transparent: true,
-        opacity: 0.22,
+        opacity: 0.2,
         side: THREE.DoubleSide,
       })
     );
@@ -2345,11 +2345,12 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
         robotRoot.position.z
       );
 
-      // Lively cat trot bounce + real 4-bone smooth skeletal tail sway for 小墨 · Nova!
-      robotRig.updateAnimation?.(dt, isGliding);
-      const trotPhase = t * 12.5;
-      const hoverWave = Math.sin(t * 2.6);
-      const targetY = isGliding ? 0.014 + Math.abs(Math.sin(trotPhase)) * 0.016 : 0.014;
+      // Lively board-game pawn hop when strolling, gentle float & curious gaze when idle!
+      const trotPhase = t * 10.5;
+      const hoverWave = Math.sin(t * 2.4);
+      const targetY = isGliding
+        ? 0.012 + Math.abs(Math.sin(trotPhase)) * 0.036
+        : 0.012 + hoverWave * 0.006;
       robotRig.group.position.y = THREE.MathUtils.lerp(
         robotRig.group.position.y,
         targetY,
@@ -2357,36 +2358,33 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
       );
       robotRig.group.rotation.x = THREE.MathUtils.lerp(
         robotRig.group.rotation.x,
-        isGliding ? 0.06 : 0,
+        isGliding ? 0.095 : 0,
         0.15
       );
       robotRig.group.rotation.z = THREE.MathUtils.lerp(
         robotRig.group.rotation.z,
-        isGliding ? Math.sin(trotPhase) * 0.045 : 0,
+        isGliding ? Math.sin(trotPhase) * 0.065 : 0,
         0.16
       );
-      const stride = isGliding ? Math.sin(trotPhase) * 0.46 : 0;
-      robotRig.leftArm.rotation.x = THREE.MathUtils.lerp(robotRig.leftArm.rotation.x, stride, 0.25);
-      robotRig.rightArm.rotation.x = THREE.MathUtils.lerp(robotRig.rightArm.rotation.x, -stride, 0.25);
-      if (robotRig.backLeftPaw) {
-        robotRig.backLeftPaw.rotation.x = THREE.MathUtils.lerp(robotRig.backLeftPaw.rotation.x, -stride, 0.25);
-      }
-      if (robotRig.backRightPaw) {
-        robotRig.backRightPaw.rotation.x = THREE.MathUtils.lerp(robotRig.backRightPaw.rotation.x, stride, 0.25);
-      }
-      if (robotRig.tail) {
-        const wagFreq = isGliding ? 8.5 : 3.2;
-        const wagAmp = isGliding ? 0.28 : 0.16;
-        robotRig.tail.rotation.z = Math.sin(t * wagFreq) * wagAmp;
-      }
-      robotRig.head.rotation.y = THREE.MathUtils.lerp(
-        robotRig.head.rotation.y,
-        isGliding ? 0 : Math.sin(t * 0.95) * 0.18,
-        0.12
+      // Smoothly turn Shunshun's ceramic portrait medallion toward the camera so his face is always clear from any 360° orbit angle!
+      const camYaw = Math.atan2(
+        camera.position.x - robotRoot.position.x,
+        camera.position.z - robotRoot.position.z
       );
+      const localTargetHeadYaw =
+        Math.atan2(
+          Math.sin(camYaw - robotRoot.rotation.y),
+          Math.cos(camYaw - robotRoot.rotation.y)
+        ) + (isGliding ? 0 : Math.sin(t * 0.9) * 0.08);
+      const headDiff = Math.atan2(
+        Math.sin(localTargetHeadYaw - robotRig.head.rotation.y),
+        Math.cos(localTargetHeadYaw - robotRig.head.rotation.y)
+      );
+      robotRig.head.rotation.y += headDiff * 0.14;
+      robotRig.head.rotation.x = THREE.MathUtils.lerp(robotRig.head.rotation.x, -0.14, 0.12);
       robotRig.head.rotation.z = THREE.MathUtils.lerp(
         robotRig.head.rotation.z,
-        isGliding ? 0 : Math.sin(t * 0.95 + 0.6) * 0.06,
+        isGliding ? 0 : Math.sin(t * 0.9 + 0.6) * 0.035,
         0.1
       );
 

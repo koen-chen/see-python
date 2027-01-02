@@ -372,7 +372,7 @@ export const LessonWorld3D: React.FC<LessonWorld3DProps> = ({
       }
 
       const speechNode = makeSpatialNode(
-        `<div class="robot-bubble__tag">陪学小猫 · 小墨</div><div class="robot-bubble__text">${escapeHtml(robotQuote)}</div>`,
+        `<div class="robot-bubble__tag">顺顺 &amp; 顺顺爸 · 陪学提示</div><div class="robot-bubble__text">${escapeHtml(robotQuote)}</div>`,
         'spatial-robot-bubble'
       );
       speechNode.position.set(-3.95, 2.08, 2.05);

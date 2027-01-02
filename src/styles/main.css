@@ -5627,10 +5627,38 @@ dialog.app-dialog.app-dialog--cheatsheet:not([open]) {
   gap: 14px;
 }
 
-.city-loader__hero {
+.hud-quickstart__brand-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.hud-quickstart__avatars {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.hud-quickstart__avatars img {
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  object-fit: cover;
+  object-position: center 24%;
+  border: 2px solid #ffffff;
+  background: #fbf7ef;
+  box-shadow: 0 3px 10px rgb(19 35 56 / 0.16);
+}
+
+.hud-quickstart__avatars img + img {
+  margin-inline-start: -10px;
+  border-color: #ffe3cf;
+}
+
+.city-loader__duo-hero {
   position: relative;
-  width: min(176px, 46vw);
-  aspect-ratio: 320 / 260;
+  width: min(330px, 84vw);
+  aspect-ratio: 340 / 210;
   display: grid;
   place-items: center;
 }
@@ -5644,60 +5672,92 @@ dialog.app-dialog.app-dialog--cheatsheet:not([open]) {
   pointer-events: none;
 }
 
-.city-loader__canvas-host {
-  position: absolute;
-  inset: -6% -4% 2% -4%;
-  z-index: 2;
-  opacity: 0;
-  pointer-events: auto;
-  touch-action: none;
-  cursor: grab;
-  filter:
-    drop-shadow(0 10px 18px rgb(4 12 26 / 0.48))
-    drop-shadow(0 0 12px rgb(75 238 212 / 0.2));
-  transition: opacity 0.24s ease, filter 0.32s ease;
-}
-
-.city-loader__hero.is-dragging .city-loader__canvas-host {
-  cursor: grabbing;
-}
-
-.city-loader__canvas-host canvas {
-  display: block;
-  width: 100% !important;
-  height: 100% !important;
-}
-
-.city-loader__hero.is-3d-live .city-loader__canvas-host {
-  opacity: 1;
-}
-
-.city-loader__hero.is-ready .city-loader__canvas-host {
-  filter:
-    drop-shadow(0 12px 20px rgb(4 12 26 / 0.42))
-    drop-shadow(0 0 18px rgb(110 231 216 / 0.38));
-}
-
-.city-loader__mascot-img {
+.city-loader__duo-portraits {
   position: relative;
-  z-index: 1;
-  width: 64%;
-  height: auto;
-  margin-top: 4px;
-  object-fit: contain;
+  z-index: 2;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 18px;
+  padding-top: 8px;
+}
+
+.city-loader__medallion {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.city-loader__medallion-ring {
+  position: relative;
+  border-radius: 999px;
+  padding: 4px;
+  background: linear-gradient(135deg, #fffdf8 0%, #7bf5e2 100%);
+  box-shadow:
+    0 14px 30px rgb(4 12 26 / 0.48),
+    0 0 0 1px rgb(255 255 255 / 0.25),
+    0 0 24px rgb(75 238 212 / 0.22);
+  transition: box-shadow 0.35s ease, transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.city-loader__medallion--shunshun .city-loader__medallion-ring {
+  background: linear-gradient(135deg, #fffaf2 0%, #ffb375 55%, #ff7a45 100%);
+  box-shadow:
+    0 16px 34px rgb(4 12 26 / 0.54),
+    0 0 0 1px rgb(255 234 210 / 0.42),
+    0 0 28px rgb(255 154 88 / 0.3);
+}
+
+.city-loader__medallion-ring img {
+  display: block;
+  border-radius: 999px;
+  object-fit: cover;
+  object-position: center 22%;
+  background: #fbf7ef;
+  border: 2.5px solid #fffdf9;
   user-select: none;
-  filter:
-    drop-shadow(0 10px 18px rgb(4 12 26 / 0.5))
-    drop-shadow(0 0 12px rgb(75 238 212 / 0.22));
-  transition: opacity 0.22s ease, transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.city-loader__hero.is-3d-live .city-loader__mascot-img {
-  opacity: 0;
+.city-loader__medallion--dad .city-loader__medallion-ring img {
+  width: 86px;
+  height: 86px;
 }
 
-.city-loader__hero.is-ready .city-loader__mascot-img {
-  transform: translateY(-4px) scale(1.05);
+.city-loader__medallion--shunshun .city-loader__medallion-ring img {
+  width: 96px;
+  height: 96px;
+}
+
+.city-loader__medallion figcaption {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: #e4f2ff;
+  background: rgb(15 32 58 / 0.78);
+  border: 1px solid rgb(138 205 245 / 0.28);
+  padding: 2px 11px;
+  border-radius: 999px;
+  backdrop-filter: blur(8px);
+}
+
+.city-loader__medallion--shunshun figcaption {
+  color: #fff3e5;
+  border-color: rgb(255 179 117 / 0.45);
+  background: rgb(42 26 24 / 0.72);
+}
+
+.city-loader__duo-hero.is-ready .city-loader__medallion {
+  transform: translateY(-5px) scale(1.035);
+}
+
+.city-loader__duo-hero.is-ready .city-loader__medallion--shunshun .city-loader__medallion-ring {
+  box-shadow:
+    0 18px 36px rgb(4 12 26 / 0.5),
+    0 0 0 2px rgb(255 214 166 / 0.65),
+    0 0 34px rgb(255 166 96 / 0.45);
 }
 
 .city-loader__copy {
@@ -5785,15 +5845,12 @@ dialog.app-dialog.app-dialog--cheatsheet:not([open]) {
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .city-loader__mascot-img {
-    animation: city-loader-mascot-bob 2.6s ease-in-out infinite;
-    transform-origin: center bottom;
+  .city-loader__medallion--dad {
+    animation: city-loader-mascot-bob 3.1s ease-in-out infinite;
   }
 
-  .city-loader__shadow {
-    animation: city-loader-shadow 2.6s ease-in-out infinite;
-    transform-box: fill-box;
-    transform-origin: center;
+  .city-loader__medallion--shunshun {
+    animation: city-loader-mascot-bob 2.6s ease-in-out 0.35s infinite;
   }
 
   .city-loader__orbit-group {

@@ -95,9 +95,9 @@ export const App: React.FC = () => {
 
   useEffect(() => {
     if (activeEpisode) {
-      document.title = `${activeEpisode.code} ${activeEpisode.title} | 看见 Python · 漫游一座城`;
+      document.title = `${activeEpisode.code} ${activeEpisode.title} | 看见 Python · 跟着顺顺游览一座城`;
     } else {
-      document.title = '看见 Python · 和小墨漫游一座城';
+      document.title = '看见 Python · 跟着顺顺游览一座城';
     }
   }, [activeEpisode]);
 
@@ -164,7 +164,7 @@ export const App: React.FC = () => {
           <span className="game-brand__sub">
             {activeEpisode || homeViewMode === 'syllabus'
               ? '返回 3D 城市'
-              : '和小墨漫游一座城'}
+              : '跟着顺顺游览一座城'}
           </span>
         </button>
 

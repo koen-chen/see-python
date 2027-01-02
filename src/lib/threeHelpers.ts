@@ -1,8 +1,7 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
-import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js';
+import avatarShunshunUrl from '../assets/avatar-shunshun.jpg';
 
 export type WorldThemeMode = 'day' | 'night';
 
@@ -239,60 +238,72 @@ export function getAwningTexture(stripeHex = '#e85d2a'): THREE.CanvasTexture {
   return tex;
 }
 
-export interface NovaCatInstance {
-  root: THREE.Group;
-  mixer: THREE.AnimationMixer | null;
-  action: THREE.AnimationAction | null;
-}
-
 /**
- * Load a fresh GPU-isolated instance of our rigged 353KB Pixar 3D Nova GLB.
- * Keeping GPU geometries/textures per-call avoids WebGL context collisions
- * between CityLoadingScreen and CityWorld3D while the browser caches the GLB bytes.
+ * Create a clean circularly framed, softly lit CanvasTexture from Shunshun's watercolor portrait
+ * so the 3D Avatar Pin looks crisp, bright, and joyful in both Day and Night modes.
  */
-export async function instantiateNovaCat(timeScale = 0.82): Promise<NovaCatInstance | null> {
-  const draco = new DRACOLoader().setDecoderPath('./draco/');
-  try {
-    const loader = new GLTFLoader().setDRACOLoader(draco);
-    const gltf = await loader.loadAsync(`./models/nova_cat.glb?v=${__ASSET_VER__}`);
-    const root = gltf.scene;
-    root.traverse((obj) => {
-      if (obj instanceof THREE.Mesh) {
-        obj.castShadow = true;
-        obj.receiveShadow = true;
-        // Prevent animated SkinnedMesh from ever getting frustum-culled at city zoom scales
-        obj.frustumCulled = false;
-        const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
-        for (const mat of mats) {
-          if (mat instanceof THREE.MeshStandardMaterial) {
-            mat.envMapIntensity = 0.85;
-            mat.needsUpdate = true;
-          }
-        }
-      }
-    });
-    let mixer: THREE.AnimationMixer | null = null;
-    let action: THREE.AnimationAction | null = null;
-    if (gltf.animations && gltf.animations.length > 0) {
-      mixer = new THREE.AnimationMixer(root);
-      action = mixer.clipAction(gltf.animations[0]);
-      action.setLoop(THREE.LoopRepeat, Infinity);
-      action.timeScale = timeScale;
-      action.play();
-      mixer.update(0);
-    }
-    return { root, mixer, action };
-  } catch {
-    return null;
-  } finally {
-    draco.dispose();
-  }
+function createShunshunPortraitTexture(): {
+  texture: THREE.CanvasTexture;
+  ready: Promise<void>;
+} {
+  const size = 512;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d')!;
+
+  // Warm storybook ivory paper backdrop while image decodes
+  ctx.fillStyle = '#fbf7ef';
+  ctx.fillRect(0, 0, size, size);
+
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.anisotropy = 4;
+
+  const ready = new Promise<void>((resolve) => {
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => {
+      ctx.clearRect(0, 0, size, size);
+      ctx.fillStyle = '#fbf7ef';
+      ctx.fillRect(0, 0, size, size);
+      // Slight warm crop centering Shunshun's smiling face nicely inside the circular medallion
+      const zoom = 1.12;
+      const drawW = size * zoom;
+      const drawH = size * zoom;
+      const ox = (size - drawW) * 0.5;
+      const oy = (size - drawH) * 0.34;
+      ctx.drawImage(img, ox, oy, drawW, drawH);
+
+      // Subtle inner warm ceramic rim vignette for tactile depth
+      const ring = ctx.createRadialGradient(
+        size / 2,
+        size / 2,
+        size * 0.41,
+        size / 2,
+        size / 2,
+        size * 0.5
+      );
+      ring.addColorStop(0, 'rgba(232, 93, 42, 0)');
+      ring.addColorStop(0.84, 'rgba(232, 93, 42, 0.08)');
+      ring.addColorStop(1, 'rgba(19, 35, 56, 0.22)');
+      ctx.fillStyle = ring;
+      ctx.fillRect(0, 0, size, size);
+
+      texture.needsUpdate = true;
+      resolve();
+    };
+    img.onerror = () => resolve();
+    img.src = avatarShunshunUrl;
+  });
+
+  return { texture, ready };
 }
 
 /**
- * 小墨 · Nova (Midnight Star-Eye Learning Companion Cat):
- * Real Pixar-grade 3D rigged GLB with 4-bone smooth tail sway & subtle breathing,
- * shared cleanly across Loading screen, 3D City, and 3D Lesson stages.
+ * 顺顺 3D 精致悬浮头像棋子 (3D Ceramic Avatar Pin / Collectible Board-Game Pawn):
+ * Double-sided glazed ceramic portrait medallion of Shunshun atop a tapered ivory pedestal
+ * with persimmon-orange & mint-teal trim and a subtle forward guide pointer.
  */
 export interface RobotRig {
   group: THREE.Group;
@@ -310,57 +321,137 @@ export interface RobotRig {
 
 export function createRobotRig(): RobotRig {
   const group = new THREE.Group();
-  const modelHolder = new THREE.Group();
-  group.add(modelHolder);
 
-  // Dummy pivots keep legacy callers safe while the real rigged 3D cat plays skeletal animations
+  const ceramicMat = new THREE.MeshPhysicalMaterial({
+    color: 0xfffcf7,
+    roughness: 0.26,
+    metalness: 0.04,
+    clearcoat: 0.65,
+    clearcoatRoughness: 0.18,
+  });
+
+  const persimmonMat = new THREE.MeshPhysicalMaterial({
+    color: 0xe85d2a,
+    emissive: 0x5c1f08,
+    emissiveIntensity: 0.22,
+    roughness: 0.34,
+    metalness: 0.06,
+    clearcoat: 0.4,
+  });
+
+  const bulbMat = new THREE.MeshStandardMaterial({
+    color: 0x3ce8d0,
+    emissive: 0x1fc4ae,
+    emissiveIntensity: 0.72,
+    roughness: 0.26,
+    metalness: 0.05,
+  });
+
+  // 1. Tactile glazed ceramic board-game pedestal base (y = 0 .. 0.12)
+  const baseDisc = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.24, 0.295, 0.085, 36),
+    ceramicMat
+  );
+  baseDisc.position.y = 0.0425;
+  baseDisc.castShadow = true;
+  baseDisc.receiveShadow = true;
+  group.add(baseDisc);
+
+  const baseTrim = new THREE.Mesh(
+    new THREE.TorusGeometry(0.248, 0.022, 12, 36),
+    persimmonMat
+  );
+  baseTrim.rotation.x = Math.PI / 2;
+  baseTrim.position.y = 0.088;
+  group.add(baseTrim);
+
+  // Subtle forward direction chevron on +Z edge of pedestal so heading reads clearly while walking
+  const nosePointer = new THREE.Mesh(
+    new THREE.ConeGeometry(0.052, 0.105, 16),
+    persimmonMat
+  );
+  nosePointer.rotation.x = Math.PI / 2;
+  nosePointer.position.set(0, 0.052, 0.315);
+  nosePointer.castShadow = true;
+  group.add(nosePointer);
+
+  // 2. Slim tapered ceramic pin neck connecting base to medallion
+  const stem = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.052, 0.092, 0.24, 24),
+    ceramicMat
+  );
+  stem.position.y = 0.21;
+  stem.castShadow = true;
+  group.add(stem);
+
+  const collarRing = new THREE.Mesh(
+    new THREE.TorusGeometry(0.068, 0.014, 10, 24),
+    bulbMat
+  );
+  collarRing.rotation.x = Math.PI / 2;
+  collarRing.position.y = 0.315;
+  group.add(collarRing);
+
+  // 3. Double-sided circular glazed portrait medallion (rig.head)
+  const head = new THREE.Group();
+  head.position.set(0, 0.79, 0);
+  group.add(head);
+
+  // Core ceramic coin backing
+  const coinBody = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.475, 0.475, 0.088, 44),
+    ceramicMat
+  );
+  coinBody.rotation.x = Math.PI / 2;
+  coinBody.castShadow = true;
+  coinBody.receiveShadow = true;
+  head.add(coinBody);
+
+  // Rounded glazed outer frame bezel
+  const outerBezel = new THREE.Mesh(
+    new THREE.TorusGeometry(0.472, 0.048, 16, 48),
+    ceramicMat
+  );
+  outerBezel.castShadow = true;
+  head.add(outerBezel);
+
+  // Warm persimmon accent ring hugging the front & back portrait edge
+  for (const side of [-1, 1] as const) {
+    const innerRing = new THREE.Mesh(
+      new THREE.TorusGeometry(0.436, 0.014, 10, 44),
+      persimmonMat
+    );
+    innerRing.position.z = side * 0.044;
+    head.add(innerRing);
+  }
+
+  // Crisp double-sided Shunshun watercolor portrait faces (MeshBasicMaterial keeps watercolor bright & legible in Day & Night!)
+  const { texture: portraitTex, ready } = createShunshunPortraitTexture();
+  const portraitMat = new THREE.MeshBasicMaterial({
+    map: portraitTex,
+  });
+
+  const frontFace = new THREE.Mesh(new THREE.CircleGeometry(0.432, 44), portraitMat);
+  frontFace.position.z = 0.047;
+  head.add(frontFace);
+
+  const backFace = new THREE.Mesh(new THREE.CircleGeometry(0.432, 44), portraitMat);
+  backFace.rotation.y = Math.PI;
+  backFace.position.z = -0.047;
+  head.add(backFace);
+
+  // Unused dummy pivots for interface compatibility
   const leftArm = new THREE.Group();
   const rightArm = new THREE.Group();
-  const backLeftPaw = new THREE.Group();
-  const backRightPaw = new THREE.Group();
-  const tail = new THREE.Group();
-  const head = new THREE.Group();
-  const bulbMat = new THREE.MeshStandardMaterial({
-    color: 0x6ee7d8,
-    emissive: 0x45d9c4,
-    emissiveIntensity: 0.78,
-    roughness: 0.24,
-    metalness: 0.04,
-  });
-
-  let mixer: THREE.AnimationMixer | null = null;
-  let action: THREE.AnimationAction | null = null;
-
-  const ready = instantiateNovaCat(0.85).then((inst) => {
-    if (!inst) return;
-    // Normalize nova_cat.glb (~0.98 tall) to ~1.22 local height matching city & lesson stage proportions
-    inst.root.scale.setScalar(1.24);
-    modelHolder.add(inst.root);
-    mixer = inst.mixer;
-    action = inst.action;
-  });
-
-  const updateAnimation = (dt: number, isMoving = false) => {
-    if (!mixer) return;
-    if (action) {
-      const targetScale = isMoving ? 2.15 : 0.85;
-      action.timeScale = THREE.MathUtils.lerp(action.timeScale, targetScale, 0.12);
-    }
-    mixer.update(dt);
-  };
 
   return {
     group,
     leftArm,
     rightArm,
-    backLeftPaw,
-    backRightPaw,
-    tail,
     head,
     bulbMat,
     armRestZ: { left: 0, right: 0 },
     ready,
-    updateAnimation,
   };
 }
 

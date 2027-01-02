@@ -10,6 +10,8 @@ import type { Chapter, CurriculumData, Episode, UserProgress } from '../types';
 import type { WorldThemeMode } from '../lib/threeHelpers';
 import { CHAPTER_GUIDES } from '../data/textbook';
 import { CityWorld3D } from './CityWorld3D';
+import avatarShunshunUrl from '../assets/avatar-shunshun.jpg';
+import avatarDadUrl from '../assets/avatar-dad.jpg';
 
 export type HomeViewMode = 'map' | 'syllabus';
 
@@ -306,9 +308,15 @@ export const CityMapHome: React.FC<CityMapHomeProps> = ({
 
       {/* Top-Left Beginner Quick-Start Card (Unmistakable Primary Entry!) */}
       <section className="hud-corner-intro hud-quickstart" aria-label="快速开始学习">
-        <h1>和小墨漫游一座城</h1>
+        <div className="hud-quickstart__brand-row">
+          <div className="hud-quickstart__avatars" aria-hidden="true">
+            <img src={avatarDadUrl} alt="" width={34} height={34} />
+            <img src={avatarShunshunUrl} alt="" width={34} height={34} />
+          </div>
+          <h1>跟着顺顺游览一座城</h1>
+        </div>
         <p>
-          {data.totalChapters} 处城市地标 · {data.totalEpisodes} 节边学边敲的 Python 3 互动课，浏览器直接写代码运行。
+          顺顺和顺顺爸陪你逛 {data.totalChapters} 处城市地标 · {data.totalEpisodes} 节边学边敲的 Python 3 互动课，浏览器直接写代码运行。
         </p>
         <div className="hud-quickstart__actions">
           <button
