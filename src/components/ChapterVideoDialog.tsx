@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Film, X } from 'lucide-react';
 import type { ChapterVideoMeta } from '../data/chapterVideos';
 
@@ -14,6 +14,11 @@ export const ChapterVideoDialog: React.FC<ChapterVideoDialogProps> = ({
   onClose,
 }) => {
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const [partIdx, setPartIdx] = useState(0);
+
+  useEffect(() => {
+    setPartIdx(0);
+  }, [video?.chapterId, open]);
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -25,10 +30,13 @@ export const ChapterVideoDialog: React.FC<ChapterVideoDialogProps> = ({
     }
   }, [open, video]);
 
+  const activePart = video ? video.parts[partIdx] ?? video.parts[0] : null;
+  const isPortrait = video?.aspect === '9/16';
+
   return (
     <dialog
       ref={dialogRef}
-      className="app-dialog app-dialog--video"
+      className={`app-dialog app-dialog--video${isPortrait ? ' app-dialog--video-portrait' : ''}`}
       aria-labelledby="chapter-video-dialog-title"
       onCancel={(e) => {
         e.preventDefault();
@@ -38,16 +46,34 @@ export const ChapterVideoDialog: React.FC<ChapterVideoDialogProps> = ({
         if (e.target === dialogRef.current) onClose();
       }}
     >
-      {video && (
+      {video && activePart && (
         <div className="video-theater">
           <div className="video-theater__head">
             <div className="video-theater__meta">
-              <span className="video-theater__badge">
-                <Film size={13} aria-hidden="true" />
-                互动动画导学 · {video.durationLabel}
-              </span>
-              <h2 id="chapter-video-dialog-title">{video.title}</h2>
-              <p>{video.subtitle}</p>
+              <div className="video-theater__toprow">
+                <span className="video-theater__badge">
+                  <Film size={13} aria-hidden="true" />
+                  互动动画导学 · {activePart.durationLabel}
+                </span>
+                {video.parts.length > 1 && (
+                  <div className="video-theater__tabs" role="tablist" aria-label="上下集切换">
+                    {video.parts.map((part, idx) => (
+                      <button
+                        key={part.id}
+                        type="button"
+                        role="tab"
+                        aria-selected={idx === partIdx}
+                        className={`video-theater__tab${idx === partIdx ? ' is-active' : ''}`}
+                        onClick={() => setPartIdx(idx)}
+                      >
+                        {part.tabLabel}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+              <h2 id="chapter-video-dialog-title">{activePart.title}</h2>
+              <p>{activePart.subtitle}</p>
             </div>
             <button
               type="button"
@@ -60,12 +86,12 @@ export const ChapterVideoDialog: React.FC<ChapterVideoDialogProps> = ({
             </button>
           </div>
 
-          <div className="video-theater__frame">
+          <div className={`video-theater__frame${isPortrait ? ' is-portrait' : ''}`}>
             {open && (
               <iframe
-                key={video.src}
-                src={video.src}
-                title={video.title}
+                key={activePart.src}
+                src={activePart.src}
+                title={activePart.title}
                 allow="autoplay"
               />
             )}

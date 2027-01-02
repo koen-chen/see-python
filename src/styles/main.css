@@ -4240,7 +4240,7 @@ dialog::backdrop {
 dialog.app-dialog.app-dialog--video {
   inline-size: min(1040px, 94vw);
   max-inline-size: 94vw;
-  max-block-size: 92dvh;
+  max-block-size: 94dvh;
   padding: 0;
   overflow: hidden;
   border-radius: 18px;
@@ -4248,6 +4248,10 @@ dialog.app-dialog.app-dialog--video {
   background: #0c1c2a;
   color: #f4f9ff;
   box-shadow: 0 28px 80px rgb(0 0 0 / 0.6);
+}
+
+dialog.app-dialog.app-dialog--video-portrait {
+  inline-size: min(500px, 94vw);
 }
 
 dialog.app-dialog.app-dialog--video:not([open]) {
@@ -4262,23 +4266,64 @@ dialog.app-dialog.app-dialog--video::backdrop {
 .video-theater {
   display: flex;
   flex-direction: column;
+  max-block-size: 94dvh;
 }
 
 .video-theater__head {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
-  gap: 16px;
-  padding: 14px 18px;
+  gap: 12px;
+  padding: 12px 16px;
   border-block-end: 1px solid rgb(255 255 255 / 0.1);
   background: linear-gradient(180deg, rgb(18 39 58 / 0.96), rgb(11 26 39 / 0.96));
+  flex-shrink: 0;
 }
 
 .video-theater__meta {
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 4px;
   min-width: 0;
+}
+
+.video-theater__toprow {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.video-theater__tabs {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.07);
+  border: 1px solid rgb(255 255 255 / 0.12);
+}
+
+.video-theater__tab {
+  border: 0;
+  border-radius: 999px;
+  padding: 3px 10px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  color: #b7d2e8;
+  background: transparent;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.video-theater__tab:hover {
+  color: #fff;
+}
+
+.video-theater__tab.is-active {
+  background: #ffbe3b;
+  color: #111d2b;
 }
 
 .video-theater__badge {
@@ -4297,13 +4342,13 @@ dialog.app-dialog.app-dialog--video::backdrop {
 }
 
 .video-theater__meta h2 {
-  font-size: 1.1rem;
+  font-size: 1.02rem;
   font-weight: 800;
   color: #f8fbff;
 }
 
 .video-theater__meta p {
-  font-size: 12.5px;
+  font-size: 12px;
   color: #a9c4dc;
 }
 
@@ -4328,7 +4373,13 @@ dialog.app-dialog.app-dialog--video::backdrop {
   position: relative;
   width: 100%;
   aspect-ratio: 16 / 9;
-  background: #0d1f29;
+  background: #0b1624;
+}
+
+.video-theater__frame.is-portrait {
+  aspect-ratio: 9 / 16;
+  max-block-size: calc(94dvh - 104px);
+  margin-inline: auto;
 }
 
 .video-theater__frame iframe {
