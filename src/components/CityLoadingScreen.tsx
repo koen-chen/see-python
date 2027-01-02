@@ -28,6 +28,7 @@ export const CityLoadingScreen: React.FC<CityLoadingScreenProps> = ({
   const [closing, setClosing] = useState(false);
   const [displayPct, setDisplayPct] = useState(() => Math.max(4, Math.min(99, percent)));
   const [live3DReady, setLive3DReady] = useState(false);
+  const [dragging, setDragging] = useState(false);
   const happyRef = useRef(false);
 
   const isHappy = ready || displayPct >= 100;
@@ -78,7 +79,7 @@ export const CityLoadingScreen: React.FC<CityLoadingScreenProps> = ({
     };
   }, [closing, onExited]);
 
-  // Mount real rigged 3D 小墨 · Nova (4-bone smooth slow tail sway + alive breathing!)
+  // Mount real rigged 3D 小墨 · Nova with 360° smooth turntable spin + drag-to-rotate + slow tail sway!
   useEffect(() => {
     const host = canvasHostRef.current;
     if (!host || !hasWebGLSupport()) return;
@@ -88,9 +89,9 @@ export const CityLoadingScreen: React.FC<CityLoadingScreenProps> = ({
 
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(34, 320 / 260, 0.1, 20);
-    // Exact 3/4 FRONT hero framing facing right with plush curling tail clearly swaying on left!
-    camera.position.set(-1.38, 0.64, 1.62);
-    camera.lookAt(-0.04, 0.45, -0.02);
+    // Start framed at exact 3/4 FRONT angle, centered cleanly on cat pivot for smooth 360° rotation
+    camera.position.set(0.0, 0.64, 2.08);
+    camera.lookAt(0.0, 0.45, 0.0);
 
     const renderer = new THREE.WebGLRenderer({
       antialias: true,
@@ -101,11 +102,11 @@ export const CityLoadingScreen: React.FC<CityLoadingScreenProps> = ({
     renderer.setClearColor(0x000000, 0);
     const pmrem = setupCinemaRenderer(renderer, scene);
     renderer.toneMappingExposure = 1.12;
-    scene.environmentIntensity = 0.72;
+    scene.environmentIntensity = 0.78;
 
     const resize = () => {
-      const w = Math.max(120, host.clientWidth || 168);
-      const h = Math.max(100, host.clientHeight || 136);
+      const w = Math.max(120, host.clientWidth || 176);
+      const h = Math.max(100, host.clientHeight || 142);
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
       renderer.setSize(w, h, false);
@@ -114,24 +115,64 @@ export const CityLoadingScreen: React.FC<CityLoadingScreenProps> = ({
     host.innerHTML = '';
     host.appendChild(renderer.domElement);
 
-    // 3-point soft Pixar studio lighting tailored for matte midnight-indigo fur on dark navy
-    const hemi = new THREE.HemisphereLight(0xdff5ff, 0x1a3052, 1.15);
+    // 360° balanced Pixar studio lighting so front, side, and back all look velvety & bright
+    const hemi = new THREE.HemisphereLight(0xe6f7ff, 0x223b61, 1.3);
     scene.add(hemi);
 
-    const key = new THREE.DirectionalLight(0xfff9f2, 2.05);
-    key.position.set(-2.2, 2.8, 2.4);
+    const key = new THREE.DirectionalLight(0xfff9f2, 1.95);
+    key.position.set(-2.0, 2.8, 2.4);
     scene.add(key);
 
-    const fill = new THREE.DirectionalLight(0x8ed4ff, 0.95);
-    fill.position.set(2.4, 1.4, 1.8);
+    const fill = new THREE.DirectionalLight(0x9bd8ff, 1.05);
+    fill.position.set(2.4, 1.5, 1.6);
     scene.add(fill);
 
-    const rim = new THREE.DirectionalLight(0x63f5dc, 1.45);
-    rim.position.set(0.2, 1.9, -2.5);
+    const rim = new THREE.DirectionalLight(0x6df6df, 1.55);
+    rim.position.set(0.2, 2.0, -2.6);
     scene.add(rim);
 
     const catStage = new THREE.Group();
+    // Initial 3/4 FRONT facing right (~38° yaw)
+    let yaw = 0.66;
+    let pitch = 0.0;
+    let velYaw = 0.0;
+    let isDragging = false;
+    let lastX = 0;
+    let lastY = 0;
+    catStage.rotation.y = yaw;
     scene.add(catStage);
+
+    const onPointerDown = (e: PointerEvent) => {
+      isDragging = true;
+      setDragging(true);
+      lastX = e.clientX;
+      lastY = e.clientY;
+      velYaw = 0;
+      host.setPointerCapture?.(e.pointerId);
+    };
+    const onPointerMove = (e: PointerEvent) => {
+      if (!isDragging) return;
+      const dx = e.clientX - lastX;
+      const dy = e.clientY - lastY;
+      lastX = e.clientX;
+      lastY = e.clientY;
+      yaw += dx * 0.015;
+      velYaw = dx * 0.012;
+      pitch = THREE.MathUtils.clamp(pitch + dy * 0.008, -0.32, 0.36);
+    };
+    const onPointerUp = (e: PointerEvent) => {
+      if (!isDragging) return;
+      isDragging = false;
+      setDragging(false);
+      if (host.hasPointerCapture?.(e.pointerId)) {
+        host.releasePointerCapture(e.pointerId);
+      }
+    };
+
+    host.addEventListener('pointerdown', onPointerDown);
+    host.addEventListener('pointermove', onPointerMove);
+    host.addEventListener('pointerup', onPointerUp);
+    host.addEventListener('pointercancel', onPointerUp);
 
     const prefersReduced =
       typeof window !== 'undefined' &&
@@ -144,7 +185,7 @@ export const CityLoadingScreen: React.FC<CityLoadingScreenProps> = ({
     const ro = new ResizeObserver(resize);
     ro.observe(host);
 
-    void instantiateNovaCat(0.72).then((inst) => {
+    void instantiateNovaCat(0.75).then((inst) => {
       if (disposed || !inst) return;
       catStage.add(inst.root);
       mixer = inst.mixer;
@@ -152,7 +193,6 @@ export const CityLoadingScreen: React.FC<CityLoadingScreenProps> = ({
       if (prefersReduced && action) {
         action.paused = true;
       }
-      // Render initial frame synchronously before fading out static poster -> zero flicker!
       renderer.render(scene, camera);
       setLive3DReady(true);
 
@@ -165,18 +205,28 @@ export const CityLoadingScreen: React.FC<CityLoadingScreenProps> = ({
         if (!prefersReduced) {
           if (mixer) {
             if (action) {
-              const targetSpeed = happyRef.current ? 1.55 : 0.72;
+              const targetSpeed = happyRef.current ? 1.55 : 0.75;
               action.timeScale = THREE.MathUtils.lerp(action.timeScale, targetSpeed, 0.08);
             }
             mixer.update(dt);
           }
-          // Gentle alive idle hover & cheerful hop when ready
+
+          if (!isDragging) {
+            // Smooth 360° continuous turntable spin + gentle inertia decay after manual drag
+            const autoSpinSpeed = happyRef.current ? 1.05 : 0.58;
+            yaw += autoSpinSpeed * dt + velYaw;
+            velYaw *= 0.92;
+            pitch = THREE.MathUtils.lerp(pitch, 0, 0.06);
+          }
+
           const targetY = happyRef.current
             ? 0.035 + Math.abs(Math.sin(t * 7.5)) * 0.045
             : Math.sin(t * 1.9) * 0.012;
           catStage.position.y = THREE.MathUtils.lerp(catStage.position.y, targetY, 0.14);
-          catStage.rotation.y = Math.sin(t * 0.75) * 0.045;
         }
+
+        catStage.rotation.y = yaw;
+        catStage.rotation.x = pitch;
         renderer.render(scene, camera);
       };
       animate();
@@ -186,6 +236,10 @@ export const CityLoadingScreen: React.FC<CityLoadingScreenProps> = ({
       disposed = true;
       window.cancelAnimationFrame(animId);
       ro.disconnect();
+      host.removeEventListener('pointerdown', onPointerDown);
+      host.removeEventListener('pointermove', onPointerMove);
+      host.removeEventListener('pointerup', onPointerUp);
+      host.removeEventListener('pointercancel', onPointerUp);
       clock.stop();
       mixer?.stopAllAction();
       pmrem.dispose();
@@ -208,16 +262,16 @@ export const CityLoadingScreen: React.FC<CityLoadingScreenProps> = ({
       <div className="city-loader__grid" aria-hidden="true" />
 
       <div className="city-loader__stage">
-        {/* 小墨 · Nova — Real Rigged 3D Mascot (3/4 FRONT with Smooth Slow Tail Sway) */}
+        {/* 小墨 · Nova — Real Rigged 3D Mascot (360° Smooth Spin + Interactive Drag + Slow Tail Sway) */}
         <div
-          className={`city-loader__hero ${isHappy ? 'is-ready' : ''} ${live3DReady ? 'is-3d-live' : ''}`}
-          aria-hidden="true"
+          className={`city-loader__hero ${isHappy ? 'is-ready' : ''} ${live3DReady ? 'is-3d-live' : ''} ${dragging ? 'is-dragging' : ''}`}
         >
           <svg
             className="city-loader__stage-svg"
             viewBox="0 0 320 260"
             fill="none"
             xmlns="http://www.w3.org/2000/svg"
+            aria-hidden="true"
           >
             <defs>
               <radialGradient id="cl-halo" cx="50%" cy="50%" r="50%">
@@ -287,20 +341,26 @@ export const CityLoadingScreen: React.FC<CityLoadingScreenProps> = ({
             />
           </svg>
 
-          {/* Instant 0ms fallback poster while 353KB 3D GLB decodes, then seamlessly crossfades out */}
+          {/* Instant 0ms fallback poster while 357KB 3D GLB decodes, then seamlessly crossfades out */}
           <img
             className="city-loader__mascot-img"
             src={novaCat34FrontUrl}
             alt="陪学小猫小墨"
-            width={417}
-            height={412}
+            width={420}
+            height={420}
             loading="eager"
             decoding="sync"
             draggable={false}
           />
 
-          {/* Live 3D Rigged 小墨 WebGL Canvas */}
-          <div ref={canvasHostRef} className="city-loader__canvas-host" />
+          {/* Live 3D Rigged 小墨 WebGL Canvas (360° auto-spin + interactive drag) */}
+          <div
+            ref={canvasHostRef}
+            className="city-loader__canvas-host"
+            role="img"
+            aria-label="360° 旋转展示陪学小猫小墨，支持鼠标或触控拖拽转动"
+            title="拖拽可 360° 转动小墨"
+          />
         </div>
 
         <div className="city-loader__copy">
