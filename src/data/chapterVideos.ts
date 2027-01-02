@@ -42,4 +42,29 @@ export const CHAPTER_VIDEOS: Record<number, ChapterVideoMeta> = {
       },
     ],
   },
+  2: {
+    chapterId: 2,
+    title: '第 02 章 · 24 小时便利店动画导学',
+    subtitle: '+ - * / 四则运算 · 小数 float · 除零与类型报错 · // % ** · 复合赋值与优先级',
+    durationLabel: '上+下 · 04:50',
+    aspect: '9/16',
+    parts: [
+      {
+        id: 'ch02-part1',
+        tabLabel: '上集 · 02:15',
+        title: '第 02 课（上）· 四则运算、小数与两类报错',
+        subtitle: '乘 * 除 / 算总价找零 · / 必出 float 小数 · ZeroDivisionError · TypeError',
+        durationLabel: '02:15',
+        src: `./videos/ch02/part1/index.html?v=${__ASSET_VER__}`,
+      },
+      {
+        id: 'ch02-part2',
+        tabLabel: '下集 · 02:35',
+        title: '第 02 课（下）· 整除、取余、乘方与优先级',
+        subtitle: '// 整除（向下取整）· % 取余 · ** 乘方 · += -= *= 复合赋值 · 括号 () 优先级',
+        durationLabel: '02:35',
+        src: `./videos/ch02/part2/index.html?v=${__ASSET_VER__}`,
+      },
+    ],
+  },
 };
