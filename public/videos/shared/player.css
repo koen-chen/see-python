@@ -26,6 +26,10 @@ canvas {
   object-fit: contain;
   cursor: pointer;
 }
+body.is-widescreen canvas {
+  width: min(100vw, 177.78vh);
+  height: min(100vh, 56.25vw);
+}
 .play-gate {
   position: fixed;
   inset: 0;
@@ -78,6 +82,9 @@ canvas {
   opacity: 0;
   pointer-events: none;
   transition: opacity 0.2s ease, transform 0.2s ease;
+}
+body.is-widescreen .player-bar {
+  width: min(calc(100vw - 28px), 680px);
 }
 body.controls-visible .player-bar {
   opacity: 1;

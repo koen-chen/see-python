@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Film, X } from 'lucide-react';
+import { Film, Monitor, Smartphone, X } from 'lucide-react';
 import type { ChapterVideoMeta } from '../data/chapterVideos';
 
 interface ChapterVideoDialogProps {
@@ -8,6 +8,9 @@ interface ChapterVideoDialogProps {
   onClose: () => void;
 }
 
+const getDefaultWide = () =>
+  typeof window !== 'undefined' ? window.innerWidth >= 768 : true;
+
 export const ChapterVideoDialog: React.FC<ChapterVideoDialogProps> = ({
   open,
   video,
@@ -15,9 +18,11 @@ export const ChapterVideoDialog: React.FC<ChapterVideoDialogProps> = ({
 }) => {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [partIdx, setPartIdx] = useState(0);
+  const [preferWide, setPreferWide] = useState<boolean>(getDefaultWide);
 
   useEffect(() => {
     setPartIdx(0);
+    setPreferWide(getDefaultWide());
   }, [video?.chapterId, open]);
 
   useEffect(() => {
@@ -31,7 +36,10 @@ export const ChapterVideoDialog: React.FC<ChapterVideoDialogProps> = ({
   }, [open, video]);
 
   const activePart = video ? video.parts[partIdx] ?? video.parts[0] : null;
-  const isPortrait = video?.aspect === '9/16';
+  const hasWide = Boolean(activePart?.srcWide);
+  const useWide = hasWide && preferWide;
+  const activeSrc = useWide ? activePart!.srcWide! : activePart?.src ?? '';
+  const isPortrait = !useWide && (hasWide || video?.aspect === '9/16');
 
   return (
     <dialog
@@ -71,6 +79,28 @@ export const ChapterVideoDialog: React.FC<ChapterVideoDialogProps> = ({
                     ))}
                   </div>
                 )}
+                {hasWide && (
+                  <div className="video-theater__tabs" role="group" aria-label="横竖屏切换">
+                    <button
+                      type="button"
+                      className={`video-theater__tab${useWide ? ' is-active' : ''}`}
+                      onClick={() => setPreferWide(true)}
+                      title="16:9 横屏宽幕版"
+                    >
+                      <Monitor size={11} aria-hidden="true" style={{ marginRight: 4, verticalAlign: -1 }} />
+                      横屏
+                    </button>
+                    <button
+                      type="button"
+                      className={`video-theater__tab${!useWide ? ' is-active' : ''}`}
+                      onClick={() => setPreferWide(false)}
+                      title="9:16 竖屏手机版"
+                    >
+                      <Smartphone size={11} aria-hidden="true" style={{ marginRight: 4, verticalAlign: -1 }} />
+                      竖屏
+                    </button>
+                  </div>
+                )}
               </div>
               <h2 id="chapter-video-dialog-title">{activePart.title}</h2>
               <p>{activePart.subtitle}</p>
@@ -89,8 +119,8 @@ export const ChapterVideoDialog: React.FC<ChapterVideoDialogProps> = ({
           <div className={`video-theater__frame${isPortrait ? ' is-portrait' : ''}`}>
             {open && (
               <iframe
-                key={activePart.src}
-                src={activePart.src}
+                key={activeSrc}
+                src={activeSrc}
                 title={activePart.title}
                 allow="autoplay"
               />

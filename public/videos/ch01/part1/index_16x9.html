@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <link rel="icon" href="data:," />
+  <title>看见 Python · 第 01 课（上）· 16:9 横屏版</title>
+  <link rel="stylesheet" href="../../shared/player.css" />
+</head>
+<body class="is-widescreen">
+  <div class="stage-wrap">
+    <canvas width="1920" height="1080"></canvas>
+  </div>
+  <button id="playGate" class="play-gate" type="button" hidden aria-label="点击开始播放动画导学">
+    <span class="play-gate__pill">
+      <svg width="15" height="15" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M4 2.5v11l9.5-5.5z"/></svg>
+      点击播放动画导学（16:9 横屏含双人配音）
+    </span>
+  </button>
+  <div class="player-bar" role="region" aria-label="播放控制">
+    <button id="btnPlay" class="player-btn" type="button" aria-label="播放或暂停"></button>
+    <div class="player-scrub"><input id="scrub" type="range" min="0" max="267" step="0.05" value="0" aria-label="播放进度" /></div>
+    <span id="timeEl" class="player-time">00:00 / 04:27</span>
+    <button id="btnSpeed" class="player-btn player-btn--text" type="button" aria-label="切换倍速">1x</button>
+    <button id="btnMute" class="player-btn" type="button" aria-label="静音开关"></button>
+  </div>
+  <script src="../../shared/gsap.min.js"></script>
+  <script src="./vo_timeline.js"></script>
+  <script src="./motion_16x9.js"></script>
+  <script src="../../shared/player.js"></script>
+</body>
+</html>
