@@ -5732,22 +5732,33 @@ dialog.app-dialog.app-dialog--cheatsheet:not([open]) {
     transform-origin: center;
   }
 
+  .city-loader__maglev-ring {
+    animation: city-loader-ring-breathe 2.6s ease-in-out infinite;
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+
   .city-loader__shadow {
     animation: city-loader-shadow 2.6s ease-in-out infinite;
     transform-box: fill-box;
     transform-origin: center;
   }
 
-  .city-loader__arm-right {
-    animation: city-loader-wave 2.4s ease-in-out infinite;
-    transform-box: fill-box;
-    transform-origin: 45% 18%;
+  .city-loader__led--1 {
+    animation: city-loader-led 1.5s ease-in-out infinite 0s;
   }
 
-  .city-loader__arm-left {
-    animation: city-loader-arm-sway 2.6s ease-in-out infinite;
-    transform-box: fill-box;
-    transform-origin: 55% 18%;
+  .city-loader__led--2 {
+    animation: city-loader-led 1.5s ease-in-out infinite 0.22s;
+  }
+
+  .city-loader__led--3 {
+    animation: city-loader-led 1.5s ease-in-out infinite 0.44s;
+  }
+
+  .city-loader__robot-svg.is-ready .city-loader__led {
+    animation: none;
+    opacity: 1;
   }
 
   .city-loader__eyes {
@@ -5770,25 +5781,23 @@ dialog.app-dialog.app-dialog--cheatsheet:not([open]) {
 }
 
 @keyframes city-loader-hover {
-  0%, 100% { transform: translateY(0px); }
-  50% { transform: translateY(-9px); }
+  0%, 100% { transform: translateY(0px) rotate(-1.5deg); }
+  50% { transform: translateY(-9px) rotate(1.8deg); }
+}
+
+@keyframes city-loader-ring-breathe {
+  0%, 100% { transform: scale(1); opacity: 0.96; }
+  50% { transform: scale(0.95); opacity: 0.84; }
 }
 
 @keyframes city-loader-shadow {
-  0%, 100% { transform: scaleX(1); opacity: 0.72; }
-  50% { transform: scaleX(0.84); opacity: 0.44; }
+  0%, 100% { transform: scaleX(1); opacity: 0.78; }
+  50% { transform: scaleX(0.84); opacity: 0.48; }
 }
 
-@keyframes city-loader-wave {
-  0%, 100% { transform: rotate(0deg); }
-  45% { transform: rotate(-16deg); }
-  65% { transform: rotate(-4deg); }
-  82% { transform: rotate(-13deg); }
-}
-
-@keyframes city-loader-arm-sway {
-  0%, 100% { transform: rotate(0deg); }
-  50% { transform: rotate(6deg); }
+@keyframes city-loader-led {
+  0%, 100% { opacity: 0.35; }
+  45% { opacity: 1; }
 }
 
 @keyframes city-loader-blink {

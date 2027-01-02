@@ -2066,7 +2066,7 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
     };
 
     const robotRig = createRobotRig();
-    robotRig.group.scale.setScalar(0.255);
+    robotRig.group.scale.setScalar(0.285);
     robotRig.group.position.y = 0.12;
     robotRoot.add(robotRig.group);
     void robotRig.ready.then(() => {
@@ -2076,29 +2076,29 @@ export const CityWorld3D: React.FC<CityWorld3DProps> = ({
       trySignalSceneReady();
     });
 
-    // Subtle glowing mint-cyan hovering repulsor ring floating beneath the ceramic capsule!
+    // Subtle glowing mint ground hover aura beneath MONO-BIT's physical MagLev ring
     const hoverRingMat = new THREE.MeshStandardMaterial({
-      color: 0x4ef5bc,
-      emissive: 0x2be8d8,
-      emissiveIntensity: 1.6,
-      roughness: 0.15,
+      color: 0x62f8b8,
+      emissive: 0x45f2a8,
+      emissiveIntensity: 1.25,
+      roughness: 0.2,
       transparent: true,
-      opacity: 0.88,
+      opacity: 0.42,
     });
     const hoverRing = new THREE.Mesh(
-      new THREE.TorusGeometry(0.116, 0.012, 10, 32),
+      new THREE.TorusGeometry(0.095, 0.008, 10, 32),
       hoverRingMat
     );
     hoverRing.rotation.x = Math.PI / 2;
-    hoverRing.position.y = 0.065;
+    hoverRing.position.y = 0.04;
     robotRoot.add(hoverRing);
 
     const hoverGlowDisc = new THREE.Mesh(
-      new THREE.CircleGeometry(0.143, 28),
+      new THREE.CircleGeometry(0.135, 28),
       new THREE.MeshBasicMaterial({
-        color: 0x2be8d8,
+        color: 0x5df5b0,
         transparent: true,
-        opacity: 0.24,
+        opacity: 0.28,
         side: THREE.DoubleSide,
       })
     );
